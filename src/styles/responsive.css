@@ -69,30 +69,62 @@
 .itt .ctl:focus-visible { outline-width: max(0.35cqw, 2px); }
 .focus-side > * { flex-shrink: 0; }
 
-/* ---------- Focus scene: decorations share the turntable's scale ----------
-   --tt is the turntable canvas size, computed from the same space the stage
-   uses (the .main container minus padding and the cards column, and the
-   available height), with the same formula as .focus-stage .itt. Every
-   decoration is sized and offset in fractions of it, calibrated on the
-   approved 1440 x 900 layout (turntable 881px: branch 216px, notebook 187px,
-   petals 25px), and bounded so none gets lost or oversized. */
+/* ---------- Focus scene: one turntable size, shared by everything ----------
+   --turntable-canvas is the single source of truth for the turntable: the
+   stage draws the canvas at exactly this width. It is a registered <length>,
+   so it is resolved once on .focus (against the .main container and the
+   available height) and inherited as a plain pixel value.
+   --turntable-size is the visible plinth width (1123 of the canvas's 1254
+   units; the rest is transparent margin). Decorations are sized only from it:
+     notebook visible width = 0.24 x turntable, branch = 0.29 x, petals 0.031 x.
+   Image widths are divided by each asset's visible fraction (notebook art
+   fills 370/380 of its file, branch 428/440) so the painted artwork, not the
+   file's box, holds the ratio. Nothing else (window size, side margin,
+   breakpoints) changes their size. */
+@property --turntable-canvas { syntax: '<length>'; inherits: true; initial-value: 0px; }
+@property --turntable-size { syntax: '<length>'; inherits: true; initial-value: 0px; }
 .focus {
   --stage-w: calc(100cqw - var(--pad-l) - var(--pad-r) - var(--gap) - var(--side-w));
   --stage-h: calc(100dvh - var(--pad-t) - var(--pad-b));
-  --tt: min(var(--stage-w), calc(var(--stage-h) * 1.1338), 101dvh);
+  --turntable-canvas: min(var(--stage-w), calc(var(--stage-h) * 1.1338), 101dvh);
+  --turntable-size: calc(var(--turntable-canvas) * 0.89553);
+  --tt: var(--turntable-canvas);
+  --nb-w: calc(var(--turntable-size) * 0.24 / 0.9737);
+  --br-w: calc(var(--turntable-size) * 0.29 / 0.9727);
+  /* Left edge of the plinth inside the scene, so art can step aside from it. */
+  --plinth-left: calc(var(--pad-l) + var(--turntable-canvas) * 0.05263);
 }
-/* Branch: upper-left of the scene, a little cropped by the corner as approved. */
-.focus-bough { left: calc(var(--tt) * 0.011); top: calc(max(0px, var(--slack) - 3rem) + var(--tt) * 0.0075); width: clamp(6.5rem, calc(var(--tt) * 0.245), 17rem); }
-/* Notebook: lower-left, overhanging the corner as approved. Where the left
-   margin is narrow it also gives way so it stays mostly clear of the plinth. */
-.focus-notebooks { left: calc(var(--tt) * -0.0075); bottom: calc(max(0px, var(--slack) - 3rem) - var(--tt) * 0.011); width: clamp(5.5rem, min(calc(var(--tt) * 0.212), calc(var(--pad-l) + var(--tt) * 0.1)), 15rem); }
-/* Petals drift in the left margin, scaled with the scene; they bow out when
-   the margin is too thin to hold them without touching the turntable. */
-.focus-petal { width: clamp(0.9rem, calc(var(--tt) * 0.028), 1.8rem); }
-.focus-petal-a { left: calc(var(--pad-l) * 0.62); top: 47%; }
-.focus-petal-b { left: calc(var(--pad-l) * 0.3); top: 61%; }
-@container main (max-width: 1000px) { .focus-petal-b { display: none; } }
-@container main (max-width: 900px) { .focus-petal-a { display: none; } }
+.focus-stage .itt { width: var(--turntable-canvas); }
+/* Placement. Each piece starts at its approved corner offset (in turntable
+   units) and never changes size:
+   - Room beside the plinth: on tall windows it follows the plinth toward the
+     middle of the scene.
+   - No room beside it: it stays in its corner, in the free space above or
+     below the plinth.
+   - Only if the corner space is also too short does it slide left past the
+     scene edge (cropped by at most a third) to keep clear of the plinth. */
+.focus-bough {
+  width: var(--br-w);
+  --base: calc(var(--turntable-size) * 0.012);
+  --thin: max(0px, calc(var(--base) - var(--plinth-left) + var(--br-w) * 0.92));
+  --v-over: max(0px, calc(var(--br-w) * 0.555 + var(--turntable-size) * 0.008 - var(--slack) - var(--pad-t)));
+  --stepped: max(calc(var(--br-w) * -0.34), min(var(--base), calc(var(--plinth-left) - var(--br-w) * 0.92)));
+  left: max(var(--stepped), calc(var(--base) - var(--v-over) * 100));
+  top: calc(max(0px, var(--slack) - 3rem - var(--thin) * 100) + var(--turntable-size) * 0.008);
+}
+.focus-notebooks {
+  width: var(--nb-w);
+  --base: calc(var(--turntable-size) * -0.008);
+  --thin: max(0px, calc(var(--base) - var(--plinth-left) + var(--nb-w) * 0.95));
+  --v-over: max(0px, calc(var(--nb-w) * 1.221 - var(--turntable-size) * 0.012 - var(--slack) - var(--pad-b)));
+  --stepped: max(calc(var(--nb-w) * -0.34), min(var(--base), calc(var(--plinth-left) - var(--nb-w) * 0.95)));
+  left: max(var(--stepped), calc(var(--base) - var(--v-over) * 100));
+  bottom: calc(max(0px, var(--slack) - 3rem - var(--thin) * 100) - var(--turntable-size) * 0.012);
+}
+/* Petals: same scale; they drift in the margin and may tuck under the plinth. */
+.focus-petal { width: calc(var(--turntable-size) * 0.031); }
+.focus-petal-a { left: max(0.3rem, calc(var(--pad-l) * 0.62)); top: 47%; }
+.focus-petal-b { left: max(0.2rem, calc(var(--pad-l) * 0.3)); top: 61%; }
 
 /* ---------- Focus side column ----------
    One flex column: status pill, cards, any session notice, then the quote and
@@ -141,8 +173,8 @@
      on screen under the bars. The canvas is P x 1254/1123 and its transparent
      margins are pulled back with negative margins so nothing leaves a gap. */
   .focus-stage .itt {
-    --p: min(100cqw, calc((100dvh - 10rem) * 1.0154));
-    width: calc(var(--p) * 1.11665);
+    --p: var(--turntable-size);
+    width: var(--turntable-canvas);
     margin: calc(var(--p) * -0.05877) 0 calc(var(--p) * -0.07302) calc((100cqw - var(--p)) / 2 - var(--p) * 0.05877);
   }
   .focus-banner { order: 2; margin-top: 1rem; }
@@ -153,8 +185,15 @@
   .focus-notebooks, .focus-petal { display: none; }
   .focus-bough { top: 0; }
   /* Same turntable-relative sizing, from the single-column plinth width. */
-  .focus { --tt: calc(min(100cqw - 2rem, (100dvh - 10rem) * 1.0154) * 1.1166); }
-  .focus-bough { width: clamp(6rem, calc(var(--tt) * 0.245), 11rem); }
+  /* Same single source: the plinth fills the column (or less, so the whole
+     plinth fits on screen), and the canvas is derived from it. */
+  .focus {
+    --padx: clamp(0.9rem, 4cqw, 2rem);
+    --turntable-size: min(calc(100cqw - 2 * var(--padx)), calc((100dvh - 10rem) * 1.0154));
+    --turntable-canvas: calc(var(--turntable-size) * 1.11665);
+    padding-inline: var(--padx);
+  }
+  .focus-bough { left: 0; }
   .focus-quote blockquote { font-size: clamp(1.25rem, 5cqw, 1.6rem); max-width: 16em; }
 }
 @container main (max-width: 720px) and (min-width: 520px) {
