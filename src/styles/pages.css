@@ -405,3 +405,24 @@
 .crate-record { width: 5.5rem; height: auto; }
 .crate-title { font-size: 0.95rem; }
 .crate small { color: var(--ink-muted); font-size: 0.82rem; }
+
+/* Study presentation: "Use study resources" and the full-screen offer, a quiet row at
+   the top of the turntable column. Absolutely placed so the approved scene geometry
+   is untouched. */
+.focus-tools { position: absolute; z-index: 2; top: 0.2rem; right: 0; display: flex; flex-direction: row-reverse; align-items: center; gap: 0.5rem; pointer-events: none; }
+.focus-tools > * { pointer-events: auto; }
+.focus-tool, .focus-tool-pill { height: 2.35rem; border-radius: 1.3rem; border: 1px solid rgba(190, 145, 105, 0.55); background: rgba(253, 236, 216, 0.82); color: var(--ink); box-shadow: var(--shadow-soft); }
+.focus-tool { width: 2.35rem; min-width: 32px; min-height: 32px; display: inline-grid; place-items: center; padding: 0; }
+.focus-tool svg { width: 1.15rem; height: 1.15rem; min-width: 16px; min-height: 16px; }
+.focus-tool:hover:not(:disabled) { background: rgba(255, 244, 228, 0.95); }
+.focus-tool:disabled { opacity: 0.55; cursor: default; }
+.focus-tool-pill { display: inline-flex; align-items: center; gap: 0.1rem; padding: 0 0.3rem 0 0.85rem; font-size: 0.95rem; white-space: nowrap; }
+.focus-tool-note { padding-right: 0.95rem; }
+.focus-tool-text { display: inline-flex; align-items: center; gap: 0.45rem; background: none; border: 0; color: inherit; font: inherit; padding: 0; text-decoration: underline; text-underline-offset: 0.15em; }
+.focus-tool-text svg { width: 1rem; height: 1rem; }
+.focus-tool-x { display: inline-grid; place-items: center; width: 1.9rem; height: 1.9rem; border-radius: 50%; background: none; border: 0; color: inherit; padding: 0; margin-left: 0.25rem; }
+.focus-tool-x svg { width: 0.95rem; height: 0.95rem; }
+.focus-tool-x:hover { background: rgba(73, 48, 34, 0.08); }
+
+/* Truly full screen on the Focus screen during a session: the scene alone. */
+.shell.is-immersive .sidebar-slot { display: none; }

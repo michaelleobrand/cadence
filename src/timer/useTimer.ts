@@ -3,6 +3,17 @@ import { useAppState, useDispatch } from '../state/store';
 import { elapsedMs, isDue, progress, remainingMs } from './timerCore';
 import { playChime } from './chime';
 
+const TICK_EVENT = 'cadence:tick';
+/**
+ * Asks every live timer view (and the root TimerEngine) to re-read the clock now.
+ * The floating study companion calls this from its own, visible window so the
+ * engine notices a finished interval promptly even while this tab is throttled
+ * in the background. It never changes time: values are still derived from timestamps.
+ */
+export function nudgeTimers(): void {
+  window.dispatchEvent(new Event(TICK_EVENT));
+}
+
 /** Re-renders on an interval while active. Values are derived from timestamps. */
 export function useNow(active: boolean, intervalMs = 250): number {
   const [now, setNow] = useState(() => Date.now());
@@ -12,7 +23,8 @@ export function useNow(active: boolean, intervalMs = 250): number {
     const id = window.setInterval(() => setNow(Date.now()), intervalMs);
     const onVis = () => setNow(Date.now());
     document.addEventListener('visibilitychange', onVis);
-    return () => { window.clearInterval(id); document.removeEventListener('visibilitychange', onVis); };
+    window.addEventListener(TICK_EVENT, onVis);
+    return () => { window.clearInterval(id); document.removeEventListener('visibilitychange', onVis); window.removeEventListener(TICK_EVENT, onVis); };
   }, [active, intervalMs]);
   return now;
 }

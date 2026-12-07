@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ClipboardList, Pause, Pencil, Play, SkipForward, Square, Target } from 'lucide-react';
+import { ClipboardList, Maximize, Pause, Pencil, PictureInPicture2, Play, SkipForward, Square, Target, X } from 'lucide-react';
 import { IllustratedTurntable } from '../components/IllustratedTurntable';
 import { OnlinePill } from '../components/TopBar';
 import { ArtImg, CheckBox, Modal } from '../components/ui';
@@ -10,6 +10,8 @@ import { useTimerView } from '../timer/useTimer';
 import { unlockAudio } from '../timer/chime';
 import { isReducedMotion } from '../state/selectors';
 import { RoomFocusCard } from '../cloud/ui/RoomFocusCard';
+import { useStudyPresentation } from '../compact/StudyPresentation';
+import { isCompact } from '../compact/presentation';
 
 const QUOTE = '“Small, consistent focus builds an extraordinary\u00a0you.”';
 
@@ -26,6 +28,8 @@ export function Focus() {
   const running = timer.status === 'running';
   const paused = timer.status === 'paused';
   const lastRecord = state.records[state.records.length - 1];
+  const study = useStudyPresentation();
+  const compactShowing = isCompact(study.presentation) || study.presentation === 'openingCompact';
 
   // Announce state changes once, never every second.
   const prev = useRef(`${timer.phase}:${timer.status}`);
@@ -41,8 +45,9 @@ export function Focus() {
 
   const onPrimary = () => {
     unlockAudio();
-    if (running) dispatch({ type: 'timer/pause', now: Date.now() });
-    else if (paused) dispatch({ type: 'timer/resume', now: Date.now() });
+    if (running) { dispatch({ type: 'timer/pause', now: Date.now() }); return; }
+    study.enterImmersive(); // full screen where the browser allows, from this same click
+    if (paused) dispatch({ type: 'timer/resume', now: Date.now() });
     else dispatch({ type: 'timer/start', now: Date.now() });
   };
   const onSkip = () => dispatch({ type: 'timer/skip', now: Date.now() });
@@ -100,6 +105,26 @@ export function Focus() {
             </button>
           </div>
         </IllustratedTurntable>
+        {(running || paused) && (
+          <div className="focus-tools">
+            <button type="button" className="focus-tool" onClick={study.openCompact} disabled={compactShowing} aria-label="Use study resources" title="Use study resources">
+              <PictureInPicture2 aria-hidden="true" strokeWidth={1.7} />
+            </button>
+            {study.offerFullscreen && (
+              <span className="focus-tool-pill">
+                <button type="button" className="focus-tool-text" onClick={study.requestFullscreenAgain}>
+                  <Maximize aria-hidden="true" strokeWidth={1.8} />Enter full screen
+                </button>
+                <button type="button" className="focus-tool-x" onClick={study.dismissFullscreenOffer} aria-label="Stay in the window">
+                  <X aria-hidden="true" strokeWidth={1.8} />
+                </button>
+              </span>
+            )}
+            {study.pausedWhileAway && paused && (
+              <span className="focus-tool-pill focus-tool-note" role="status">Paused while you were away</span>
+            )}
+          </div>
+        )}
       </div>
 
       <aside className="focus-side" aria-label="Session details">

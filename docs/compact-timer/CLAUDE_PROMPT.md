@@ -1,0 +1,9 @@
+Implement Cadence's compact study companion using the supplied package. Read IMPLEMENTATION.md in full, inspect both reference images, and examine the React/CSS starter and existing approved record artwork.
+
+Continue from the existing repository. Create a Git checkpoint. Build one universal study session with immersive full-screen presentation by default and an intentional compact presentation for digital study. Do not add separate study modes or a mode selector.
+
+Reproduce the small horizontal parchment popup precisely: wordmark, miniature rotating record, separator, phase label, countdown, pause/resume, stop, expand and close. Use live HTML controls and the current timer state. Adapt the supplied presentation component to the existing architecture; use existing approved vinyl/label layers instead of the temporary fallback if available.
+
+Use Document Picture-in-Picture where genuinely supported, requested directly from a user gesture. Provide an honest in-app fallback and allow intentional external-resource use even when native floating is unavailable. Implement all transition, close, fullscreen, interruption and break semantics specified in IMPLEMENTATION.md. Keep the session ID, engine, Supabase persistence and rewards shared and authoritative. Never start a second timer or award twice. Preserve existing visual design and functionality; no unrelated redesign, new backend services or paid dependencies.
+
+Implement, test, inspect actual screenshots at the specified sizes and fix defects independently. Test in a real supported browser and report any restrictions in the Claude preview rather than pretending native PiP has been verified. Run existing tests and typecheck/build; provide a working updated app, screenshots and concise test/limitations report. Respect mandatory platform approvals; do not stop for routine design or engineering decisions. Execute rather than return a plan.

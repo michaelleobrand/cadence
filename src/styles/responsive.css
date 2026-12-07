@@ -364,3 +364,9 @@
   .segmented { display: flex; max-width: 100%; }
   .segment, .seg-2 .segment { flex: 1 1 0; min-width: 0; padding: 0 0.5rem; white-space: nowrap; }
 }
+
+/* Single column: the study-presentation tools sit in the status-pill row above the
+   player, clear of the turntable art. */
+@container main (max-width: 720px) {
+  .focus-tools { top: -2.75rem; right: auto; left: 0; flex-direction: row; }
+}

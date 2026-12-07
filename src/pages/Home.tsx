@@ -15,6 +15,7 @@ import { useSocial } from '../cloud/social';
 import { avatarArt } from '../cloud/avatars';
 import { IS_ARTIFACT } from '../router';
 import type { Presence } from '../state/types';
+import { useStudyPresentation } from '../compact/StudyPresentation';
 
 export function Home() {
   const state = useAppState();
@@ -47,8 +48,10 @@ export function Home() {
       ? state.friends.filter((f) => !f.addedLocally).slice(0, 3).map((f) => ({ id: f.id, name: f.name, presence: f.presence, statusText: f.statusText, pic: avatarFor(f) }))
       : [];
 
+  const study = useStudyPresentation();
   const startStudy = () => {
     unlockAudio();
+    study.enterImmersive(); // full screen where the browser allows, from this click
     if (!live) dispatch({ type: 'timer/start', now: Date.now() });
     navigate('/focus');
   };

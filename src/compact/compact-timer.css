@@ -1,0 +1,68 @@
+/* Cadence compact study companion. Isolated (cd-mini__*), sized in px from the
+   companion's own width, never the app's viewport-scaled rem, so it renders the
+   same inside the floating window and in the page. */
+.cd-mini, .cd-mini * { box-sizing: border-box; }
+.cd-mini {
+  --mini-paper: #f7e4c8;
+  --mini-ink: #493022;
+  --mini-accent: #a95031;
+  --mini-line: #dcb78f;
+  container-type: inline-size;
+  color: var(--mini-ink);
+  background: linear-gradient(145deg, #faecd6, var(--mini-paper));
+  border: 1px solid #ddbd99; border-radius: 22px; padding: 10px 14px 12px;
+  width: 100%; max-width: 360px; min-width: 0;
+  box-shadow: 0 5px 18px #39271d24;
+  font: 400 13px/1.25 'Source Serif 4 Variable', 'Source Serif 4', Georgia, serif;
+  text-align: left;
+}
+.cd-mini__header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+.cd-mini__brand { color: var(--mini-accent); font-size: 18px; font-weight: 600; letter-spacing: -0.01em; padding-left: 2px; }
+.cd-mini__tools, .cd-mini__actions { display: flex; align-items: center; gap: 2px; }
+.cd-mini button { font: inherit; cursor: pointer; color: inherit; display: grid; place-items: center; padding: 0; flex: none; margin: 0; }
+.cd-mini button:focus-visible { outline: 2px solid #78452d; outline-offset: 3px; }
+.cd-mini button:disabled { opacity: .5; cursor: default; }
+.cd-mini__icon { background: transparent; border: 0; border-radius: 7px; width: 32px; height: 32px; color: #5a3d2c; }
+.cd-mini__icon:hover:not(:disabled) { background: #4930220d; }
+.cd-mini__body { display: grid; grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr); align-items: center; gap: 12px; }
+.cd-mini__art { display: grid; place-items: center; min-width: 0; }
+.cd-mini__disc { display: block; width: 100%; max-width: 94px; aspect-ratio: 1; border-radius: 50%; box-shadow: 0 2px 5px #2a18101f; }
+.cd-mini__content { min-width: 0; padding-left: 12px; border-left: 1px solid var(--mini-line); }
+.cd-mini__phase { display: block; font-size: 12.5px; line-height: 1.2; overflow-wrap: anywhere; }
+.cd-mini__time { display: block; white-space: nowrap; font-size: clamp(25px, 11cqi, 34px); font-variant-numeric: tabular-nums; line-height: 1.1; margin: 2px 0 8px; letter-spacing: -.02em; }
+.cd-mini[data-long] .cd-mini__time { font-size: clamp(22px, 8.6cqi, 28px); }
+.cd-mini__actions { gap: 8px; }
+.cd-mini__action { width: 38px; height: 38px; border-radius: 50%; border: 1px solid #c69b70; background: transparent; color: #5a3d2c; }
+.cd-mini__action--primary { background: var(--mini-accent); color: #fff0dd !important; border-color: var(--mini-accent); box-shadow: 0 2px 4px #39271d1c; }
+.cd-mini__action:not(:disabled):hover { filter: brightness(.93); }
+.cd-mini__note { display: block; font-size: 11.5px; line-height: 1.3; color: #6b4c3a; margin: 2px 0 6px; }
+.cd-mini__confirm { padding: 2px 2px 0; }
+.cd-mini__confirm-title { display: block; font-size: 14px; font-weight: 600; }
+.cd-mini__confirm .cd-mini__note { margin: 3px 0 9px; font-size: 12.5px; }
+.cd-mini__confirm-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.cd-mini__text-btn { display: inline-flex !important; align-items: center; border: 1px solid #c69b70; background: transparent; border-radius: 999px; padding: 0 12px !important; min-height: 32px; font-size: 12.5px !important; }
+.cd-mini__text-btn--primary { background: var(--mini-accent); border-color: var(--mini-accent); color: #fff0dd !important; }
+.cd-mini__footer { margin: 8px 0 0; padding-top: 7px; border-top: 1px solid #e6c9a6; font-size: 11.5px; line-height: 1.3; color: #6b4c3a; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.cd-mini__footer button { display: inline; text-decoration: underline; text-underline-offset: 2px; background: none; border: 0; color: var(--mini-accent); font-size: 11.5px; }
+
+/* Inside the floating window the card is the whole window. */
+.cd-mini--window { max-width: 420px; margin: 0 auto; min-height: 100vh; border: 0; border-radius: 0; box-shadow: none; padding: 8px 12px 10px; }
+
+@container (max-width: 250px) {
+  .cd-mini__body { gap: 8px; grid-template-columns: minmax(0, .7fr) minmax(0, 1fr); }
+  .cd-mini__content { padding-left: 9px; }
+  .cd-mini__disc { max-width: 70px; }
+  .cd-mini__actions { gap: 6px; }
+}
+@container (max-width: 190px) {
+  .cd-mini__art { display: none; }
+  .cd-mini__body { grid-template-columns: 1fr; }
+  .cd-mini__content { padding-left: 0; border-left: 0; }
+}
+@media (pointer: coarse) {
+  .cd-mini__action, .cd-mini__icon { min-width: 44px; min-height: 44px; }
+}
+
+/* In-app companion: bottom-right, clear of safe areas. */
+.cd-dock { position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom)); z-index: 70; width: min(300px, calc(100vw - 32px)); }
+@media (max-width: 760px) { .cd-dock { bottom: max(12px, env(safe-area-inset-bottom)); right: max(12px, env(safe-area-inset-right)); } }
