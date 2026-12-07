@@ -8,8 +8,8 @@
 .home {
   --cards-h: max(16.5rem, 34vh);
   /* Hero height: what's left above the cards, capped so the turntable always
-     stays clear of the right-hand cards (player ends at 48% of the art). */
-  --hero-h: min(max(25rem, calc(100dvh - var(--cards-h))), 48.5cqw);
+     stays clear of the right-hand cards (player ends at 48.3% of the art). */
+  --hero-h: min(max(25rem, calc(100dvh - var(--cards-h))), 47.5cqw);
   --ah: max(var(--hero-h), 33.334cqw);
   --u: calc(var(--ah) * 0.03);
   min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; position: relative; overflow: hidden;
@@ -31,16 +31,23 @@
 .streak-card strong { display: block; font-size: 2.2em; line-height: 1; font-weight: 600; }
 .streak-card span { font-size: 1.08em; color: var(--ink-soft); }
 /* Parked turntable on the desk, between the lamp and the right of the room. */
-.home-player { position: absolute; left: calc(var(--u) * 22.98); width: calc(var(--u) * 25.07); bottom: var(--u); z-index: 1; }
+/* Placement measured on the artwork: lamp base ends at 26.6u, the desk's back
+   edge is 10.77u above the bottom, the plinth's rear edge sits at 8.2% of the
+   turntable image's height. 20.06u wide (80% of the first version) at 28.2u
+   leaves the lamp base clear and keeps the rear edge on the desk. */
+.home-player { position: absolute; left: calc(var(--u) * 28.2); width: calc(var(--u) * 20.06); bottom: calc(var(--u) * 0.45); z-index: 1; }
 .home-tt { width: 100%; height: auto; user-select: none; }
 .start-study.cadence-study-button {
-  position: absolute; left: 50%; bottom: 0; transform: translate(-50%, 12%);
+  /* Top edge pinned to the plinth's front edge (73.5% down the turntable), so on
+     small screens, where the button keeps a touch-friendly minimum size, it grows
+     downward instead of covering the record. */
+  position: absolute; left: 50%; top: 73.5%; bottom: auto; transform: translateX(-50%);
   gap: 0.75rem; white-space: nowrap; letter-spacing: 0.005em; z-index: 2;
   font-size: max(calc(var(--u) * 1.392), 15px);
   min-inline-size: calc(var(--u) * 12.9); min-block-size: max(calc(var(--u) * 2.75), 44px);
 }
-.start-study.cadence-study-button:hover { transform: translate(-50%, 12%); }
-.start-study.cadence-study-button:active { transform: translate(-50%, calc(12% + 2px)); }
+.start-study.cadence-study-button:hover { transform: translateX(-50%); }
+.start-study.cadence-study-button:active { transform: translate(-50%, 2px); }
 .start-icon { width: 0.8em; height: 0.8em; }
 /* UI overlay: pinned to the hero's own corner, not to the art. */
 .home-top { position: absolute; right: 1.9rem; top: 1.15rem; display: flex; align-items: center; gap: 2.2rem; z-index: 5; }
