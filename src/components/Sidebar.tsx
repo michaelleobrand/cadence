@@ -28,6 +28,8 @@ export function Sidebar() {
   const notesRef = useRef<HTMLDivElement>(null);
   const pinned = settings.sidebarPinned;
   const expanded = pinned === 'expanded' || (pinned === 'auto' && pathname === '/');
+  // Opened automatically on Home (not pinned by the user): CSS folds it back to the rail when space is tight.
+  const autoOpen = expanded && pinned === 'auto';
 
   useEffect(() => {
     if (!notesOpen) return;
@@ -42,8 +44,8 @@ export function Sidebar() {
   const sessionLive = timer.status === 'running' || timer.status === 'paused';
 
   return (
-    <div className={`sidebar-slot ${expanded ? 'is-expanded' : ''}`}>
-      <nav className={`sidebar ${expanded ? 'is-expanded' : ''}`} aria-label="Main navigation">
+    <div className={`sidebar-slot ${expanded ? 'is-expanded' : ''} ${autoOpen ? 'is-auto' : ''}`}>
+      <nav className={`sidebar ${expanded ? 'is-expanded' : ''} ${autoOpen ? 'is-auto' : ''}`} aria-label="Main navigation">
         <NavLink to="/" className="brand" aria-label="Cadence home">
           <ArtImg name="branding/emblem-cream" className="brand-logo" sizes="4rem" eager />
           <span className="brand-word nav-text">cadence</span>

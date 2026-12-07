@@ -1,6 +1,8 @@
 /* ---------- Shell & sidebar ---------- */
 .shell { display: flex; min-height: 100vh; }
-.main { flex: 1 1 auto; min-width: 0; min-height: 100vh; outline: none; position: relative; }
+/* .main is the query container: pages size themselves from the space the app really
+   has (after the sidebar, inside an embed), not from the browser window. */
+.main { flex: 1 1 auto; min-width: 0; min-height: 100vh; min-height: 100dvh; outline: none; position: relative; container: main / inline-size; }
 .skip-link { position: absolute; left: -999px; top: 0.5rem; z-index: 100; background: var(--panel); padding: 0.5rem 1rem; border-radius: 0.5rem; }
 .skip-link:focus { left: 0.5rem; }
 

@@ -58,7 +58,18 @@
 .friend-mini-name { display: flex; align-items: center; gap: 0.5rem; font-size: 1.08rem; }
 
 /* ================= FOCUS ================= */
-.focus { position: relative; min-height: 100vh; overflow: hidden; color: var(--ink); }
+.focus {
+  /* Two columns sized from the space .main actually has (container units), not the
+     window: turntable column, then the session cards. The left pad is the room the
+     desk art lives in; it gives way first as the column narrows. */
+  --pad-t: 1.8rem; --pad-b: 1.5rem; --pad-r: 1.6rem;
+  --pad-l: clamp(1rem, calc(34.75cqw - 245px), 13.5cqw);
+  --gap: clamp(0.75rem, 2cqw, 2.5rem);
+  --side-w: clamp(13rem, 17.6cqw, 22rem);
+  position: relative; height: 100vh; height: 100dvh; min-height: 20rem; overflow: hidden; color: var(--ink);
+  display: grid; grid-template-columns: minmax(0, 1fr) var(--side-w); column-gap: var(--gap);
+  padding: var(--pad-t) var(--pad-r) var(--pad-b) var(--pad-l);
+}
 /* Supplied repeat-free desk replaces the CSS grain; it covers the stage without stretching. */
 .focus-wood { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: cover; object-position: left top; user-select: none; }
 .focus-decor { position: absolute; inset: 0; pointer-events: none; }
@@ -67,10 +78,16 @@
 .focus-petal { position: absolute; width: 1.5rem; height: auto; opacity: 0.95; }
 .focus-petal-a { left: 9%; top: 47%; transform: rotate(-24deg); }
 .focus-petal-b { left: 4.5%; top: 61%; transform: rotate(38deg); }
-.focus-stage { position: absolute; left: 13.5%; top: 50%; transform: translateY(-50%); width: min(101vh, 64%); }
+/* The stage is a size container, so the turntable can take the largest square that
+   fits both its width and its height. The canvas has transparent margins around the
+   plinth (plinth box 66..1189 x 66..1172 of 1254), so the height limit is measured
+   against the plinth: canvas = height x 1254/1106. 101dvh keeps the approved desktop
+   size as the upper bound. */
+.focus-stage { position: relative; z-index: 1; min-width: 0; min-height: 0; container-type: size; display: flex; align-items: center; justify-content: flex-start; }
+.focus-stage .itt { flex: none; width: min(100cqw, 113.38cqh, 101dvh); }
 /* Illustrated turntable: square 1254 canvas; overlay positions are fractions of it. */
 .itt { position: relative; width: 100%; aspect-ratio: 1; container-type: inline-size; }
-.itt-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.itt-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
 .itt-overlay { position: absolute; inset: 0; pointer-events: none; }
 .itt-overlay > * { pointer-events: auto; }
 .itt .focus-readout { left: 0; width: 93.18%; top: 22.6%; }
@@ -97,8 +114,10 @@
 .ctl-main:hover:not(:disabled) { background: #fff6e8; }
 .play-nudge { transform: translateX(8%); }
 .ctl:focus-visible { outline: 0.35cqw solid #f0b48f; outline-offset: 0.4cqw; }
-.focus-side { position: absolute; right: 1.6rem; top: 1.8rem; bottom: 1.5rem; width: 17.6%; min-width: 15rem; display: flex; flex-direction: column; align-items: stretch; }
-.focus-side .online-pill { align-self: flex-end; margin-right: 0.6rem; margin-bottom: 4.2rem; }
+/* The cards column scrolls on its own when a short window can't hold it; the
+   padding/negative margin keeps card shadows from being clipped by the scroller. */
+.focus-side { position: relative; z-index: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; align-items: stretch; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(243, 223, 196, 0.35) transparent; margin: -0.6rem -1rem -0.6rem -1rem; padding: 0.6rem 1rem 0.6rem 1rem; }
+.focus-side .online-pill { align-self: flex-end; flex: none; margin-right: 0.6rem; margin-bottom: clamp(1.2rem, 7.5dvh - 1rem, 4.2rem); }
 .focus-card { background: linear-gradient(180deg, #fbe9d0, #f6dfc0); border-radius: 1rem; padding: 1.05rem 1.25rem; box-shadow: 0 0.4rem 1.2rem rgba(30, 14, 5, 0.35); border: 1px solid rgba(230, 196, 160, 0.9); margin-bottom: 1.1rem; }
 .focus-card-title { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.55rem; }
 .focus-card-title svg { width: 1.3rem; height: 1.3rem; }
@@ -110,13 +129,13 @@
 .session-plan li { padding: 0.45rem 0; border-bottom: 1px solid rgba(214, 178, 140, 0.45); font-size: 1.02rem; }
 .session-plan li:last-child { border-bottom: 0; }
 .session-plan .check.is-checked .check-label { text-decoration: line-through; color: var(--ink-muted); }
-.focus-quote { margin: auto 0 0; padding: 0 0.4rem 9vh; display: flex; flex-direction: column; align-items: center; gap: 1rem; color: #f3dfc4; text-align: center; }
+.focus-quote { margin: auto 0 0; padding: 1.2rem 0.4rem clamp(1rem, 9dvh - 1.6rem, 6rem); display: flex; flex-direction: column; align-items: center; gap: 1rem; color: #f3dfc4; text-align: center; }
 .focus-quote blockquote { margin: 0; font-style: italic; font-size: 1.62rem; line-height: 1.35; font-weight: 380; }
 .quote-rule { width: 4rem; height: 1px; background: rgba(243, 223, 196, 0.55); position: relative; }
 .quote-rule::after { content: ''; position: absolute; left: 50%; top: -2px; width: 4px; height: 4px; border-radius: 50%; background: rgba(243, 223, 196, 0.7); transform: translateX(-50%); }
 .focus-banner { position: relative; background: rgba(251, 233, 208, 0.95); border-radius: 0.9rem; padding: 0.7rem 0.9rem; font-size: 0.95rem; display: flex; flex-direction: column; gap: 0.3rem; box-shadow: 0 0.4rem 1rem rgba(0,0,0,0.3); }
 .focus-banner .link-quiet { align-self: flex-end; font-size: 0.88rem; }
-.focus-meta { position: absolute; bottom: 0; right: 0.4rem; font-size: 0.85rem; color: rgba(243, 223, 196, 0.75); }
+.focus-meta { flex: none; margin-top: 0.6rem; padding-right: 0.4rem; text-align: right; font-size: 0.85rem; color: rgba(243, 223, 196, 0.75); }
 .focus-meta .link-quiet { color: rgba(243, 223, 196, 0.9); text-decoration: underline; }
 
 /* ================= SECONDARY PAGES ================= */
@@ -350,23 +369,3 @@
 .crate-record { width: 5.5rem; height: auto; }
 .crate-title { font-size: 0.95rem; }
 .crate small { color: var(--ink-muted); font-size: 0.82rem; }
-
-/* ================= NARROWER SCREENS ================= */
-@media (max-width: 1100px) {
-  .grid-2, .friends-grid, .calendar-grid, .courses-grid, .store-grid, .settings-grid, .lesson-grid { grid-template-columns: 1fr; }
-  .home-side { position: relative; right: auto; top: auto; width: auto; padding: 0 1rem; margin-top: 1rem; }
-  .home-scene { height: auto; min-height: 0; padding-bottom: 1rem; display: flex; flex-direction: column; }
-  .home-room { height: 29rem; position: absolute; }
-  .home-scene { padding-top: 11rem; }
-  .home-player { order: 1; position: relative; left: auto; bottom: auto; width: min(80%, 34rem); margin: 0 auto 3.4rem; }
-  .streak-card { order: 2; position: relative; left: auto; bottom: auto; width: auto; margin: 0 1rem; }
-  .home-side { order: 3; }
-  .home-top { position: absolute; }
-  .home-cards { grid-template-columns: 1fr; }
-  .focus-stage { position: relative; left: auto; top: auto; width: min(92%, 40rem); margin: 2rem auto; }
-  .focus-side { position: relative; right: auto; top: auto; bottom: auto; width: auto; margin: 0 1.5rem 2rem; }
-  .focus-quote { padding-bottom: 1rem; }
-  .focus-banner, .focus-meta { position: static; margin-top: 0.8rem; }
-  .friend-row { grid-template-columns: 3.75rem 1fr auto; }
-  .friend-streak, .friend-progress { display: none; }
-}
