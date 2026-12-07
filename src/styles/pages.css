@@ -7,14 +7,16 @@
    calibrated on the approved 1440 x 900 layout. */
 .home {
   --cards-h: max(16.5rem, 34vh);
+  /* Breathing room between the Study button and the cards below. */
+  --below-hero: 1rem;
   /* Hero height: what's left above the cards, capped so the turntable always
-     stays clear of the right-hand cards (player ends at 48.3% of the art). */
-  --hero-h: min(max(25rem, calc(100dvh - var(--cards-h))), 47.5cqw);
+     stays clear of the right-hand cards (player ends at 50.1% of the art). */
+  --hero-h: min(max(25rem, calc(100dvh - var(--cards-h) - var(--below-hero))), 45.8cqw);
   --ah: max(var(--hero-h), 33.334cqw);
   --u: calc(var(--ah) * 0.03);
   min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; position: relative; overflow: hidden;
 }
-.home-scene { position: relative; flex: 0 0 auto; height: var(--hero-h); overflow-x: clip; }
+.home-scene { position: relative; flex: 0 0 auto; height: var(--hero-h); margin-bottom: var(--below-hero); overflow-x: clip; }
 .home-room { position: absolute; left: 0; bottom: 0; width: calc(var(--u) * 100); height: auto; aspect-ratio: 3; max-width: none; user-select: none; }
 /* Streak card: a sibling of the scene (so phones can move it into the card list),
    placed in the same art units from the hero's bottom edge. */
@@ -33,10 +35,17 @@
 /* Parked turntable on the desk, between the lamp and the right of the room. */
 /* Placement measured on the artwork: lamp base ends at 26.6u, the desk's back
    edge is 10.77u above the bottom, the plinth's rear edge sits at 8.2% of the
-   turntable image's height. 20.06u wide (80% of the first version) at 28.2u
+   turntable image's height. 22.07u wide (88% of the first version) at 28u
    leaves the lamp base clear and keeps the rear edge on the desk. */
-.home-player { position: absolute; left: calc(var(--u) * 28.2); width: calc(var(--u) * 20.06); bottom: calc(var(--u) * 0.45); z-index: 1; }
-.home-tt { width: 100%; height: auto; user-select: none; }
+.home-player { position: absolute; left: calc(var(--u) * 28); width: calc(var(--u) * 22.07); bottom: calc(var(--u) * 0.05); z-index: 1; }
+.home-tt { position: relative; width: 100%; height: auto; user-select: none; }
+/* Contact shadow: a soft pool on the desk under the plinth's feet, in the
+   same warm brown the mug's own painted shadow uses. */
+.home-player::before {
+  content: ''; position: absolute; left: 4%; right: 3%; bottom: -3%; height: 16%;
+  background: radial-gradient(closest-side, rgba(92, 52, 26, 0.34), rgba(92, 52, 26, 0.16) 60%, rgba(92, 52, 26, 0) 100%);
+  filter: blur(calc(var(--u) * 0.25)); pointer-events: none;
+}
 .start-study.cadence-study-button {
   /* Top edge pinned to the plinth's front edge (73.5% down the turntable), so on
      small screens, where the button keeps a touch-friendly minimum size, it grows

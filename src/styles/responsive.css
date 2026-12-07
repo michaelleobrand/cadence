@@ -129,7 +129,7 @@
    join the card grid underneath. */
 @container main (max-width: 1000px) {
   .home { --hero-h: clamp(33.34cqw, 46cqw, 34rem); padding-bottom: 1.2rem; }
-  .home-scene { margin-bottom: 2.6rem; }
+  .home { --below-hero: 2.6rem; }
   .home-top { right: 1.2rem; top: 1rem; gap: 1.2rem; }
   .home-side { position: relative; right: auto; top: auto; width: auto; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 1rem; padding: 0.8rem 1rem 0; }
   .home-cards { grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 1rem; padding: 1rem 1rem 0; flex: none; }
