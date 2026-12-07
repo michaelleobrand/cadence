@@ -1,0 +1,79 @@
+/* Accounts, friends, rooms and privacy. Built only from the existing parchment tokens. */
+
+/* Sign-in */
+.auth-page { display: grid; place-items: center; min-height: 100vh; position: relative; overflow: hidden; }
+.auth-bough { position: absolute; left: 0; top: 0; width: min(26rem, 45vw); height: auto; pointer-events: none; opacity: 0.95; }
+.auth-card { width: min(28rem, 92vw); padding: 2rem 2.2rem 1.6rem; display: flex; flex-direction: column; gap: 1rem; position: relative; }
+.auth-card .tabs { align-self: center; }
+.auth-logo { width: 8.5rem; height: auto; align-self: center; margin-bottom: 0.2rem; }
+.auth-title { font-size: 1.6rem; font-weight: 600; text-align: center; margin: 0; }
+.auth-or { display: flex; align-items: center; gap: 0.8rem; color: var(--ink-muted); font-size: 0.92rem; }
+.auth-or::before, .auth-or::after { content: ''; flex: 1; border-top: 1px solid var(--border-soft); }
+.auth-links { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.auth-card .btn-wide { width: 100%; justify-content: center; gap: 0.6rem; }
+.invite-friend { display: flex; align-items: center; gap: 0.9rem; font-size: 1.15rem; }
+
+/* Forms */
+.form-error { color: #8d2f1c; background: rgba(167, 80, 48, 0.1); border-radius: var(--radius-sm); padding: 0.5rem 0.75rem; margin: 0; font-size: 0.95rem; }
+.form-ok { color: var(--sage); background: rgba(87, 107, 72, 0.1); border-radius: var(--radius-sm); padding: 0.5rem 0.75rem; margin: 0; font-size: 0.95rem; }
+.field-help { color: var(--ink-muted); font-size: 0.85rem; }
+.field-help.is-bad { color: #8d2f1c; }
+.field-help.is-ok { color: var(--sage); }
+.field textarea { border-radius: 0.7rem; border: 1px solid var(--border); background: rgba(255, 248, 238, 0.8); padding: 0.6rem 0.8rem; font: inherit; font-size: 1rem; resize: vertical; }
+.field textarea:focus { outline: 2px solid rgba(167, 80, 48, 0.6); outline-offset: 1px; }
+.avatar-picker { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0.5rem; }
+.avatar-choice { position: relative; border-radius: 50%; cursor: pointer; border: 2px solid transparent; padding: 2px; transition: border-color 0.15s; }
+.avatar-choice input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
+.avatar-choice img { width: 100%; aspect-ratio: 1; border-radius: 50%; display: block; background: var(--panel-strong); }
+.avatar-choice.is-active { border-color: var(--terracotta); box-shadow: 0 0 0 3px rgba(167, 80, 48, 0.18); }
+.avatar-choice:focus-within { outline: 2px solid rgba(167, 80, 48, 0.6); outline-offset: 2px; }
+.add-friend-form { margin-top: 1rem; }
+.btn-danger { color: #8d2f1c; border-color: #c48a75; }
+.profile-avatar img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+
+/* Settings additions */
+.set-hint { display: block; color: var(--ink-muted); font-size: 0.85rem; font-weight: 400; margin-top: 0.15rem; }
+.set-actions { display: flex; justify-content: flex-end; gap: 0.6rem; margin-top: 1rem; }
+.blocked-list, .invite-list, .request-list { list-style: none; margin: 0; padding: 0; }
+.blocked-list li, .invite-list li { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 0.55rem 0; border-bottom: 1px solid var(--border-soft); }
+.invite-list li { font-size: 0.92rem; }
+
+/* Friends */
+.friends-guest { position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 0.8rem; align-items: flex-start; }
+.friends-guest .card-bough { position: absolute; right: 0.3rem; top: 0.15rem; width: 22%; max-width: 7.5rem; height: auto; pointer-events: none; }
+.friend-name-block { min-width: 0; }
+.friend-sub { font-size: 0.92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.friend-menu-wrap { position: relative; }
+.friend-menu { position: absolute; right: 0; top: calc(100% + 0.3rem); z-index: 20; min-width: 11rem; }
+.pad { padding: 1rem 0; }
+.request-list li { display: grid; grid-template-columns: 2.5rem 1fr auto; align-items: center; gap: 0.7rem; padding: 0.55rem 0; border-top: 1px solid var(--border-soft); }
+.request-list li:first-child { border-top: 0; }
+.request-who { display: flex; flex-direction: column; min-width: 0; }
+.requests-card .card-title h2 { font-size: 1.45rem; }
+.room-item { align-items: flex-start !important; }
+.room-main { display: flex; flex-direction: column; gap: 0.35rem; min-width: 0; }
+.room-members { list-style: none; margin: 0.2rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.4rem 0.9rem; }
+.room-member { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.95rem; }
+.room-member small { color: var(--ink-muted); }
+.room-member.is-invited { opacity: 0.7; }
+.room-member.is-completed small { color: var(--sage); }
+.lb-optin { margin-top: 0.8rem; }
+.friend-mini-empty { margin: 0.4rem 0; }
+
+/* Focus: studying together */
+.room-focus-card h2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.room-focus-people { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.35rem; }
+.room-focus-people li { display: grid; grid-template-columns: 2.5rem 1fr auto; align-items: center; gap: 0.5rem; }
+.here-dot { width: 0.6rem; height: 0.6rem; border-radius: 50%; background: #c9b39b; }
+.here-dot.is-here { background: var(--sage); box-shadow: 0 0 0 3px rgba(87, 107, 72, 0.18); }
+.here-dot.is-done { background: var(--gold); }
+
+/* Connection note */
+.cloud-status { position: fixed; right: 1rem; bottom: 1rem; z-index: 60; display: flex; align-items: center; gap: 0.5rem; padding: 0.55rem 0.9rem; border-radius: 999px;
+  background: var(--panel-strong); border: 1px solid var(--border); box-shadow: var(--shadow); font-size: 0.92rem; color: var(--ink-soft); }
+
+@media (max-width: 900px) {
+  .avatar-picker { grid-template-columns: repeat(3, 1fr); }
+}
+.friends-list .friend-row { grid-template-columns: 3.75rem minmax(10rem, 1.3fr) 7.5rem minmax(8rem, 1fr) auto; }
+@media (max-width: 1100px) { .friends-list .friend-row { grid-template-columns: 3.75rem 1fr auto; } .friends-list .friend-streak, .friends-list .friend-progress { display: none; } }

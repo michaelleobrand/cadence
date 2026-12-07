@@ -1,0 +1,6067 @@
+{
+  "version": 1,
+  "root": "Cadence_Visual_Production/",
+  "assetRows": 232,
+  "assets": [
+    {
+      "filename": "avatars/masters/additional-student.png",
+      "component": "Additional Student illustrated avatar",
+      "pages": [
+        "Friends",
+        "Home"
+      ],
+      "dimensionsPx": [
+        508,
+        508
+      ],
+      "format": "PNG",
+      "transparency": false,
+      "recommendedDisplayPx": [
+        48,
+        48
+      ],
+      "replacementTarget": "Existing mock friend avatar slot, crop with circular CSS mask",
+      "productionStatus": "newly generated",
+      "assetRole": "master",
+      "source": "Original Cadence commissioned painting, individual additional-student panel",
+      "relatedAssets": [
+        "avatars/web/additional-student.webp",
+        "avatars/web/additional-student@2x.webp"
+      ],
+      "bytes": 430292,
+      "sha256": "53283b638f6c5846bca583cb292da5688c1047e474d54e06d142a4b07d8d1969"
+    },
+    {
+      "filename": "avatars/masters/chloe.png",
+      "component": "Chloe illustrated avatar",
+      "pages": [
+        "Friends",
+        "Home"
+      ],
+      "dimensionsPx": [
+        508,
+        508
+      ],
+      "format": "PNG",
+      "transparency": false,
+      "recommendedDisplayPx": [
+        48,
+        48
+      ],
+      "replacementTarget": "Existing mock friend avatar slot, crop with circular CSS mask",
+      "productionStatus": "newly generated",
+      "assetRole": "master",
+      "source": "Original Cadence commissioned painting, individual chloe panel",
+      "relatedAssets": [
+        "avatars/web/chloe.webp",
+        "avatars/web/chloe@2x.webp"
+      ],
+      "bytes": 446749,
+      "sha256": "d79ce548c9c8d46d4bdc127dbdcb4f884e511840d5105b1512307471f81b713d"
+    },
+    {
+      "filename": "avatars/masters/ethan.png",
+      "component": "Ethan illustrated avatar",
+      "pages": [
+        "Friends",
+        "Home"
+      ],
+      "dimensionsPx": [
+        508,
+        508
+      ],
+      "format": "PNG",
+      "transparency": false,
+      "recommendedDisplayPx": [
+        48,
+        48
+      ],
+      "replacementTarget": "Existing mock friend avatar slot, crop with circular CSS mask",
+      "productionStatus": "newly generated",
+      "assetRole": "master",
+      "source": "Original Cadence commissioned painting, individual ethan panel",
+      "relatedAssets": [
+        "avatars/web/ethan.webp",
+        "avatars/web/ethan@2x.webp"
+      ],
+      "bytes": 417061,
+      "sha256": "1308f0831e87413dadde44af055ec008bfdad7558412038bdb848a385b54576a"
+    },
+    {
+      "filename": "avatars/masters/liam.png",
+      "component": "Liam illustrated avatar",
+      "pages": [
+        "Friends",
+        "Home"
+      ],
+      "dimensionsPx": [
+        508,
+        508
+      ],
+      "format": "PNG",
+      "transparency": false,
+      "recommendedDisplayPx": [
+        48,
+        48
+      ],
+      "replacementTarget": "Existing mock friend avatar slot, crop with circular CSS mask",
+      "productionStatus": "newly generated",
+      "assetRole": "master",
+      "source": "Original Cadence commissioned painting, individual liam panel",
+      "relatedAssets": [
+        "avatars/web/liam.webp",
+        "avatars/web/liam@2x.webp"
+      ],
+      "bytes": 422098,
+      "sha256": "bfd5a534436d8dff3dea060ae61ca279257860a0dd61dc21b5fdd80b5e16b795"
+    },
+    {
+      "filename": "avatars/masters/noah.png",
+      "component": "Noah illustrated avatar",
+      "pages": [
+        "Friends",
+        "Home"
+      ],
+      "dimensionsPx": [
+        508,
+        508
+      ],
+      "format": "PNG",
+      "transparency": false,
+      "recommendedDisplayPx": [
+        48,
+        48
+      ],
+      "replacementTarget": "Existing mock friend avatar slot, crop with circular CSS mask",
+      "productionStatus": "newly generated",
+      "assetRole": "master",
+      "source": "Original Cadence commissioned painting, individual noah panel",
+      "relatedAssets": [
+        "avatars/web/noah.webp",
+        "avatars/web/noah@2x.webp"
+      ],
+      "bytes": 438339,
+      "sha256": "e0e0352587b5c49e9041ddf838b9ad0c440c45606583f1d89594148b8883dceb"
+    },
+    {
+      "filename": "avatars/masters/sophie.png",
+      "component": "Sophie illustrated avatar",
+      "pages": [
+        "Friends",
+        "Home"
+      ],
+      "dimensionsPx": [
+        508,
+        508
+      ],
+      "format": "PNG",
+      "transparency": false,
+      "recommendedDisplayPx": [
+        48,
+        48
+      ],
+      "replacementTarget": "Existing mock friend avatar slot, crop with circular CSS mask",
+      "productionStatus": "newly generated",
+      "assetRole": "master",
+      "source": "Original Cadence commissioned painting, individual sophie panel",
+      "relatedAssets": [
+        "avatars/web/sophie.webp",
+        "avatars/web/sophie@2x.webp"
+      ],
+      "bytes": 432440,
+      "sha256": "759516e1676294a07b25a00424441f78c30f9e81a887017afc5e904ba20b1089"
+    },
+    {
+      "filename": "avatars/web/additional-student.webp",
+      "component": "Additional Student illustrated avatar",
+      "pages": [
+        "Friends",
+        "Home"
+      ],
+      "dimensionsPx": [
+        128,
+        128
+      ],
+      "format": "WEBP",
+      "transparency": false,
+      "recommendedDisplayPx": [
+        48,
+        48
+      ],
+      "replacementTarget": "Existing mock friend avatar slot, crop with circular CSS mask",
+      "productionStatus": "newly generated",
+      "assetRole": "web",
+      "source": "Original Cadence commissioned painting, individual additional-student panel",
+      "relatedAssets": [
+        "avatars/masters/additional-student.png"
+      ],
+      "bytes": 3480,
+      "sha256": "0bd42e1c4693bf02c969096882a37828f7c22eeef412efcb93947f2b7957c996"
+    },
+    {
+      "filename": "avatars/web/additional-student@2x.webp",
+      "component": "Additional Student illustrated avatar",
+      "pages": [
+        "Friends",
+        "Home"
+      ],
+      "dimensionsPx": [
+        256,
+        256
+      ],
+      "format": "WEBP",
+      "transparency": false,
+      "recommendedDisplayPx": [
+        48,
+        48
+      ],
+      "replacementTarget": "Existing mock friend avatar slot, crop with circular CSS mask",
+      "productionStatus": "newly generated",
+      "assetRole": "web-high-density",
+      "source": "Original Cadence commissioned painting, individual additional-student panel",
+      "relatedAssets": [
+        "avatars/masters/additional-student.png"
+      ],
+      "bytes": 11018,
+      "sha256": "9a34c42898dd98bf5dbd97467565f7cdf43ca19c6d5add0b23ab1ef56ae1cc09"
+    },
+    {
+      "filename": "avatars/web/chloe.webp",
+      "component": "Chloe illustrated avatar",
+      "pages": [
+        "Friends",
+        "Home"
+      ],
+      "dimensionsPx": [
+        128,
+        128
+      ],
+      "format": "WEBP",
+      "transparency": false,
+      "recommendedDisplayPx": [
+        48,
+        48
+      ],
+      "replacementTarget": "Existing mock friend avatar slot, crop with circular CSS mask",
+      "productionStatus": "newly generated",
+      "assetRole": "web",
+      "source": "Original Cadence commissioned painting, individual chloe panel",
+      "relatedAssets": [
+        "avatars/masters/chloe.png"
+      ],
+      "bytes": 3820,
+      "sha256": "3492a716009076c2db6323e3f545b2d014b31799faf1225454e56a6bc5876543"
+    },
+    {
+      "filename": "avatars/web/chloe@2x.webp",
+      "component": "Chloe illustrated avatar",
+      "pages": [
+        "Friends",
+        "Home"
+      ],
+      "dimensionsPx": [
+        256,
+        256
+      ],
+      "format": "WEBP",
+      "transparency": false,
+      "recommendedDisplayPx": [
+        48,
+        48
+      ],
+      "replacementTarget": "Existing mock friend avatar slot, crop with circular CSS mask",
+      "productionStatus": "newly generated",
+      "assetRole": "web-high-density",
+      "source": "Original Cadence commissioned painting, individual chloe panel",
+      "relatedAssets": [
+        "avatars/masters/chloe.png"
+      ],
+      "bytes": 12422,
+      "sha256": "eacc522f36bcfbac49b5e4ea6dd51797f4e40a703d839d3b9f2abb3137375865"
+    },
+    {
+      "filename": "avatars/web/ethan.webp",
+      "component": "Ethan illustrated avatar",
+      "pages": [
+        "Friends",
+        "Home"
+      ],
+      "dimensionsPx": [
+        128,
+        128
+      ],
+      "format": "WEBP",
+      "transparency": false,
+      "recommendedDisplayPx": [
+        48,
+        48
+      ],
+      "replacementTarget": "Existing mock friend avatar slot, crop with circular CSS mask",
+      "productionStatus": "newly generated",
+      "assetRole": "web",
+      "source": "Original Cadence commissioned painting, individual ethan panel",
+      "relatedAssets": [
+        "avatars/masters/ethan.png"
+      ],
+      "bytes": 3142,
+      "sha256": "7951f2af4e70a270761988f0b4dfaadb6195ae502c353b04bd3de13101657e85"
+    },
+    {
+      "filename": "avatars/web/ethan@2x.webp",
+      "component": "Ethan illustrated avatar",
+      "pages": [
+        "Friends",
+        "Home"
+      ],
+      "dimensionsPx": [
+        256,
+        256
+      ],
+      "format": "WEBP",
+      "transparency": false,
+      "recommendedDisplayPx": [
+        48,
+        48
+      ],
+      "replacementTarget": "Existing mock friend avatar slot, crop with circular CSS mask",
+      "productionStatus": "newly generated",
+      "assetRole": "web-high-density",
+      "source": "Original Cadence commissioned painting, individual ethan panel",
+      "relatedAssets": [
+        "avatars/masters/ethan.png"
+      ],
+      "bytes": 9420,
+      "sha256": "9fb91d6315d74cebcb7d37544c7bb456de4e7d6e76dfa95855f2f7228409eee5"
+    },
+    {
+      "filename": "avatars/web/liam.webp",
+      "component": "Liam illustrated avatar",
+      "pages": [
+        "Friends",
+        "Home"
+      ],
+      "dimensionsPx": [
+        128,
+        128
+      ],
+      "format": "WEBP",
+      "transparency": false,
+      "recommendedDisplayPx": [
+        48,
+        48
+      ],
+      "replacementTarget": "Existing mock friend avatar slot, crop with circular CSS mask",
+      "productionStatus": "newly generated",
+      "assetRole": "web",
+      "source": "Original Cadence commissioned painting, individual liam panel",
+      "relatedAssets": [
+        "avatars/masters/liam.png"
+      ],
+      "bytes": 3332,
+      "sha256": "76d86ed8a117a594c0eaca24ccc37a1041d087498dede260e63440f1fdd93d7a"
+    },
+    {
+      "filename": "avatars/web/liam@2x.webp",
+      "component": "Liam illustrated avatar",
+      "pages": [
+        "Friends",
+        "Home"
+      ],
+      "dimensionsPx": [
+        256,
+        256
+      ],
+      "format": "WEBP",
+      "transparency": false,
+      "recommendedDisplayPx": [
+        48,
+        48
+      ],
+      "replacementTarget": "Existing mock friend avatar slot, crop with circular CSS mask",
+      "productionStatus": "newly generated",
+      "assetRole": "web-high-density",
+      "source": "Original Cadence commissioned painting, individual liam panel",
+      "relatedAssets": [
+        "avatars/masters/liam.png"
+      ],
+      "bytes": 10400,
+      "sha256": "135ed4cce166562c68ae953fcbe40b88175750e966a95ecbd95106723db2f756"
+    },
+    {
+      "filename": "avatars/web/noah.webp",
+      "component": "Noah illustrated avatar",
+      "pages": [
+        "Friends",
+        "Home"
+      ],
+      "dimensionsPx": [
+        128,
+        128
+      ],
+      "format": "WEBP",
+      "transparency": false,
+      "recommendedDisplayPx": [
+        48,
+        48
+      ],
+      "replacementTarget": "Existing mock friend avatar slot, crop with circular CSS mask",
+      "productionStatus": "newly generated",
+      "assetRole": "web",
+      "source": "Original Cadence commissioned painting, individual noah panel",
+      "relatedAssets": [
+        "avatars/masters/noah.png"
+      ],
+      "bytes": 3628,
+      "sha256": "ed85fed42d7b6958c7e5f24b54407f4dedabe5539f9101c8ab903f04033cd4fd"
+    },
+    {
+      "filename": "avatars/web/noah@2x.webp",
+      "component": "Noah illustrated avatar",
+      "pages": [
+        "Friends",
+        "Home"
+      ],
+      "dimensionsPx": [
+        256,
+        256
+      ],
+      "format": "WEBP",
+      "transparency": false,
+      "recommendedDisplayPx": [
+        48,
+        48
+      ],
+      "replacementTarget": "Existing mock friend avatar slot, crop with circular CSS mask",
+      "productionStatus": "newly generated",
+      "assetRole": "web-high-density",
+      "source": "Original Cadence commissioned painting, individual noah panel",
+      "relatedAssets": [
+        "avatars/masters/noah.png"
+      ],
+      "bytes": 11504,
+      "sha256": "0ac5395474184abacd338f959aa1ca59bd714175df94e7a9f02fc7872417c757"
+    },
+    {
+      "filename": "avatars/web/sophie.webp",
+      "component": "Sophie illustrated avatar",
+      "pages": [
+        "Friends",
+        "Home"
+      ],
+      "dimensionsPx": [
+        128,
+        128
+      ],
+      "format": "WEBP",
+      "transparency": false,
+      "recommendedDisplayPx": [
+        48,
+        48
+      ],
+      "replacementTarget": "Existing mock friend avatar slot, crop with circular CSS mask",
+      "productionStatus": "newly generated",
+      "assetRole": "web",
+      "source": "Original Cadence commissioned painting, individual sophie panel",
+      "relatedAssets": [
+        "avatars/masters/sophie.png"
+      ],
+      "bytes": 3424,
+      "sha256": "523b94d01cda083c84107d2f0faa6f6d81793519b4f5c145cb6ee769ec9de18b"
+    },
+    {
+      "filename": "avatars/web/sophie@2x.webp",
+      "component": "Sophie illustrated avatar",
+      "pages": [
+        "Friends",
+        "Home"
+      ],
+      "dimensionsPx": [
+        256,
+        256
+      ],
+      "format": "WEBP",
+      "transparency": false,
+      "recommendedDisplayPx": [
+        48,
+        48
+      ],
+      "replacementTarget": "Existing mock friend avatar slot, crop with circular CSS mask",
+      "productionStatus": "newly generated",
+      "assetRole": "web-high-density",
+      "source": "Original Cadence commissioned painting, individual sophie panel",
+      "relatedAssets": [
+        "avatars/masters/sophie.png"
+      ],
+      "bytes": 10870,
+      "sha256": "ef5eaecb9ff5c2cf41710164c8bd57830185528e7c1113077244ac0133fde0a8"
+    },
+    {
+      "filename": "botanical/masters/corner-bough.png",
+      "component": "Corner bough",
+      "pages": [
+        "Home",
+        "Friends",
+        "Focus",
+        "Store"
+      ],
+      "dimensionsPx": [
+        610,
+        338
+      ],
+      "format": "PNG",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        192,
+        68
+      ],
+      "replacementTarget": "Floral-only header, card corner or independent Focus petal layer",
+      "productionStatus": "newly generated",
+      "assetRole": "master",
+      "source": "New cherry-blossom branch or petal cut out as its own alpha asset",
+      "relatedAssets": [
+        "botanical/web/corner-bough.webp",
+        "botanical/web/corner-bough@2x.webp"
+      ],
+      "bytes": 122045,
+      "sha256": "2e65726f846a582529a3267897985218c2926ab38fa270ad7323848724fa1d21"
+    },
+    {
+      "filename": "botanical/masters/header-bough.png",
+      "component": "Header bough",
+      "pages": [
+        "Friends",
+        "Settings",
+        "Store",
+        "Calendar",
+        "Courses",
+        "Focus"
+      ],
+      "dimensionsPx": [
+        1656,
+        433
+      ],
+      "format": "PNG",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        390,
+        92
+      ],
+      "replacementTarget": "Floral-only header, card corner or independent Focus petal layer",
+      "productionStatus": "newly generated",
+      "assetRole": "master",
+      "source": "New cherry-blossom branch or petal cut out as its own alpha asset",
+      "relatedAssets": [
+        "botanical/web/header-bough.webp",
+        "botanical/web/header-bough@2x.webp"
+      ],
+      "bytes": 436628,
+      "sha256": "bbe5a284d07e3159cd424a5d61b787899050d78744914d0efd78ebf88f665a88"
+    },
+    {
+      "filename": "botanical/masters/petal-01.png",
+      "component": "Petal 01",
+      "pages": [
+        "Home",
+        "Friends",
+        "Focus",
+        "Store"
+      ],
+      "dimensionsPx": [
+        93,
+        78
+      ],
+      "format": "PNG",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        22,
+        22
+      ],
+      "replacementTarget": "Floral-only header, card corner or independent Focus petal layer",
+      "productionStatus": "newly generated",
+      "assetRole": "master",
+      "source": "New cherry-blossom branch or petal cut out as its own alpha asset",
+      "relatedAssets": [
+        "botanical/web/petal-01.webp",
+        "botanical/web/petal-01@2x.webp"
+      ],
+      "bytes": 9069,
+      "sha256": "ab0f70ee33a4201ae00c13cf7fc1b631495d6f6848c7987c29c764e413a374ba"
+    },
+    {
+      "filename": "botanical/masters/petal-02.png",
+      "component": "Petal 02",
+      "pages": [
+        "Home",
+        "Friends",
+        "Focus",
+        "Store"
+      ],
+      "dimensionsPx": [
+        101,
+        77
+      ],
+      "format": "PNG",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        22,
+        22
+      ],
+      "replacementTarget": "Floral-only header, card corner or independent Focus petal layer",
+      "productionStatus": "newly generated",
+      "assetRole": "master",
+      "source": "New cherry-blossom branch or petal cut out as its own alpha asset",
+      "relatedAssets": [
+        "botanical/web/petal-02.webp",
+        "botanical/web/petal-02@2x.webp"
+      ],
+      "bytes": 10292,
+      "sha256": "56e7e1b8e55231ce1043396c431e4d8cec3e164960d5e2eb9413dc9042a9966d"
+    },
+    {
+      "filename": "botanical/masters/petal-03.png",
+      "component": "Petal 03",
+      "pages": [
+        "Home",
+        "Friends",
+        "Focus",
+        "Store"
+      ],
+      "dimensionsPx": [
+        124,
+        80
+      ],
+      "format": "PNG",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        22,
+        22
+      ],
+      "replacementTarget": "Floral-only header, card corner or independent Focus petal layer",
+      "productionStatus": "newly generated",
+      "assetRole": "master",
+      "source": "New cherry-blossom branch or petal cut out as its own alpha asset",
+      "relatedAssets": [
+        "botanical/web/petal-03.webp",
+        "botanical/web/petal-03@2x.webp"
+      ],
+      "bytes": 12486,
+      "sha256": "dc7631599eb9064c79426fd2d99e1a61336d921c0ff91158162cefe631ca322f"
+    },
+    {
+      "filename": "botanical/web/corner-bough.webp",
+      "component": "Corner bough",
+      "pages": [
+        "Home",
+        "Friends",
+        "Focus",
+        "Store"
+      ],
+      "dimensionsPx": [
+        440,
+        244
+      ],
+      "format": "WEBP",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        192,
+        68
+      ],
+      "replacementTarget": "Floral-only header, card corner or independent Focus petal layer",
+      "productionStatus": "newly generated",
+      "assetRole": "web",
+      "source": "New cherry-blossom branch or petal cut out as its own alpha asset",
+      "relatedAssets": [
+        "botanical/masters/corner-bough.png"
+      ],
+      "bytes": 24868,
+      "sha256": "e474ed7ae122b5c5fbcd6a4a8c55aaeaa00b73e5cb3e7c6349fbc1b8015988fd"
+    },
+    {
+      "filename": "botanical/web/corner-bough@2x.webp",
+      "component": "Corner bough",
+      "pages": [
+        "Home",
+        "Friends",
+        "Focus",
+        "Store"
+      ],
+      "dimensionsPx": [
+        610,
+        338
+      ],
+      "format": "WEBP",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        192,
+        68
+      ],
+      "replacementTarget": "Floral-only header, card corner or independent Focus petal layer",
+      "productionStatus": "newly generated",
+      "assetRole": "web-high-density",
+      "source": "New cherry-blossom branch or petal cut out as its own alpha asset",
+      "relatedAssets": [
+        "botanical/masters/corner-bough.png"
+      ],
+      "bytes": 38736,
+      "sha256": "1589d8fbe8e02fe56b6ea6a318eb192f4cbbbfe32f08c8d1309d49510e178420"
+    },
+    {
+      "filename": "botanical/web/header-bough.webp",
+      "component": "Header bough",
+      "pages": [
+        "Friends",
+        "Settings",
+        "Store",
+        "Calendar",
+        "Courses",
+        "Focus"
+      ],
+      "dimensionsPx": [
+        440,
+        115
+      ],
+      "format": "WEBP",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        390,
+        92
+      ],
+      "replacementTarget": "Floral-only header, card corner or independent Focus petal layer",
+      "productionStatus": "newly generated",
+      "assetRole": "web",
+      "source": "New cherry-blossom branch or petal cut out as its own alpha asset",
+      "relatedAssets": [
+        "botanical/masters/header-bough.png"
+      ],
+      "bytes": 21158,
+      "sha256": "cc39606f90dbfb1cc503f4644ed04bb81bfa4ad4a1d42e597ea778b97a95496e"
+    },
+    {
+      "filename": "botanical/web/header-bough@2x.webp",
+      "component": "Header bough",
+      "pages": [
+        "Friends",
+        "Settings",
+        "Store",
+        "Calendar",
+        "Courses",
+        "Focus"
+      ],
+      "dimensionsPx": [
+        880,
+        230
+      ],
+      "format": "WEBP",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        390,
+        92
+      ],
+      "replacementTarget": "Floral-only header, card corner or independent Focus petal layer",
+      "productionStatus": "newly generated",
+      "assetRole": "web-high-density",
+      "source": "New cherry-blossom branch or petal cut out as its own alpha asset",
+      "relatedAssets": [
+        "botanical/masters/header-bough.png"
+      ],
+      "bytes": 55888,
+      "sha256": "2fa5e1c437a4252503ab807ca5fbb8967c5e0f311cbff18c9a3dfc54f28446ff"
+    },
+    {
+      "filename": "botanical/web/petal-01.webp",
+      "component": "Petal 01",
+      "pages": [
+        "Home",
+        "Friends",
+        "Focus",
+        "Store"
+      ],
+      "dimensionsPx": [
+        80,
+        67
+      ],
+      "format": "WEBP",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        22,
+        22
+      ],
+      "replacementTarget": "Floral-only header, card corner or independent Focus petal layer",
+      "productionStatus": "newly generated",
+      "assetRole": "web",
+      "source": "New cherry-blossom branch or petal cut out as its own alpha asset",
+      "relatedAssets": [
+        "botanical/masters/petal-01.png"
+      ],
+      "bytes": 2848,
+      "sha256": "1bb84d3de6c846e936c3b69b639a0dea14f65e32febedd37d4e2747d0ebe6303"
+    },
+    {
+      "filename": "botanical/web/petal-01@2x.webp",
+      "component": "Petal 01",
+      "pages": [
+        "Home",
+        "Friends",
+        "Focus",
+        "Store"
+      ],
+      "dimensionsPx": [
+        93,
+        78
+      ],
+      "format": "WEBP",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        22,
+        22
+      ],
+      "replacementTarget": "Floral-only header, card corner or independent Focus petal layer",
+      "productionStatus": "newly generated",
+      "assetRole": "web-high-density",
+      "source": "New cherry-blossom branch or petal cut out as its own alpha asset",
+      "relatedAssets": [
+        "botanical/masters/petal-01.png"
+      ],
+      "bytes": 3394,
+      "sha256": "563c2a2e48fa03efede34cb5d2ab5abefdb99935a0cfaedc9e7026f54f727bad"
+    },
+    {
+      "filename": "botanical/web/petal-02.webp",
+      "component": "Petal 02",
+      "pages": [
+        "Home",
+        "Friends",
+        "Focus",
+        "Store"
+      ],
+      "dimensionsPx": [
+        80,
+        61
+      ],
+      "format": "WEBP",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        22,
+        22
+      ],
+      "replacementTarget": "Floral-only header, card corner or independent Focus petal layer",
+      "productionStatus": "newly generated",
+      "assetRole": "web",
+      "source": "New cherry-blossom branch or petal cut out as its own alpha asset",
+      "relatedAssets": [
+        "botanical/masters/petal-02.png"
+      ],
+      "bytes": 2712,
+      "sha256": "9fa29ec87712c561a6a01631276c69c452fb728e43cba2cc4280bb9556224003"
+    },
+    {
+      "filename": "botanical/web/petal-02@2x.webp",
+      "component": "Petal 02",
+      "pages": [
+        "Home",
+        "Friends",
+        "Focus",
+        "Store"
+      ],
+      "dimensionsPx": [
+        101,
+        77
+      ],
+      "format": "WEBP",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        22,
+        22
+      ],
+      "replacementTarget": "Floral-only header, card corner or independent Focus petal layer",
+      "productionStatus": "newly generated",
+      "assetRole": "web-high-density",
+      "source": "New cherry-blossom branch or petal cut out as its own alpha asset",
+      "relatedAssets": [
+        "botanical/masters/petal-02.png"
+      ],
+      "bytes": 3482,
+      "sha256": "1d70a9ff3a2b7424f18cea538ac49da8a81d164590f7197bc799651d23bac392"
+    },
+    {
+      "filename": "botanical/web/petal-03.webp",
+      "component": "Petal 03",
+      "pages": [
+        "Home",
+        "Friends",
+        "Focus",
+        "Store"
+      ],
+      "dimensionsPx": [
+        80,
+        52
+      ],
+      "format": "WEBP",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        22,
+        22
+      ],
+      "replacementTarget": "Floral-only header, card corner or independent Focus petal layer",
+      "productionStatus": "newly generated",
+      "assetRole": "web",
+      "source": "New cherry-blossom branch or petal cut out as its own alpha asset",
+      "relatedAssets": [
+        "botanical/masters/petal-03.png"
+      ],
+      "bytes": 2434,
+      "sha256": "b9c701e66d1d25adcd4266ee3d10628ba372e6dbacbd6572afc43f9a109f0f28"
+    },
+    {
+      "filename": "botanical/web/petal-03@2x.webp",
+      "component": "Petal 03",
+      "pages": [
+        "Home",
+        "Friends",
+        "Focus",
+        "Store"
+      ],
+      "dimensionsPx": [
+        124,
+        80
+      ],
+      "format": "WEBP",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        22,
+        22
+      ],
+      "replacementTarget": "Floral-only header, card corner or independent Focus petal layer",
+      "productionStatus": "newly generated",
+      "assetRole": "web-high-density",
+      "source": "New cherry-blossom branch or petal cut out as its own alpha asset",
+      "relatedAssets": [
+        "botanical/masters/petal-03.png"
+      ],
+      "bytes": 4282,
+      "sha256": "970a435892bc8115de7bed156926cf71f37e6733f3bc316b9ebcc249ebdd3229"
+    },
+    {
+      "filename": "branding/favicon.ico",
+      "component": "Favicon",
+      "pages": [
+        "Shared"
+      ],
+      "dimensionsPx": [
+        48,
+        48
+      ],
+      "format": "ICO",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        32,
+        32
+      ],
+      "replacementTarget": "Existing document favicon",
+      "productionStatus": "revised",
+      "assetRole": "web",
+      "source": "Approved emblem on cream",
+      "relatedAssets": [
+        "branding/masters/app-icon.png"
+      ],
+      "bytes": 6766,
+      "sha256": "1620061c8d08bd0b0b15be9dafc2910d1f78ccc6e9ba1187c915324e3354d59e"
+    },
+    {
+      "filename": "branding/masters/app-icon.png",
+      "component": "Approved emblem app icon",
+      "pages": [
+        "Shared"
+      ],
+      "dimensionsPx": [
+        512,
+        512
+      ],
+      "format": "PNG",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        180,
+        180
+      ],
+      "replacementTarget": "App icon and installation identity",
+      "productionStatus": "revised",
+      "assetRole": "master",
+      "source": "Approved emblem placed on cream",
+      "relatedAssets": [
+        "branding/web/app-icon.webp",
+        "branding/web/app-icon@2x.webp"
+      ],
+      "bytes": 121410,
+      "sha256": "bf63c715a21eb2510c87f5140630aac08bb05bb1c6a7492abbedd62892c0a59c"
+    },
+    {
+      "filename": "branding/masters/emblem-cream.png",
+      "component": "Approved Cadence emblem",
+      "pages": [
+        "Shared"
+      ],
+      "dimensionsPx": [
+        763,
+        795
+      ],
+      "format": "PNG",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        36,
+        36
+      ],
+      "replacementTarget": "Existing dark and cream emblem exports",
+      "productionStatus": "revised",
+      "assetRole": "master",
+      "source": "Approved 01-logo.png, paper removed through a colour matte",
+      "relatedAssets": [
+        "branding/web/emblem-cream.webp",
+        "branding/web/emblem-cream@2x.webp"
+      ],
+      "bytes": 312964,
+      "sha256": "7befdbe79da7124eefc601e51b1043ba10ef773caa1c3c59ca9daaf56559c369"
+    },
+    {
+      "filename": "branding/masters/emblem-dark.png",
+      "component": "Approved Cadence emblem",
+      "pages": [
+        "Shared"
+      ],
+      "dimensionsPx": [
+        763,
+        795
+      ],
+      "format": "PNG",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        36,
+        36
+      ],
+      "replacementTarget": "Existing dark and cream emblem exports",
+      "productionStatus": "revised",
+      "assetRole": "master",
+      "source": "Approved 01-logo.png, paper removed through a colour matte",
+      "relatedAssets": [
+        "branding/web/emblem-dark.webp",
+        "branding/web/emblem-dark@2x.webp"
+      ],
+      "bytes": 292027,
+      "sha256": "573d19e8105fc2a353f60c6f6e80daf925d1cfc6d5438ce994ea1a20404c4a63"
+    },
+    {
+      "filename": "branding/masters/horizontal-logo-cream.png",
+      "component": "Horizontal brand lockup",
+      "pages": [
+        "Shared"
+      ],
+      "dimensionsPx": [
+        1057,
+        300
+      ],
+      "format": "PNG",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        182,
+        72
+      ],
+      "replacementTarget": "Existing navigation or brand lockup",
+      "productionStatus": "revised",
+      "assetRole": "master",
+      "source": "Approved Cadence emblem and lowercase serif wordmark",
+      "relatedAssets": [
+        "branding/web/horizontal-logo-cream.webp",
+        "branding/web/horizontal-logo-cream@2x.webp"
+      ],
+      "bytes": 106883,
+      "sha256": "c647df4a1a3c35e01711df2e1a7232f69bb0541673ceaecf51f6fbe975bf02aa"
+    },
+    {
+      "filename": "branding/masters/horizontal-logo-dark.png",
+      "component": "Horizontal brand lockup",
+      "pages": [
+        "Shared"
+      ],
+      "dimensionsPx": [
+        1057,
+        300
+      ],
+      "format": "PNG",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        182,
+        72
+      ],
+      "replacementTarget": "Existing navigation or brand lockup",
+      "productionStatus": "revised",
+      "assetRole": "master",
+      "source": "Approved Cadence emblem and lowercase serif wordmark",
+      "relatedAssets": [
+        "branding/web/horizontal-logo-dark.webp",
+        "branding/web/horizontal-logo-dark@2x.webp"
+      ],
+      "bytes": 101925,
+      "sha256": "746f89abbfed77f6cc0bf5708e719df932a262de1bf4ab1bdbd726edfb964029"
+    },
+    {
+      "filename": "branding/masters/vertical-logo-cream.png",
+      "component": "Vertical brand lockup",
+      "pages": [
+        "Shared"
+      ],
+      "dimensionsPx": [
+        744,
+        560
+      ],
+      "format": "PNG",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        112,
+        97
+      ],
+      "replacementTarget": "Existing navigation or brand lockup",
+      "productionStatus": "revised",
+      "assetRole": "master",
+      "source": "Approved Cadence emblem and lowercase serif wordmark",
+      "relatedAssets": [
+        "branding/web/vertical-logo-cream.webp",
+        "branding/web/vertical-logo-cream@2x.webp"
+      ],
+      "bytes": 132693,
+      "sha256": "ab7420113371bfe44e40147ad81ee99464a1de9324cc52d6e283b5c50026ce14"
+    },
+    {
+      "filename": "branding/masters/vertical-logo-dark.png",
+      "component": "Vertical brand lockup",
+      "pages": [
+        "Shared"
+      ],
+      "dimensionsPx": [
+        744,
+        560
+      ],
+      "format": "PNG",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        112,
+        97
+      ],
+      "replacementTarget": "Existing navigation or brand lockup",
+      "productionStatus": "revised",
+      "assetRole": "master",
+      "source": "Approved Cadence emblem and lowercase serif wordmark",
+      "relatedAssets": [
+        "branding/web/vertical-logo-dark.webp",
+        "branding/web/vertical-logo-dark@2x.webp"
+      ],
+      "bytes": 125627,
+      "sha256": "fd618298fba8cab3b11798069663a13f1ed7bb9b909d07b2ba3643bce72c9ac0"
+    },
+    {
+      "filename": "branding/masters/wordmark.png",
+      "component": "Lowercase Cadence wordmark",
+      "pages": [
+        "Shared"
+      ],
+      "dimensionsPx": [
+        744,
+        189
+      ],
+      "format": "PNG",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        145,
+        34
+      ],
+      "replacementTarget": "Existing Cadence wordmark",
+      "productionStatus": "revised",
+      "assetRole": "master",
+      "source": "Typeset from the approved lowercase serif convention",
+      "relatedAssets": [
+        "branding/web/wordmark.webp",
+        "branding/web/wordmark@2x.webp"
+      ],
+      "bytes": 9588,
+      "sha256": "365d47bb0cea904fc5e6f0560a2faa52038a49344a50d5c7d35f74ff5d824fad"
+    },
+    {
+      "filename": "branding/web/app-icon.webp",
+      "component": "Approved emblem app icon",
+      "pages": [
+        "Shared"
+      ],
+      "dimensionsPx": [
+        180,
+        180
+      ],
+      "format": "WEBP",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        180,
+        180
+      ],
+      "replacementTarget": "App icon and installation identity",
+      "productionStatus": "revised",
+      "assetRole": "web",
+      "source": "Approved emblem placed on cream",
+      "relatedAssets": [
+        "branding/masters/app-icon.png"
+      ],
+      "bytes": 6978,
+      "sha256": "d355dbb0d71e4dceb869939900ef9e03d32ece197ddf6e7b5ed5aed9c10ef351"
+    },
+    {
+      "filename": "branding/web/app-icon@2x.webp",
+      "component": "Approved emblem app icon",
+      "pages": [
+        "Shared"
+      ],
+      "dimensionsPx": [
+        512,
+        512
+      ],
+      "format": "WEBP",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        180,
+        180
+      ],
+      "replacementTarget": "App icon and installation identity",
+      "productionStatus": "revised",
+      "assetRole": "web-high-density",
+      "source": "Approved emblem placed on cream",
+      "relatedAssets": [
+        "branding/masters/app-icon.png"
+      ],
+      "bytes": 25230,
+      "sha256": "f87a9e94c45fd44ed47d641b3750326eac1658f7dd6d5dc8ea3e9d85c72906da"
+    },
+    {
+      "filename": "branding/web/emblem-cream.webp",
+      "component": "Approved Cadence emblem",
+      "pages": [
+        "Shared"
+      ],
+      "dimensionsPx": [
+        144,
+        150
+      ],
+      "format": "WEBP",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        36,
+        36
+      ],
+      "replacementTarget": "Existing dark and cream emblem exports",
+      "productionStatus": "revised",
+      "assetRole": "web",
+      "source": "Approved 01-logo.png, paper removed through a colour matte",
+      "relatedAssets": [
+        "branding/masters/emblem-cream.png"
+      ],
+      "bytes": 16492,
+      "sha256": "f0c9acfe864732fe5a424389b5efd5f45403a2150e40a23f6e1d5d99c8d546bf"
+    },
+    {
+      "filename": "branding/web/emblem-cream@2x.webp",
+      "component": "Approved Cadence emblem",
+      "pages": [
+        "Shared"
+      ],
+      "dimensionsPx": [
+        480,
+        500
+      ],
+      "format": "WEBP",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        36,
+        36
+      ],
+      "replacementTarget": "Existing dark and cream emblem exports",
+      "productionStatus": "revised",
+      "assetRole": "web-high-density",
+      "source": "Approved 01-logo.png, paper removed through a colour matte",
+      "relatedAssets": [
+        "branding/masters/emblem-cream.png"
+      ],
+      "bytes": 88698,
+      "sha256": "7848645df05fb9e7197cffbdbdb0403282bda82799eebbbb3f8f1c7baccc91d2"
+    },
+    {
+      "filename": "branding/web/emblem-dark.webp",
+      "component": "Approved Cadence emblem",
+      "pages": [
+        "Shared"
+      ],
+      "dimensionsPx": [
+        144,
+        150
+      ],
+      "format": "WEBP",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        36,
+        36
+      ],
+      "replacementTarget": "Existing dark and cream emblem exports",
+      "productionStatus": "revised",
+      "assetRole": "web",
+      "source": "Approved 01-logo.png, paper removed through a colour matte",
+      "relatedAssets": [
+        "branding/masters/emblem-dark.png"
+      ],
+      "bytes": 14028,
+      "sha256": "b29bb6b0efa46d1f63ca83eb7b58b1e5530970506bbc1f1d3bfac3039d9683b9"
+    },
+    {
+      "filename": "branding/web/emblem-dark@2x.webp",
+      "component": "Approved Cadence emblem",
+      "pages": [
+        "Shared"
+      ],
+      "dimensionsPx": [
+        480,
+        500
+      ],
+      "format": "WEBP",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        36,
+        36
+      ],
+      "replacementTarget": "Existing dark and cream emblem exports",
+      "productionStatus": "revised",
+      "assetRole": "web-high-density",
+      "source": "Approved 01-logo.png, paper removed through a colour matte",
+      "relatedAssets": [
+        "branding/masters/emblem-dark.png"
+      ],
+      "bytes": 76756,
+      "sha256": "f6fa832293b296cf7ece4338f233db939a59b87d33fa75caa67d947dd6ddda48"
+    },
+    {
+      "filename": "branding/web/horizontal-logo-cream.webp",
+      "component": "Horizontal brand lockup",
+      "pages": [
+        "Shared"
+      ],
+      "dimensionsPx": [
+        260,
+        74
+      ],
+      "format": "WEBP",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        182,
+        72
+      ],
+      "replacementTarget": "Existing navigation or brand lockup",
+      "productionStatus": "revised",
+      "assetRole": "web",
+      "source": "Approved Cadence emblem and lowercase serif wordmark",
+      "relatedAssets": [
+        "branding/masters/horizontal-logo-cream.png"
+      ],
+      "bytes": 12734,
+      "sha256": "825d8483d77c6ab12709a48544f2779b52c9a9a2a9b8e5340f5b643dd0593ec6"
+    },
+    {
+      "filename": "branding/web/horizontal-logo-cream@2x.webp",
+      "component": "Horizontal brand lockup",
+      "pages": [
+        "Shared"
+      ],
+      "dimensionsPx": [
+        620,
+        176
+      ],
+      "format": "WEBP",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        182,
+        72
+      ],
+      "replacementTarget": "Existing navigation or brand lockup",
+      "productionStatus": "revised",
+      "assetRole": "web-high-density",
+      "source": "Approved Cadence emblem and lowercase serif wordmark",
+      "relatedAssets": [
+        "branding/masters/horizontal-logo-cream.png"
+      ],
+      "bytes": 38496,
+      "sha256": "845417a4aba5429c5f1a86b152eef2026b10d23a7a08a2c0d86910b79c4af2c2"
+    },
+    {
+      "filename": "branding/web/horizontal-logo-dark.webp",
+      "component": "Horizontal brand lockup",
+      "pages": [
+        "Shared"
+      ],
+      "dimensionsPx": [
+        260,
+        74
+      ],
+      "format": "WEBP",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        182,
+        72
+      ],
+      "replacementTarget": "Existing navigation or brand lockup",
+      "productionStatus": "revised",
+      "assetRole": "web",
+      "source": "Approved Cadence emblem and lowercase serif wordmark",
+      "relatedAssets": [
+        "branding/masters/horizontal-logo-dark.png"
+      ],
+      "bytes": 10382,
+      "sha256": "53efcb8077735441fd5351fbe5c0252e073e852d66df1973c859ee37909ed37c"
+    },
+    {
+      "filename": "branding/web/horizontal-logo-dark@2x.webp",
+      "component": "Horizontal brand lockup",
+      "pages": [
+        "Shared"
+      ],
+      "dimensionsPx": [
+        620,
+        176
+      ],
+      "format": "WEBP",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        182,
+        72
+      ],
+      "replacementTarget": "Existing navigation or brand lockup",
+      "productionStatus": "revised",
+      "assetRole": "web-high-density",
+      "source": "Approved Cadence emblem and lowercase serif wordmark",
+      "relatedAssets": [
+        "branding/masters/horizontal-logo-dark.png"
+      ],
+      "bytes": 31790,
+      "sha256": "e8faa3cc2e487fbe21a7b3549e177855d572d9934ba9809a1dd5fac4078d5718"
+    },
+    {
+      "filename": "branding/web/vertical-logo-cream.webp",
+      "component": "Vertical brand lockup",
+      "pages": [
+        "Shared"
+      ],
+      "dimensionsPx": [
+        260,
+        196
+      ],
+      "format": "WEBP",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        112,
+        97
+      ],
+      "replacementTarget": "Existing navigation or brand lockup",
+      "productionStatus": "revised",
+      "assetRole": "web",
+      "source": "Approved Cadence emblem and lowercase serif wordmark",
+      "relatedAssets": [
+        "branding/masters/vertical-logo-cream.png"
+      ],
+      "bytes": 22250,
+      "sha256": "28a83aeef760829cf0c72f4fba93541418c29027556f69b22761969880adbe03"
+    },
+    {
+      "filename": "branding/web/vertical-logo-cream@2x.webp",
+      "component": "Vertical brand lockup",
+      "pages": [
+        "Shared"
+      ],
+      "dimensionsPx": [
+        620,
+        467
+      ],
+      "format": "WEBP",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        112,
+        97
+      ],
+      "replacementTarget": "Existing navigation or brand lockup",
+      "productionStatus": "revised",
+      "assetRole": "web-high-density",
+      "source": "Approved Cadence emblem and lowercase serif wordmark",
+      "relatedAssets": [
+        "branding/masters/vertical-logo-cream.png"
+      ],
+      "bytes": 68280,
+      "sha256": "33a5f999e5def719a893db68c7a6586ea95b0caccd15d26beca22caa4b5adcdc"
+    },
+    {
+      "filename": "branding/web/vertical-logo-dark.webp",
+      "component": "Vertical brand lockup",
+      "pages": [
+        "Shared"
+      ],
+      "dimensionsPx": [
+        260,
+        196
+      ],
+      "format": "WEBP",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        112,
+        97
+      ],
+      "replacementTarget": "Existing navigation or brand lockup",
+      "productionStatus": "revised",
+      "assetRole": "web",
+      "source": "Approved Cadence emblem and lowercase serif wordmark",
+      "relatedAssets": [
+        "branding/masters/vertical-logo-dark.png"
+      ],
+      "bytes": 18448,
+      "sha256": "504854f42b9f711a5cb9a57e43bb5b2be461c70966552f1cf6a97a11bb785153"
+    },
+    {
+      "filename": "branding/web/vertical-logo-dark@2x.webp",
+      "component": "Vertical brand lockup",
+      "pages": [
+        "Shared"
+      ],
+      "dimensionsPx": [
+        620,
+        467
+      ],
+      "format": "WEBP",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        112,
+        97
+      ],
+      "replacementTarget": "Existing navigation or brand lockup",
+      "productionStatus": "revised",
+      "assetRole": "web-high-density",
+      "source": "Approved Cadence emblem and lowercase serif wordmark",
+      "relatedAssets": [
+        "branding/masters/vertical-logo-dark.png"
+      ],
+      "bytes": 56514,
+      "sha256": "608e49d6080e432249d8a64847fbf7a9111c391e773e9f2b2651ba57be9cd7cd"
+    },
+    {
+      "filename": "branding/web/wordmark.webp",
+      "component": "Lowercase Cadence wordmark",
+      "pages": [
+        "Shared"
+      ],
+      "dimensionsPx": [
+        320,
+        81
+      ],
+      "format": "WEBP",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        145,
+        34
+      ],
+      "replacementTarget": "Existing Cadence wordmark",
+      "productionStatus": "revised",
+      "assetRole": "web",
+      "source": "Typeset from the approved lowercase serif convention",
+      "relatedAssets": [
+        "branding/masters/wordmark.png"
+      ],
+      "bytes": 9536,
+      "sha256": "06555d4b8c2b5fbb448ede8b552864d2abeab7e2d6738771858021074036bb1a"
+    },
+    {
+      "filename": "branding/web/wordmark@2x.webp",
+      "component": "Lowercase Cadence wordmark",
+      "pages": [
+        "Shared"
+      ],
+      "dimensionsPx": [
+        640,
+        163
+      ],
+      "format": "WEBP",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        145,
+        34
+      ],
+      "replacementTarget": "Existing Cadence wordmark",
+      "productionStatus": "revised",
+      "assetRole": "web-high-density",
+      "source": "Typeset from the approved lowercase serif convention",
+      "relatedAssets": [
+        "branding/masters/wordmark.png"
+      ],
+      "bytes": 18252,
+      "sha256": "fc48337c2b0fd803f1059e55a7b057704b43c3ec18d00b8c7a3030cfec40bf61"
+    },
+    {
+      "filename": "courses/masters/chemistry-flasks.png",
+      "component": "Chemistry demonstration art",
+      "pages": [
+        "Courses"
+      ],
+      "dimensionsPx": [
+        883,
+        292
+      ],
+      "format": "PNG",
+      "transparency": false,
+      "recommendedDisplayPx": [
+        176,
+        100
+      ],
+      "replacementTarget": "Existing course or related resource thumbnail, use Methods artwork first",
+      "productionStatus": "newly generated",
+      "assetRole": "master",
+      "source": "Original Cadence commissioned painting, individual chemistry-flasks panel",
+      "relatedAssets": [
+        "courses/web/chemistry-flasks.webp",
+        "courses/web/chemistry-flasks@2x.webp"
+      ],
+      "bytes": 483835,
+      "sha256": "88831989efce694a2d0b92b446a010f2d18b58fbddfc1559e76a3d94a8ecbedb"
+    },
+    {
+      "filename": "courses/masters/chemistry-molecule.png",
+      "component": "Chemistry study resource",
+      "pages": [
+        "Courses"
+      ],
+      "dimensionsPx": [
+        883,
+        883
+      ],
+      "format": "PNG",
+      "transparency": false,
+      "recommendedDisplayPx": [
+        118,
+        78
+      ],
+      "replacementTarget": "Existing course recommendation card or future demo category",
+      "productionStatus": "newly generated",
+      "assetRole": "master",
+      "source": "Original Cadence commissioned painting, individual chemistry-molecule panel",
+      "relatedAssets": [
+        "courses/web/chemistry-molecule.webp",
+        "courses/web/chemistry-molecule@2x.webp"
+      ],
+      "bytes": 1209169,
+      "sha256": "648e948d6532512604bdafdeacb196f1a5eb3522be2cd321b3b901ed859dc7cd"
+    },
+    {
+      "filename": "courses/masters/differentiation.png",
+      "component": "Differentiation tangent illustration",
+      "pages": [
+        "Courses"
+      ],
+      "dimensionsPx": [
+        883,
+        292
+      ],
+      "format": "PNG",
+      "transparency": false,
+      "recommendedDisplayPx": [
+        176,
+        100
+      ],
+      "replacementTarget": "Existing course or related resource thumbnail, use Methods artwork first",
+      "productionStatus": "newly generated",
+      "assetRole": "master",
+      "source": "Original Cadence commissioned painting, individual differentiation panel",
+      "relatedAssets": [
+        "courses/web/differentiation.webp",
+        "courses/web/differentiation@2x.webp"
+      ],
+      "bytes": 436713,
+      "sha256": "f1ebcb2dbe4f9ac6e6f6428dbebd2b1f2090f0b6598f13fd70345cb796620568"
+    },
+    {
+      "filename": "courses/masters/english-books.png",
+      "component": "English literature demonstration art",
+      "pages": [
+        "Courses"
+      ],
+      "dimensionsPx": [
+        883,
+        292
+      ],
+      "format": "PNG",
+      "transparency": false,
+      "recommendedDisplayPx": [
+        176,
+        100
+      ],
+      "replacementTarget": "Existing course or related resource thumbnail, use Methods artwork first",
+      "productionStatus": "newly generated",
+      "assetRole": "master",
+      "source": "Original Cadence commissioned painting, individual english-books panel",
+      "relatedAssets": [
+        "courses/web/english-books.webp",
+        "courses/web/english-books@2x.webp"
+      ],
+      "bytes": 516103,
+      "sha256": "1131908687967eb90401a14ed5716f269077da659627d63ca140f7e30bcff9be"
+    },
+    {
+      "filename": "courses/masters/english-open-book.png",
+      "component": "English text analysis resource",
+      "pages": [
+        "Courses"
+      ],
+      "dimensionsPx": [
+        883,
+        883
+      ],
+      "format": "PNG",
+      "transparency": false,
+      "recommendedDisplayPx": [
+        118,
+        78
+      ],
+      "replacementTarget": "Existing course recommendation card or future demo category",
+      "productionStatus": "newly generated",
+      "assetRole": "master",
+      "source": "Original Cadence commissioned painting, individual english-open-book panel",
+      "relatedAssets": [
+        "courses/web/english-open-book.webp",
+        "courses/web/english-open-book@2x.webp"
+      ],
+      "bytes": 1316178,
+      "sha256": "d456cdff12a4722e5918c88024ce551fcbe8743446542c9fc65e57118ec442f2"
+    },
+    {
+      "filename": "courses/masters/functions-and-graphs.png",
+      "component": "Functions and graphs illustration",
+      "pages": [
+        "Courses"
+      ],
+      "dimensionsPx": [
+        883,
+        291
+      ],
+      "format": "PNG",
+      "transparency": false,
+      "recommendedDisplayPx": [
+        176,
+        100
+      ],
+      "replacementTarget": "Existing course or related resource thumbnail, use Methods artwork first",
+      "productionStatus": "newly generated",
+      "assetRole": "master",
+      "source": "Original Cadence commissioned painting, individual functions-and-graphs panel",
+      "relatedAssets": [
+        "courses/web/functions-and-graphs.webp",
+        "courses/web/functions-and-graphs@2x.webp"
+      ],
+      "bytes": 469036,
+      "sha256": "37b184c617c9991c8eab584566d3053afedd544145b2bb6b8dc723659d3c4c94"
+    },
+    {
+      "filename": "courses/masters/methods-instruments.png",
+      "component": "Methods and geometry instruments",
+      "pages": [
+        "Courses"
+      ],
+      "dimensionsPx": [
+        883,
+        292
+      ],
+      "format": "PNG",
+      "transparency": false,
+      "recommendedDisplayPx": [
+        176,
+        100
+      ],
+      "replacementTarget": "Existing course or related resource thumbnail, use Methods artwork first",
+      "productionStatus": "newly generated",
+      "assetRole": "master",
+      "source": "Original Cadence commissioned painting, individual methods-instruments panel",
+      "relatedAssets": [
+        "courses/web/methods-instruments.webp",
+        "courses/web/methods-instruments@2x.webp"
+      ],
+      "bytes": 483738,
+      "sha256": "54f82cba529377aef4ddc901fda04b2f803673728f7fdd6450da8c3cb7fb12ba"
+    },
+    {
+      "filename": "courses/masters/probability-and-statistics.png",
+      "component": "Probability and statistics objects",
+      "pages": [
+        "Courses"
+      ],
+      "dimensionsPx": [
+        883,
+        291
+      ],
+      "format": "PNG",
+      "transparency": false,
+      "recommendedDisplayPx": [
+        176,
+        100
+      ],
+      "replacementTarget": "Existing course or related resource thumbnail, use Methods artwork first",
+      "productionStatus": "newly generated",
+      "assetRole": "master",
+      "source": "Original Cadence commissioned painting, individual probability-and-statistics panel",
+      "relatedAssets": [
+        "courses/web/probability-and-statistics.webp",
+        "courses/web/probability-and-statistics@2x.webp"
+      ],
+      "bytes": 465124,
+      "sha256": "7ce53d1b1953d2322a92434adc383843dbc0bf1a366dbbc0f57c794128cc1aa2"
+    },
+    {
+      "filename": "courses/web/chemistry-flasks.webp",
+      "component": "Chemistry demonstration art",
+      "pages": [
+        "Courses"
+      ],
+      "dimensionsPx": [
+        320,
+        106
+      ],
+      "format": "WEBP",
+      "transparency": false,
+      "recommendedDisplayPx": [
+        176,
+        100
+      ],
+      "replacementTarget": "Existing course or related resource thumbnail, use Methods artwork first",
+      "productionStatus": "newly generated",
+      "assetRole": "web",
+      "source": "Original Cadence commissioned painting, individual chemistry-flasks panel",
+      "relatedAssets": [
+        "courses/masters/chemistry-flasks.png"
+      ],
+      "bytes": 10110,
+      "sha256": "324955742489d0ec1e2e6e289a6298834ce295dc0062fa8186cd510c54a976ef"
+    },
+    {
+      "filename": "courses/web/chemistry-flasks@2x.webp",
+      "component": "Chemistry demonstration art",
+      "pages": [
+        "Courses"
+      ],
+      "dimensionsPx": [
+        640,
+        212
+      ],
+      "format": "WEBP",
+      "transparency": false,
+      "recommendedDisplayPx": [
+        176,
+        100
+      ],
+      "replacementTarget": "Existing course or related resource thumbnail, use Methods artwork first",
+      "productionStatus": "newly generated",
+      "assetRole": "web-high-density",
+      "source": "Original Cadence commissioned painting, individual chemistry-flasks panel",
+      "relatedAssets": [
+        "courses/masters/chemistry-flasks.png"
+      ],
+      "bytes": 38454,
+      "sha256": "71a18e7fbb95007f9ac61cd06c7075d013d6dfec9e93b64026d4ce0a81735b67"
+    },
+    {
+      "filename": "courses/web/chemistry-molecule.webp",
+      "component": "Chemistry study resource",
+      "pages": [
+        "Courses"
+      ],
+      "dimensionsPx": [
+        320,
+        320
+      ],
+      "format": "WEBP",
+      "transparency": false,
+      "recommendedDisplayPx": [
+        118,
+        78
+      ],
+      "replacementTarget": "Existing course recommendation card or future demo category",
+      "productionStatus": "newly generated",
+      "assetRole": "web",
+      "source": "Original Cadence commissioned painting, individual chemistry-molecule panel",
+      "relatedAssets": [
+        "courses/masters/chemistry-molecule.png"
+      ],
+      "bytes": 11146,
+      "sha256": "6f320bbce08a3e2c5a666caaec15de8cace9eddbfa2ebfe45f6c4e27574a21f9"
+    },
+    {
+      "filename": "courses/web/chemistry-molecule@2x.webp",
+      "component": "Chemistry study resource",
+      "pages": [
+        "Courses"
+      ],
+      "dimensionsPx": [
+        640,
+        640
+      ],
+      "format": "WEBP",
+      "transparency": false,
+      "recommendedDisplayPx": [
+        118,
+        78
+      ],
+      "replacementTarget": "Existing course recommendation card or future demo category",
+      "productionStatus": "newly generated",
+      "assetRole": "web-high-density",
+      "source": "Original Cadence commissioned painting, individual chemistry-molecule panel",
+      "relatedAssets": [
+        "courses/masters/chemistry-molecule.png"
+      ],
+      "bytes": 47268,
+      "sha256": "d0a8afa91e345471b1b47f329c7e19737722e8d5e996a8d825cc62cb0d0066ce"
+    },
+    {
+      "filename": "courses/web/differentiation.webp",
+      "component": "Differentiation tangent illustration",
+      "pages": [
+        "Courses"
+      ],
+      "dimensionsPx": [
+        320,
+        106
+      ],
+      "format": "WEBP",
+      "transparency": false,
+      "recommendedDisplayPx": [
+        176,
+        100
+      ],
+      "replacementTarget": "Existing course or related resource thumbnail, use Methods artwork first",
+      "productionStatus": "newly generated",
+      "assetRole": "web",
+      "source": "Original Cadence commissioned painting, individual differentiation panel",
+      "relatedAssets": [
+        "courses/masters/differentiation.png"
+      ],
+      "bytes": 6126,
+      "sha256": "58de8674be6778d822c9d670be7f8acc53a8b17dc035d2f12fd708e4081ccc72"
+    },
+    {
+      "filename": "courses/web/differentiation@2x.webp",
+      "component": "Differentiation tangent illustration",
+      "pages": [
+        "Courses"
+      ],
+      "dimensionsPx": [
+        640,
+        212
+      ],
+      "format": "WEBP",
+      "transparency": false,
+      "recommendedDisplayPx": [
+        176,
+        100
+      ],
+      "replacementTarget": "Existing course or related resource thumbnail, use Methods artwork first",
+      "productionStatus": "newly generated",
+      "assetRole": "web-high-density",
+      "source": "Original Cadence commissioned painting, individual differentiation panel",
+      "relatedAssets": [
+        "courses/masters/differentiation.png"
+      ],
+      "bytes": 24436,
+      "sha256": "6fa68725c6abe7a9eedfb0554aef111fe629dd95c2d2a4548ce98cba3731d260"
+    },
+    {
+      "filename": "courses/web/english-books.webp",
+      "component": "English literature demonstration art",
+      "pages": [
+        "Courses"
+      ],
+      "dimensionsPx": [
+        320,
+        106
+      ],
+      "format": "WEBP",
+      "transparency": false,
+      "recommendedDisplayPx": [
+        176,
+        100
+      ],
+      "replacementTarget": "Existing course or related resource thumbnail, use Methods artwork first",
+      "productionStatus": "newly generated",
+      "assetRole": "web",
+      "source": "Original Cadence commissioned painting, individual english-books panel",
+      "relatedAssets": [
+        "courses/masters/english-books.png"
+      ],
+      "bytes": 10114,
+      "sha256": "a9d91fcde5e894351ee2b6dbf88f5a3467cc87410e3e448bedb004d2ccb226db"
+    },
+    {
+      "filename": "courses/web/english-books@2x.webp",
+      "component": "English literature demonstration art",
+      "pages": [
+        "Courses"
+      ],
+      "dimensionsPx": [
+        640,
+        212
+      ],
+      "format": "WEBP",
+      "transparency": false,
+      "recommendedDisplayPx": [
+        176,
+        100
+      ],
+      "replacementTarget": "Existing course or related resource thumbnail, use Methods artwork first",
+      "productionStatus": "newly generated",
+      "assetRole": "web-high-density",
+      "source": "Original Cadence commissioned painting, individual english-books panel",
+      "relatedAssets": [
+        "courses/masters/english-books.png"
+      ],
+      "bytes": 40930,
+      "sha256": "5cc955da3f0e894d1d883218d4fa0fb25dd15265c3d5fca5aa7202792b6c8779"
+    },
+    {
+      "filename": "courses/web/english-open-book.webp",
+      "component": "English text analysis resource",
+      "pages": [
+        "Courses"
+      ],
+      "dimensionsPx": [
+        320,
+        320
+      ],
+      "format": "WEBP",
+      "transparency": false,
+      "recommendedDisplayPx": [
+        118,
+        78
+      ],
+      "replacementTarget": "Existing course recommendation card or future demo category",
+      "productionStatus": "newly generated",
+      "assetRole": "web",
+      "source": "Original Cadence commissioned painting, individual english-open-book panel",
+      "relatedAssets": [
+        "courses/masters/english-open-book.png"
+      ],
+      "bytes": 21342,
+      "sha256": "05f0be5f62b468a4dca1b2310744c9ed97a41ccb75bbe0c7220a784a2b73c235"
+    },
+    {
+      "filename": "courses/web/english-open-book@2x.webp",
+      "component": "English text analysis resource",
+      "pages": [
+        "Courses"
+      ],
+      "dimensionsPx": [
+        640,
+        640
+      ],
+      "format": "WEBP",
+      "transparency": false,
+      "recommendedDisplayPx": [
+        118,
+        78
+      ],
+      "replacementTarget": "Existing course recommendation card or future demo category",
+      "productionStatus": "newly generated",
+      "assetRole": "web-high-density",
+      "source": "Original Cadence commissioned painting, individual english-open-book panel",
+      "relatedAssets": [
+        "courses/masters/english-open-book.png"
+      ],
+      "bytes": 82250,
+      "sha256": "8b3d1a89c46f5742d25c5692ab712577dd09f0b8fbcd9e7c8e6a74304d96d972"
+    },
+    {
+      "filename": "courses/web/functions-and-graphs.webp",
+      "component": "Functions and graphs illustration",
+      "pages": [
+        "Courses"
+      ],
+      "dimensionsPx": [
+        320,
+        105
+      ],
+      "format": "WEBP",
+      "transparency": false,
+      "recommendedDisplayPx": [
+        176,
+        100
+      ],
+      "replacementTarget": "Existing course or related resource thumbnail, use Methods artwork first",
+      "productionStatus": "newly generated",
+      "assetRole": "web",
+      "source": "Original Cadence commissioned painting, individual functions-and-graphs panel",
+      "relatedAssets": [
+        "courses/masters/functions-and-graphs.png"
+      ],
+      "bytes": 7164,
+      "sha256": "09847c8414558d4ea9ac62a2cb006d4ca741b15debfad871f6ea7e2bd94efde3"
+    },
+    {
+      "filename": "courses/web/functions-and-graphs@2x.webp",
+      "component": "Functions and graphs illustration",
+      "pages": [
+        "Courses"
+      ],
+      "dimensionsPx": [
+        640,
+        211
+      ],
+      "format": "WEBP",
+      "transparency": false,
+      "recommendedDisplayPx": [
+        176,
+        100
+      ],
+      "replacementTarget": "Existing course or related resource thumbnail, use Methods artwork first",
+      "productionStatus": "newly generated",
+      "assetRole": "web-high-density",
+      "source": "Original Cadence commissioned painting, individual functions-and-graphs panel",
+      "relatedAssets": [
+        "courses/masters/functions-and-graphs.png"
+      ],
+      "bytes": 30840,
+      "sha256": "40ea3d472ae98cd87e2eaac12f168dbf4db29b4d2a4bf54e663f41e6d698d627"
+    },
+    {
+      "filename": "courses/web/methods-instruments.webp",
+      "component": "Methods and geometry instruments",
+      "pages": [
+        "Courses"
+      ],
+      "dimensionsPx": [
+        320,
+        106
+      ],
+      "format": "WEBP",
+      "transparency": false,
+      "recommendedDisplayPx": [
+        176,
+        100
+      ],
+      "replacementTarget": "Existing course or related resource thumbnail, use Methods artwork first",
+      "productionStatus": "newly generated",
+      "assetRole": "web",
+      "source": "Original Cadence commissioned painting, individual methods-instruments panel",
+      "relatedAssets": [
+        "courses/masters/methods-instruments.png"
+      ],
+      "bytes": 8598,
+      "sha256": "7e38f0d59e5e1c6fee7da789be617653094dcffbc4c4cc8f3f32df9a6bf9b1a2"
+    },
+    {
+      "filename": "courses/web/methods-instruments@2x.webp",
+      "component": "Methods and geometry instruments",
+      "pages": [
+        "Courses"
+      ],
+      "dimensionsPx": [
+        640,
+        212
+      ],
+      "format": "WEBP",
+      "transparency": false,
+      "recommendedDisplayPx": [
+        176,
+        100
+      ],
+      "replacementTarget": "Existing course or related resource thumbnail, use Methods artwork first",
+      "productionStatus": "newly generated",
+      "assetRole": "web-high-density",
+      "source": "Original Cadence commissioned painting, individual methods-instruments panel",
+      "relatedAssets": [
+        "courses/masters/methods-instruments.png"
+      ],
+      "bytes": 32262,
+      "sha256": "d617b135bf38579fa6372bff26be3d8eb3b52fb75e41160f3ec013e2285981e2"
+    },
+    {
+      "filename": "courses/web/probability-and-statistics.webp",
+      "component": "Probability and statistics objects",
+      "pages": [
+        "Courses"
+      ],
+      "dimensionsPx": [
+        320,
+        105
+      ],
+      "format": "WEBP",
+      "transparency": false,
+      "recommendedDisplayPx": [
+        176,
+        100
+      ],
+      "replacementTarget": "Existing course or related resource thumbnail, use Methods artwork first",
+      "productionStatus": "newly generated",
+      "assetRole": "web",
+      "source": "Original Cadence commissioned painting, individual probability-and-statistics panel",
+      "relatedAssets": [
+        "courses/masters/probability-and-statistics.png"
+      ],
+      "bytes": 8342,
+      "sha256": "56afa282e72110aabb5d9ee306e2094d29328145a1d8ff52442bfc0970dd626c"
+    },
+    {
+      "filename": "courses/web/probability-and-statistics@2x.webp",
+      "component": "Probability and statistics objects",
+      "pages": [
+        "Courses"
+      ],
+      "dimensionsPx": [
+        640,
+        211
+      ],
+      "format": "WEBP",
+      "transparency": false,
+      "recommendedDisplayPx": [
+        176,
+        100
+      ],
+      "replacementTarget": "Existing course or related resource thumbnail, use Methods artwork first",
+      "productionStatus": "newly generated",
+      "assetRole": "web-high-density",
+      "source": "Original Cadence commissioned painting, individual probability-and-statistics panel",
+      "relatedAssets": [
+        "courses/masters/probability-and-statistics.png"
+      ],
+      "bytes": 31512,
+      "sha256": "417554e9bd6c993e31ff37cdaa60ce21a2249575882e0f61a4fd0c0cd9ac77cb"
+    },
+    {
+      "filename": "environment/masters/focus-notebooks.png",
+      "component": "Overhead Focus notebook stack",
+      "pages": [
+        "Focus"
+      ],
+      "dimensionsPx": [
+        716,
+        874
+      ],
+      "format": "PNG",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        185,
+        140
+      ],
+      "replacementTarget": "Painted Focus lower-left notebooks replacing screenshot crop",
+      "productionStatus": "newly generated",
+      "assetRole": "master",
+      "source": "Original small notebook cutout",
+      "relatedAssets": [
+        "environment/web/focus-notebooks.webp",
+        "environment/web/focus-notebooks@2x.webp"
+      ],
+      "bytes": 879860,
+      "sha256": "5c1d7e7ee71ae8bbb48799243be6b03995f19bc114e7c2b069357b8791e18089"
+    },
+    {
+      "filename": "environment/masters/home-study-room.png",
+      "component": "Dashboard background room and continuous desk",
+      "pages": [
+        "Home"
+      ],
+      "dimensionsPx": [
+        2172,
+        724
+      ],
+      "format": "PNG",
+      "transparency": false,
+      "recommendedDisplayPx": [
+        1440,
+        530
+      ],
+      "replacementTarget": "Home background art, replacing temporary combined illustrated crop",
+      "productionStatus": "newly generated",
+      "assetRole": "master",
+      "source": "Original Cadence background painting",
+      "relatedAssets": [
+        "environment/web/home-study-room.webp",
+        "environment/web/home-study-room@2x.webp"
+      ],
+      "bytes": 2407152,
+      "sha256": "b7ef675087c99d3143b75fd677c66f92615ed9b60075892061338053f56dd1fd"
+    },
+    {
+      "filename": "environment/web/focus-notebooks.webp",
+      "component": "Overhead Focus notebook stack",
+      "pages": [
+        "Focus"
+      ],
+      "dimensionsPx": [
+        380,
+        464
+      ],
+      "format": "WEBP",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        185,
+        140
+      ],
+      "replacementTarget": "Painted Focus lower-left notebooks replacing screenshot crop",
+      "productionStatus": "newly generated",
+      "assetRole": "web",
+      "source": "Original small notebook cutout",
+      "relatedAssets": [
+        "environment/masters/focus-notebooks.png"
+      ],
+      "bytes": 41104,
+      "sha256": "1d0774a31f690c0a8657d5d8fda27489f1a6a3dd0855d7ac5780d0868e3909aa"
+    },
+    {
+      "filename": "environment/web/focus-notebooks@2x.webp",
+      "component": "Overhead Focus notebook stack",
+      "pages": [
+        "Focus"
+      ],
+      "dimensionsPx": [
+        716,
+        874
+      ],
+      "format": "WEBP",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        185,
+        140
+      ],
+      "replacementTarget": "Painted Focus lower-left notebooks replacing screenshot crop",
+      "productionStatus": "newly generated",
+      "assetRole": "web-high-density",
+      "source": "Original small notebook cutout",
+      "relatedAssets": [
+        "environment/masters/focus-notebooks.png"
+      ],
+      "bytes": 126554,
+      "sha256": "b8a882da566f7b239fd4e9db8d9f49edb529b7761b949695e1777ecc98bd0676"
+    },
+    {
+      "filename": "environment/web/home-study-room.webp",
+      "component": "Dashboard background room and continuous desk",
+      "pages": [
+        "Home"
+      ],
+      "dimensionsPx": [
+        1280,
+        427
+      ],
+      "format": "WEBP",
+      "transparency": false,
+      "recommendedDisplayPx": [
+        1440,
+        530
+      ],
+      "replacementTarget": "Home background art, replacing temporary combined illustrated crop",
+      "productionStatus": "newly generated",
+      "assetRole": "web",
+      "source": "Original Cadence background painting",
+      "relatedAssets": [
+        "environment/masters/home-study-room.png"
+      ],
+      "bytes": 74712,
+      "sha256": "e9ba7397d05b2141f6ed9dbc5188cf7a4bef35d47dcaf6b09dc7b9420e80059b"
+    },
+    {
+      "filename": "environment/web/home-study-room@2x.webp",
+      "component": "Dashboard background room and continuous desk",
+      "pages": [
+        "Home"
+      ],
+      "dimensionsPx": [
+        2172,
+        724
+      ],
+      "format": "WEBP",
+      "transparency": false,
+      "recommendedDisplayPx": [
+        1440,
+        530
+      ],
+      "replacementTarget": "Home background art, replacing temporary combined illustrated crop",
+      "productionStatus": "newly generated",
+      "assetRole": "web-high-density",
+      "source": "Original Cadence background painting",
+      "relatedAssets": [
+        "environment/masters/home-study-room.png"
+      ],
+      "bytes": 206446,
+      "sha256": "297fbce2fca123d1d45ce0617c4855d54794d2ccc7c75f170dd569b161dfaf7f"
+    },
+    {
+      "filename": "previews/calendar-composite.jpg",
+      "component": "Representative composition",
+      "pages": [
+        "Calendar"
+      ],
+      "dimensionsPx": [
+        1440,
+        900
+      ],
+      "format": "JPG",
+      "transparency": false,
+      "recommendedDisplayPx": [
+        1440,
+        900
+      ],
+      "replacementTarget": "Visual review only",
+      "productionStatus": "newly generated",
+      "assetRole": "preview",
+      "source": "Produced from the delivered artwork and live component styling",
+      "relatedAssets": [],
+      "bytes": 123110,
+      "sha256": "9d170a862b8ab79e5485455cd6309c0db32e480d179ce39fec7654503ccf10a9"
+    },
+    {
+      "filename": "previews/courses-composite.jpg",
+      "component": "Representative composition",
+      "pages": [
+        "Courses"
+      ],
+      "dimensionsPx": [
+        1440,
+        900
+      ],
+      "format": "JPG",
+      "transparency": false,
+      "recommendedDisplayPx": [
+        1440,
+        900
+      ],
+      "replacementTarget": "Visual review only",
+      "productionStatus": "newly generated",
+      "assetRole": "preview",
+      "source": "Produced from the delivered artwork and live component styling",
+      "relatedAssets": [],
+      "bytes": 163309,
+      "sha256": "394ee7ec5e925911181a0c08ab575f00170419fdf0d4eb05184a8cdbf95f0a5a"
+    },
+    {
+      "filename": "previews/focus-composite.jpg",
+      "component": "Representative composition",
+      "pages": [
+        "Focus"
+      ],
+      "dimensionsPx": [
+        1440,
+        900
+      ],
+      "format": "JPG",
+      "transparency": false,
+      "recommendedDisplayPx": [
+        1440,
+        900
+      ],
+      "replacementTarget": "Visual review only",
+      "productionStatus": "newly generated",
+      "assetRole": "preview",
+      "source": "Produced from the delivered artwork and live component styling",
+      "relatedAssets": [],
+      "bytes": 350449,
+      "sha256": "92a1c9f201d7ee7bb100bff9031b2a4dda49f2fbc3135e6779a8ec496b281509"
+    },
+    {
+      "filename": "previews/friends-composite.jpg",
+      "component": "Representative composition",
+      "pages": [
+        "Friends"
+      ],
+      "dimensionsPx": [
+        1440,
+        900
+      ],
+      "format": "JPG",
+      "transparency": false,
+      "recommendedDisplayPx": [
+        1440,
+        900
+      ],
+      "replacementTarget": "Visual review only",
+      "productionStatus": "newly generated",
+      "assetRole": "preview",
+      "source": "Produced from the delivered artwork and live component styling",
+      "relatedAssets": [],
+      "bytes": 148096,
+      "sha256": "7d927d00cf244289cb55125b6afe799d826c3eaca84a8f236b428e1f58be8f34"
+    },
+    {
+      "filename": "previews/home-composite.jpg",
+      "component": "Representative composition",
+      "pages": [
+        "Home"
+      ],
+      "dimensionsPx": [
+        1440,
+        900
+      ],
+      "format": "JPG",
+      "transparency": false,
+      "recommendedDisplayPx": [
+        1440,
+        900
+      ],
+      "replacementTarget": "Visual review only",
+      "productionStatus": "newly generated",
+      "assetRole": "preview",
+      "source": "Produced from the delivered artwork and live component styling",
+      "relatedAssets": [],
+      "bytes": 296212,
+      "sha256": "88d7abe8a32086d1a6145b734fd99d9fbe06b0a4f36bf72382968db71af1e837"
+    },
+    {
+      "filename": "previews/index.html",
+      "component": "Inline HTML visual fixture",
+      "pages": [
+        "Shared"
+      ],
+      "dimensionsPx": null,
+      "format": "HTML",
+      "transparency": false,
+      "recommendedDisplayPx": null,
+      "replacementTarget": "Visual review only",
+      "productionStatus": "newly generated",
+      "assetRole": "preview",
+      "source": "Produced from the delivered artwork and live component styling",
+      "relatedAssets": [],
+      "bytes": 34873,
+      "sha256": "397882cda44cdc5d4f41a7ccf25fd41bc9cd5192a65b450151f7ddcdbae7faee"
+    },
+    {
+      "filename": "previews/preview.css",
+      "component": "Fixture layout rules",
+      "pages": [
+        "Shared"
+      ],
+      "dimensionsPx": null,
+      "format": "CSS",
+      "transparency": false,
+      "recommendedDisplayPx": null,
+      "replacementTarget": "Visual review only",
+      "productionStatus": "newly generated",
+      "assetRole": "preview",
+      "source": "Produced from the delivered artwork and live component styling",
+      "relatedAssets": [],
+      "bytes": 10748,
+      "sha256": "ce19d9b42412aa8e4c8c55839bdfbce46df137750c241c47849492cbf6f497ed"
+    },
+    {
+      "filename": "previews/settings-composite.jpg",
+      "component": "Representative composition",
+      "pages": [
+        "Settings"
+      ],
+      "dimensionsPx": [
+        1440,
+        900
+      ],
+      "format": "JPG",
+      "transparency": false,
+      "recommendedDisplayPx": [
+        1440,
+        900
+      ],
+      "replacementTarget": "Visual review only",
+      "productionStatus": "newly generated",
+      "assetRole": "preview",
+      "source": "Produced from the delivered artwork and live component styling",
+      "relatedAssets": [],
+      "bytes": 128529,
+      "sha256": "3f76489f82eb36bae6396f74dae101d0e62b407daaf61ac89fff77635dc92808"
+    },
+    {
+      "filename": "previews/store-composite.jpg",
+      "component": "Representative composition",
+      "pages": [
+        "Store"
+      ],
+      "dimensionsPx": [
+        1440,
+        900
+      ],
+      "format": "JPG",
+      "transparency": false,
+      "recommendedDisplayPx": [
+        1440,
+        900
+      ],
+      "replacementTarget": "Visual review only",
+      "productionStatus": "newly generated",
+      "assetRole": "preview",
+      "source": "Produced from the delivered artwork and live component styling",
+      "relatedAssets": [],
+      "bytes": 272526,
+      "sha256": "e2d301d955a32cc6cd54d90f2892f101199141af7263f594e495681e3a7f8af4"
+    },
+    {
+      "filename": "records/masters/collected-record.png",
+      "component": "Collected record",
+      "pages": [
+        "Home"
+      ],
+      "dimensionsPx": [
+        587,
+        597
+      ],
+      "format": "PNG",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        58,
+        58
+      ],
+      "replacementTarget": "Progress collection shelf or record slot",
+      "productionStatus": "newly generated",
+      "assetRole": "master",
+      "source": "Original brass-label record and oak display ledge painting",
+      "relatedAssets": [
+        "records/web/collected-record.webp",
+        "records/web/collected-record@2x.webp"
+      ],
+      "bytes": 531311,
+      "sha256": "19a607ab4e12b63c9f3aae74e72389311dd6e2bd7031f32b81a33c55d60da301"
+    },
+    {
+      "filename": "records/masters/cream-record-label.png",
+      "component": "Replaceable collected-record label",
+      "pages": [
+        "Home"
+      ],
+      "dimensionsPx": [
+        203,
+        203
+      ],
+      "format": "PNG",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        15,
+        15
+      ],
+      "replacementTarget": "Optional replaceable label over collected-record.png at measured anchor",
+      "productionStatus": "revised",
+      "assetRole": "master",
+      "source": "Original artwork label extracted without text",
+      "relatedAssets": [
+        "records/web/cream-record-label.webp",
+        "records/web/cream-record-label@2x.webp"
+      ],
+      "bytes": 85764,
+      "sha256": "c13e0874c43c10045380cb8b4f5b3d739f495b886811b13b98865c05aef8ee33"
+    },
+    {
+      "filename": "records/masters/empty-shelf.png",
+      "component": "Empty shelf",
+      "pages": [
+        "Home"
+      ],
+      "dimensionsPx": [
+        1554,
+        181
+      ],
+      "format": "PNG",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        460,
+        76
+      ],
+      "replacementTarget": "Progress collection shelf or record slot",
+      "productionStatus": "newly generated",
+      "assetRole": "master",
+      "source": "Original brass-label record and oak display ledge painting",
+      "relatedAssets": [
+        "records/web/empty-shelf.webp",
+        "records/web/empty-shelf@2x.webp"
+      ],
+      "bytes": 473067,
+      "sha256": "b30d7ae654f3c29a5203a7e93d238a5de946fd51dce7f3773a2491ba2e311cbd"
+    },
+    {
+      "filename": "records/masters/placeholder-record.png",
+      "component": "Placeholder record",
+      "pages": [
+        "Home"
+      ],
+      "dimensionsPx": [
+        589,
+        597
+      ],
+      "format": "PNG",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        58,
+        58
+      ],
+      "replacementTarget": "Progress collection shelf or record slot",
+      "productionStatus": "newly generated",
+      "assetRole": "master",
+      "source": "Original brass-label record and oak display ledge painting",
+      "relatedAssets": [
+        "records/web/placeholder-record.webp",
+        "records/web/placeholder-record@2x.webp"
+      ],
+      "bytes": 465431,
+      "sha256": "581d6a2aec53ed3b46ef13ca29bf3d4d18bc9791d6bada01d7ac4e2aedc0cae9"
+    },
+    {
+      "filename": "records/masters/shelf-left-cap.png",
+      "component": "Shelf left cap",
+      "pages": [
+        "Home"
+      ],
+      "dimensionsPx": [
+        264,
+        181
+      ],
+      "format": "PNG",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        84,
+        60
+      ],
+      "replacementTarget": "Optional horizontal slice for resizable shelf",
+      "productionStatus": "revised",
+      "assetRole": "master",
+      "source": "Extracted from the common shelf master",
+      "relatedAssets": [
+        "records/web/shelf-left-cap.webp"
+      ],
+      "bytes": 84980,
+      "sha256": "4ab150636d6e5b59ad7b3423caae5908d5c847afa21de35620d78815e0523437"
+    },
+    {
+      "filename": "records/masters/shelf-rail.png",
+      "component": "Shelf rail",
+      "pages": [
+        "Home"
+      ],
+      "dimensionsPx": [
+        1026,
+        181
+      ],
+      "format": "PNG",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        300,
+        60
+      ],
+      "replacementTarget": "Optional horizontal slice for resizable shelf",
+      "productionStatus": "revised",
+      "assetRole": "master",
+      "source": "Extracted from the common shelf master",
+      "relatedAssets": [
+        "records/web/shelf-rail.webp",
+        "records/web/shelf-rail@2x.webp"
+      ],
+      "bytes": 306863,
+      "sha256": "c605498d47dcd3b9a4ef83b1634416d4241a4e98062280a55e45e942d932955f"
+    },
+    {
+      "filename": "records/masters/shelf-right-cap.png",
+      "component": "Shelf right cap",
+      "pages": [
+        "Home"
+      ],
+      "dimensionsPx": [
+        264,
+        181
+      ],
+      "format": "PNG",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        84,
+        60
+      ],
+      "replacementTarget": "Optional horizontal slice for resizable shelf",
+      "productionStatus": "revised",
+      "assetRole": "master",
+      "source": "Extracted from the common shelf master",
+      "relatedAssets": [
+        "records/web/shelf-right-cap.webp"
+      ],
+      "bytes": 82695,
+      "sha256": "a19545bab49b1ff9adb769d0a11caf5f460596516111896fa9c538f0953d2ff7"
+    },
+    {
+      "filename": "records/web/collected-record.webp",
+      "component": "Collected record",
+      "pages": [
+        "Home"
+      ],
+      "dimensionsPx": [
+        192,
+        195
+      ],
+      "format": "WEBP",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        58,
+        58
+      ],
+      "replacementTarget": "Progress collection shelf or record slot",
+      "productionStatus": "newly generated",
+      "assetRole": "web",
+      "source": "Original brass-label record and oak display ledge painting",
+      "relatedAssets": [
+        "records/masters/collected-record.png"
+      ],
+      "bytes": 11742,
+      "sha256": "1d125a62d35cb8175fb863cf6268180263cbbdec79fe5143842afed85f1fb185"
+    },
+    {
+      "filename": "records/web/collected-record@2x.webp",
+      "component": "Collected record",
+      "pages": [
+        "Home"
+      ],
+      "dimensionsPx": [
+        384,
+        391
+      ],
+      "format": "WEBP",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        58,
+        58
+      ],
+      "replacementTarget": "Progress collection shelf or record slot",
+      "productionStatus": "newly generated",
+      "assetRole": "web-high-density",
+      "source": "Original brass-label record and oak display ledge painting",
+      "relatedAssets": [
+        "records/masters/collected-record.png"
+      ],
+      "bytes": 37068,
+      "sha256": "7d0805190b5beb498347df531ade85c3425e8faf1a3dc23b3fd7ad9f3ea3429d"
+    },
+    {
+      "filename": "records/web/cream-record-label.webp",
+      "component": "Replaceable collected-record label",
+      "pages": [
+        "Home"
+      ],
+      "dimensionsPx": [
+        100,
+        100
+      ],
+      "format": "WEBP",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        15,
+        15
+      ],
+      "replacementTarget": "Optional replaceable label over collected-record.png at measured anchor",
+      "productionStatus": "revised",
+      "assetRole": "web",
+      "source": "Original artwork label extracted without text",
+      "relatedAssets": [
+        "records/masters/cream-record-label.png"
+      ],
+      "bytes": 4300,
+      "sha256": "6cbc441375acfc149730000830dc0cd9b792ae27aff1391c1796bba3ddd8d4c2"
+    },
+    {
+      "filename": "records/web/cream-record-label@2x.webp",
+      "component": "Replaceable collected-record label",
+      "pages": [
+        "Home"
+      ],
+      "dimensionsPx": [
+        192,
+        192
+      ],
+      "format": "WEBP",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        15,
+        15
+      ],
+      "replacementTarget": "Optional replaceable label over collected-record.png at measured anchor",
+      "productionStatus": "revised",
+      "assetRole": "web-high-density",
+      "source": "Original artwork label extracted without text",
+      "relatedAssets": [
+        "records/masters/cream-record-label.png"
+      ],
+      "bytes": 11728,
+      "sha256": "28caf312762d9653f20b948e3d920afc23b18431981caf1b5e2b2af9e75454c4"
+    },
+    {
+      "filename": "records/web/empty-shelf.webp",
+      "component": "Empty shelf",
+      "pages": [
+        "Home"
+      ],
+      "dimensionsPx": [
+        600,
+        70
+      ],
+      "format": "WEBP",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        460,
+        76
+      ],
+      "replacementTarget": "Progress collection shelf or record slot",
+      "productionStatus": "newly generated",
+      "assetRole": "web",
+      "source": "Original brass-label record and oak display ledge painting",
+      "relatedAssets": [
+        "records/masters/empty-shelf.png"
+      ],
+      "bytes": 14018,
+      "sha256": "2a2d901dca40783dc1bf9a1671c5eba71bbd069d5d14983b696786e48b6cbc02"
+    },
+    {
+      "filename": "records/web/empty-shelf@2x.webp",
+      "component": "Empty shelf",
+      "pages": [
+        "Home"
+      ],
+      "dimensionsPx": [
+        1200,
+        140
+      ],
+      "format": "WEBP",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        460,
+        76
+      ],
+      "replacementTarget": "Progress collection shelf or record slot",
+      "productionStatus": "newly generated",
+      "assetRole": "web-high-density",
+      "source": "Original brass-label record and oak display ledge painting",
+      "relatedAssets": [
+        "records/masters/empty-shelf.png"
+      ],
+      "bytes": 60568,
+      "sha256": "b7e04f11d012a76019e17629975cc0ec1e04fcae59bbf65410fef7cef34bfbe7"
+    },
+    {
+      "filename": "records/web/placeholder-record.webp",
+      "component": "Placeholder record",
+      "pages": [
+        "Home"
+      ],
+      "dimensionsPx": [
+        192,
+        195
+      ],
+      "format": "WEBP",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        58,
+        58
+      ],
+      "replacementTarget": "Progress collection shelf or record slot",
+      "productionStatus": "newly generated",
+      "assetRole": "web",
+      "source": "Original brass-label record and oak display ledge painting",
+      "relatedAssets": [
+        "records/masters/placeholder-record.png"
+      ],
+      "bytes": 9508,
+      "sha256": "737eef8b88ab913e3c6af5fa563e933f8d17dd37994b8eee4fe2eaf4e65ee10f"
+    },
+    {
+      "filename": "records/web/placeholder-record@2x.webp",
+      "component": "Placeholder record",
+      "pages": [
+        "Home"
+      ],
+      "dimensionsPx": [
+        384,
+        389
+      ],
+      "format": "WEBP",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        58,
+        58
+      ],
+      "replacementTarget": "Progress collection shelf or record slot",
+      "productionStatus": "newly generated",
+      "assetRole": "web-high-density",
+      "source": "Original brass-label record and oak display ledge painting",
+      "relatedAssets": [
+        "records/masters/placeholder-record.png"
+      ],
+      "bytes": 27200,
+      "sha256": "aff91bd7fee58ea11cca3f69dd2307179a7cdd091df355510bd3ef53812fb25e"
+    },
+    {
+      "filename": "records/web/shelf-left-cap.webp",
+      "component": "Shelf left cap",
+      "pages": [
+        "Home"
+      ],
+      "dimensionsPx": [
+        264,
+        181
+      ],
+      "format": "WEBP",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        84,
+        60
+      ],
+      "replacementTarget": "Optional horizontal slice for resizable shelf",
+      "productionStatus": "revised",
+      "assetRole": "web",
+      "source": "Extracted from the common shelf master",
+      "relatedAssets": [
+        "records/masters/shelf-left-cap.png"
+      ],
+      "bytes": 16064,
+      "sha256": "4be1471187fef773afd735737f5d6fd89fee22a84bb4661db16aa40a896e80ed"
+    },
+    {
+      "filename": "records/web/shelf-rail.webp",
+      "component": "Shelf rail",
+      "pages": [
+        "Home"
+      ],
+      "dimensionsPx": [
+        540,
+        95
+      ],
+      "format": "WEBP",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        300,
+        60
+      ],
+      "replacementTarget": "Optional horizontal slice for resizable shelf",
+      "productionStatus": "revised",
+      "assetRole": "web",
+      "source": "Extracted from the common shelf master",
+      "relatedAssets": [
+        "records/masters/shelf-rail.png"
+      ],
+      "bytes": 14508,
+      "sha256": "8862d95c669e0946f7477af1ac8d72b48b17ec8e08d777952f4ddd534d5b1fe2"
+    },
+    {
+      "filename": "records/web/shelf-rail@2x.webp",
+      "component": "Shelf rail",
+      "pages": [
+        "Home"
+      ],
+      "dimensionsPx": [
+        1026,
+        181
+      ],
+      "format": "WEBP",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        300,
+        60
+      ],
+      "replacementTarget": "Optional horizontal slice for resizable shelf",
+      "productionStatus": "revised",
+      "assetRole": "web-high-density",
+      "source": "Extracted from the common shelf master",
+      "relatedAssets": [
+        "records/masters/shelf-rail.png"
+      ],
+      "bytes": 49784,
+      "sha256": "4199d5ecee8c1250ea5263b06b0c9504f6bd2491f9eb6335c2ba50837c3266ed"
+    },
+    {
+      "filename": "records/web/shelf-right-cap.webp",
+      "component": "Shelf right cap",
+      "pages": [
+        "Home"
+      ],
+      "dimensionsPx": [
+        264,
+        181
+      ],
+      "format": "WEBP",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        84,
+        60
+      ],
+      "replacementTarget": "Optional horizontal slice for resizable shelf",
+      "productionStatus": "revised",
+      "assetRole": "web",
+      "source": "Extracted from the common shelf master",
+      "relatedAssets": [
+        "records/masters/shelf-right-cap.png"
+      ],
+      "bytes": 15122,
+      "sha256": "d961da01e92cdc868ca142570718032c658f9780c32aacc82669c131099a2eef"
+    },
+    {
+      "filename": "store/masters/bach-focus-set.png",
+      "component": "Bach Focus Set sleeve",
+      "pages": [
+        "Store"
+      ],
+      "dimensionsPx": [
+        720,
+        720
+      ],
+      "format": "PNG",
+      "transparency": false,
+      "recommendedDisplayPx": [
+        102,
+        102
+      ],
+      "replacementTarget": "Existing focus sound cover image in the Store",
+      "productionStatus": "newly generated",
+      "assetRole": "master",
+      "source": "Original Cadence commissioned painting, individual bach-focus-set panel",
+      "relatedAssets": [
+        "store/web/bach-focus-set.webp",
+        "store/web/bach-focus-set@2x.webp"
+      ],
+      "bytes": 807221,
+      "sha256": "2682ae572b1c3f7eacaa66cc97962aef77034e2f87523a2638c176119246b5b6"
+    },
+    {
+      "filename": "store/masters/bookshelf.png",
+      "component": "Bookshelf",
+      "pages": [
+        "Store"
+      ],
+      "dimensionsPx": [
+        497,
+        499
+      ],
+      "format": "PNG",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        100,
+        94
+      ],
+      "replacementTarget": "Existing decorative profile upgrade or achievement slot",
+      "productionStatus": "newly generated",
+      "assetRole": "master",
+      "source": "Original individually exported collectible art",
+      "relatedAssets": [
+        "store/web/bookshelf.webp",
+        "store/web/bookshelf@2x.webp"
+      ],
+      "bytes": 421547,
+      "sha256": "ecd3794276d028a73894caecafca077cb86ea64c8a6f074dc159d3becc8f6eca"
+    },
+    {
+      "filename": "store/masters/classical-focus.png",
+      "component": "Classical Focus sleeve",
+      "pages": [
+        "Store"
+      ],
+      "dimensionsPx": [
+        720,
+        720
+      ],
+      "format": "PNG",
+      "transparency": false,
+      "recommendedDisplayPx": [
+        102,
+        102
+      ],
+      "replacementTarget": "Existing focus sound cover image in the Store",
+      "productionStatus": "newly generated",
+      "assetRole": "master",
+      "source": "Original Cadence commissioned painting, individual classical-focus panel",
+      "relatedAssets": [
+        "store/web/classical-focus.webp",
+        "store/web/classical-focus@2x.webp"
+      ],
+      "bytes": 758517,
+      "sha256": "d14fb7d57ef51b366f8f1fbf79a38a97b9bebacacd69b43c0d5e39bb8e1a44d8"
+    },
+    {
+      "filename": "store/masters/featured-vinyl-scene.png",
+      "component": "Featured Vinyl Study Themes backdrop",
+      "pages": [
+        "Store"
+      ],
+      "dimensionsPx": [
+        1550,
+        620
+      ],
+      "format": "PNG",
+      "transparency": false,
+      "recommendedDisplayPx": [
+        710,
+        255
+      ],
+      "replacementTarget": "Store featured banner background with live title and CTA",
+      "productionStatus": "revised",
+      "assetRole": "master",
+      "source": "Original Home room and revised parked deck recomposed without interface",
+      "relatedAssets": [
+        "store/web/featured-vinyl-scene.webp",
+        "store/web/featured-vinyl-scene@2x.webp"
+      ],
+      "bytes": 1418666,
+      "sha256": "b5dc31cf47525e2e58fbc0c1978c25b8ebade37b68dbf5811953c04aefa08b9c"
+    },
+    {
+      "filename": "store/masters/forest-study.png",
+      "component": "Forest Study illustration",
+      "pages": [
+        "Store"
+      ],
+      "dimensionsPx": [
+        720,
+        720
+      ],
+      "format": "PNG",
+      "transparency": false,
+      "recommendedDisplayPx": [
+        252,
+        150
+      ],
+      "replacementTarget": "Existing study-theme thumbnail in the Store",
+      "productionStatus": "newly generated",
+      "assetRole": "master",
+      "source": "Original Cadence commissioned painting, individual forest-study panel",
+      "relatedAssets": [
+        "store/web/forest-study.webp",
+        "store/web/forest-study@2x.webp"
+      ],
+      "bytes": 1026010,
+      "sha256": "2840626502284ecc4ac428059ee9ecd5ea3154ac268a3a6da54923619acbe40f"
+    },
+    {
+      "filename": "store/masters/rain-study-room.png",
+      "component": "Rainy study room illustration",
+      "pages": [
+        "Store"
+      ],
+      "dimensionsPx": [
+        1082,
+        720
+      ],
+      "format": "PNG",
+      "transparency": false,
+      "recommendedDisplayPx": [
+        252,
+        150
+      ],
+      "replacementTarget": "Optional visual artwork only for a configured theme entry",
+      "productionStatus": "newly generated",
+      "assetRole": "master",
+      "source": "Original Cadence commissioned painting, individual rain-study-room panel",
+      "relatedAssets": [
+        "store/web/rain-study-room.webp",
+        "store/web/rain-study-room@2x.webp"
+      ],
+      "bytes": 1247325,
+      "sha256": "71cfe177bce60c5e62336954c1afd9f9b48b99cb82dadb8d2be91c4fb0a336d5"
+    },
+    {
+      "filename": "store/masters/rainy-day.png",
+      "component": "Rainy Day sleeve",
+      "pages": [
+        "Store"
+      ],
+      "dimensionsPx": [
+        720,
+        720
+      ],
+      "format": "PNG",
+      "transparency": false,
+      "recommendedDisplayPx": [
+        102,
+        102
+      ],
+      "replacementTarget": "Existing focus sound cover image in the Store",
+      "productionStatus": "newly generated",
+      "assetRole": "master",
+      "source": "Original Cadence commissioned painting, individual rainy-day panel",
+      "relatedAssets": [
+        "store/web/rainy-day.webp",
+        "store/web/rainy-day@2x.webp"
+      ],
+      "bytes": 909706,
+      "sha256": "ae9e34ada18cdc7b679d4fea3d39d0971d45b70a3c4e4f245ce14e16700ef99d"
+    },
+    {
+      "filename": "store/masters/spring-window.png",
+      "component": "Spring blossom window illustration",
+      "pages": [
+        "Store"
+      ],
+      "dimensionsPx": [
+        1082,
+        720
+      ],
+      "format": "PNG",
+      "transparency": false,
+      "recommendedDisplayPx": [
+        252,
+        150
+      ],
+      "replacementTarget": "Optional visual artwork only for a configured theme entry",
+      "productionStatus": "newly generated",
+      "assetRole": "master",
+      "source": "Original Cadence commissioned painting, individual spring-window panel",
+      "relatedAssets": [
+        "store/web/spring-window.webp",
+        "store/web/spring-window@2x.webp"
+      ],
+      "bytes": 1230363,
+      "sha256": "a254f48572caa583982cafd0b49c1a4fde776b75fbbcf25d203606c97f4febe9"
+    },
+    {
+      "filename": "store/masters/streak-frame.png",
+      "component": "Streak frame",
+      "pages": [
+        "Store"
+      ],
+      "dimensionsPx": [
+        543,
+        463
+      ],
+      "format": "PNG",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        100,
+        94
+      ],
+      "replacementTarget": "Existing decorative profile upgrade or achievement slot",
+      "productionStatus": "newly generated",
+      "assetRole": "master",
+      "source": "Original individually exported collectible art",
+      "relatedAssets": [
+        "store/web/streak-frame.webp",
+        "store/web/streak-frame@2x.webp"
+      ],
+      "bytes": 248467,
+      "sha256": "b3816d2b51406ede9c9be6d71dfb405488b118e7d1edeb1be42f5eda9301aae6"
+    },
+    {
+      "filename": "store/masters/tokyo-dusk.png",
+      "component": "Tokyo Dusk illustration",
+      "pages": [
+        "Store"
+      ],
+      "dimensionsPx": [
+        720,
+        720
+      ],
+      "format": "PNG",
+      "transparency": false,
+      "recommendedDisplayPx": [
+        252,
+        150
+      ],
+      "replacementTarget": "Existing study-theme thumbnail in the Store",
+      "productionStatus": "newly generated",
+      "assetRole": "master",
+      "source": "Original Cadence commissioned painting, individual tokyo-dusk panel",
+      "relatedAssets": [
+        "store/web/tokyo-dusk.webp",
+        "store/web/tokyo-dusk@2x.webp"
+      ],
+      "bytes": 981551,
+      "sha256": "276c6776be20b77c2e6e50ba22e508b4cb93a352083becbbf9669314c6c2dc26"
+    },
+    {
+      "filename": "store/masters/vinyl-badge.png",
+      "component": "Vinyl badge",
+      "pages": [
+        "Store"
+      ],
+      "dimensionsPx": [
+        464,
+        474
+      ],
+      "format": "PNG",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        100,
+        94
+      ],
+      "replacementTarget": "Existing decorative profile upgrade or achievement slot",
+      "productionStatus": "newly generated",
+      "assetRole": "master",
+      "source": "Original individually exported collectible art",
+      "relatedAssets": [
+        "store/web/vinyl-badge.webp",
+        "store/web/vinyl-badge@2x.webp"
+      ],
+      "bytes": 346218,
+      "sha256": "d1781fe5f9337f40aec33ebe7da1a664cb3c590ffad1ad9b472e0d9a52d0bee1"
+    },
+    {
+      "filename": "store/masters/winter-library.png",
+      "component": "Winter Library illustration",
+      "pages": [
+        "Store"
+      ],
+      "dimensionsPx": [
+        720,
+        720
+      ],
+      "format": "PNG",
+      "transparency": false,
+      "recommendedDisplayPx": [
+        252,
+        150
+      ],
+      "replacementTarget": "Existing study-theme thumbnail in the Store",
+      "productionStatus": "newly generated",
+      "assetRole": "master",
+      "source": "Original Cadence commissioned painting, individual winter-library panel",
+      "relatedAssets": [
+        "store/web/winter-library.webp",
+        "store/web/winter-library@2x.webp"
+      ],
+      "bytes": 1072518,
+      "sha256": "289d00039d16ea1095d1a2ae48714931b5261a6c5e2fd9133f7df3a0d4cf8cfd"
+    },
+    {
+      "filename": "store/web/bach-focus-set.webp",
+      "component": "Bach Focus Set sleeve",
+      "pages": [
+        "Store"
+      ],
+      "dimensionsPx": [
+        240,
+        240
+      ],
+      "format": "WEBP",
+      "transparency": false,
+      "recommendedDisplayPx": [
+        102,
+        102
+      ],
+      "replacementTarget": "Existing focus sound cover image in the Store",
+      "productionStatus": "newly generated",
+      "assetRole": "web",
+      "source": "Original Cadence commissioned painting, individual bach-focus-set panel",
+      "relatedAssets": [
+        "store/masters/bach-focus-set.png"
+      ],
+      "bytes": 10618,
+      "sha256": "86ea6d0fad3f25238d892b6056a0ff3f20935e2bfc4f9bb68529a5e7767f5323"
+    },
+    {
+      "filename": "store/web/bach-focus-set@2x.webp",
+      "component": "Bach Focus Set sleeve",
+      "pages": [
+        "Store"
+      ],
+      "dimensionsPx": [
+        480,
+        480
+      ],
+      "format": "WEBP",
+      "transparency": false,
+      "recommendedDisplayPx": [
+        102,
+        102
+      ],
+      "replacementTarget": "Existing focus sound cover image in the Store",
+      "productionStatus": "newly generated",
+      "assetRole": "web-high-density",
+      "source": "Original Cadence commissioned painting, individual bach-focus-set panel",
+      "relatedAssets": [
+        "store/masters/bach-focus-set.png"
+      ],
+      "bytes": 34466,
+      "sha256": "032e2b4c6e6b09dc34c56d5e0a7085d59eb5252ef5c24c1bc7ad5fd4d4537ae8"
+    },
+    {
+      "filename": "store/web/bookshelf.webp",
+      "component": "Bookshelf",
+      "pages": [
+        "Store"
+      ],
+      "dimensionsPx": [
+        220,
+        221
+      ],
+      "format": "WEBP",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        100,
+        94
+      ],
+      "replacementTarget": "Existing decorative profile upgrade or achievement slot",
+      "productionStatus": "newly generated",
+      "assetRole": "web",
+      "source": "Original individually exported collectible art",
+      "relatedAssets": [
+        "store/masters/bookshelf.png"
+      ],
+      "bytes": 19142,
+      "sha256": "74fec23463c77b12626a8b553a416fe440daa8611079803362f0a3ad0998997f"
+    },
+    {
+      "filename": "store/web/bookshelf@2x.webp",
+      "component": "Bookshelf",
+      "pages": [
+        "Store"
+      ],
+      "dimensionsPx": [
+        440,
+        442
+      ],
+      "format": "WEBP",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        100,
+        94
+      ],
+      "replacementTarget": "Existing decorative profile upgrade or achievement slot",
+      "productionStatus": "newly generated",
+      "assetRole": "web-high-density",
+      "source": "Original individually exported collectible art",
+      "relatedAssets": [
+        "store/masters/bookshelf.png"
+      ],
+      "bytes": 60238,
+      "sha256": "b6b7f01e2e397a7ba0bd678cc27f58547c551d907033691321ea5d989ac130a1"
+    },
+    {
+      "filename": "store/web/classical-focus.webp",
+      "component": "Classical Focus sleeve",
+      "pages": [
+        "Store"
+      ],
+      "dimensionsPx": [
+        240,
+        240
+      ],
+      "format": "WEBP",
+      "transparency": false,
+      "recommendedDisplayPx": [
+        102,
+        102
+      ],
+      "replacementTarget": "Existing focus sound cover image in the Store",
+      "productionStatus": "newly generated",
+      "assetRole": "web",
+      "source": "Original Cadence commissioned painting, individual classical-focus panel",
+      "relatedAssets": [
+        "store/masters/classical-focus.png"
+      ],
+      "bytes": 8084,
+      "sha256": "09aa8927679ad508a24ab588d6f9f858eec1d1dca28edc0e77252299c771afcb"
+    },
+    {
+      "filename": "store/web/classical-focus@2x.webp",
+      "component": "Classical Focus sleeve",
+      "pages": [
+        "Store"
+      ],
+      "dimensionsPx": [
+        480,
+        480
+      ],
+      "format": "WEBP",
+      "transparency": false,
+      "recommendedDisplayPx": [
+        102,
+        102
+      ],
+      "replacementTarget": "Existing focus sound cover image in the Store",
+      "productionStatus": "newly generated",
+      "assetRole": "web-high-density",
+      "source": "Original Cadence commissioned painting, individual classical-focus panel",
+      "relatedAssets": [
+        "store/masters/classical-focus.png"
+      ],
+      "bytes": 28994,
+      "sha256": "623a69ba7da98ad0bde48a64784b7ee67ae0f0fd3d1ed34527d4a172e5c0a2a4"
+    },
+    {
+      "filename": "store/web/featured-vinyl-scene.webp",
+      "component": "Featured Vinyl Study Themes backdrop",
+      "pages": [
+        "Store"
+      ],
+      "dimensionsPx": [
+        800,
+        320
+      ],
+      "format": "WEBP",
+      "transparency": false,
+      "recommendedDisplayPx": [
+        710,
+        255
+      ],
+      "replacementTarget": "Store featured banner background with live title and CTA",
+      "productionStatus": "revised",
+      "assetRole": "web",
+      "source": "Original Home room and revised parked deck recomposed without interface",
+      "relatedAssets": [
+        "store/masters/featured-vinyl-scene.png"
+      ],
+      "bytes": 31122,
+      "sha256": "f13a6999099253d6eb0d66eea8f7acc442e9cd59be12d8d4bf61a06d5a1cda35"
+    },
+    {
+      "filename": "store/web/featured-vinyl-scene@2x.webp",
+      "component": "Featured Vinyl Study Themes backdrop",
+      "pages": [
+        "Store"
+      ],
+      "dimensionsPx": [
+        1550,
+        620
+      ],
+      "format": "WEBP",
+      "transparency": false,
+      "recommendedDisplayPx": [
+        710,
+        255
+      ],
+      "replacementTarget": "Store featured banner background with live title and CTA",
+      "productionStatus": "revised",
+      "assetRole": "web-high-density",
+      "source": "Original Home room and revised parked deck recomposed without interface",
+      "relatedAssets": [
+        "store/masters/featured-vinyl-scene.png"
+      ],
+      "bytes": 118562,
+      "sha256": "3e816c70dfedee3ab1222b5e7744e17306f69adbed271a4b34e3099be9d4aeb4"
+    },
+    {
+      "filename": "store/web/forest-study.webp",
+      "component": "Forest Study illustration",
+      "pages": [
+        "Store"
+      ],
+      "dimensionsPx": [
+        420,
+        420
+      ],
+      "format": "WEBP",
+      "transparency": false,
+      "recommendedDisplayPx": [
+        252,
+        150
+      ],
+      "replacementTarget": "Existing study-theme thumbnail in the Store",
+      "productionStatus": "newly generated",
+      "assetRole": "web",
+      "source": "Original Cadence commissioned painting, individual forest-study panel",
+      "relatedAssets": [
+        "store/masters/forest-study.png"
+      ],
+      "bytes": 57746,
+      "sha256": "3349deaf658d961db47689da6a88973adf5f8c54f3b59c5b6dfc6506fe166d2a"
+    },
+    {
+      "filename": "store/web/forest-study@2x.webp",
+      "component": "Forest Study illustration",
+      "pages": [
+        "Store"
+      ],
+      "dimensionsPx": [
+        720,
+        720
+      ],
+      "format": "WEBP",
+      "transparency": false,
+      "recommendedDisplayPx": [
+        252,
+        150
+      ],
+      "replacementTarget": "Existing study-theme thumbnail in the Store",
+      "productionStatus": "newly generated",
+      "assetRole": "web-high-density",
+      "source": "Original Cadence commissioned painting, individual forest-study panel",
+      "relatedAssets": [
+        "store/masters/forest-study.png"
+      ],
+      "bytes": 147326,
+      "sha256": "cc1402240a4861742fe17c715505399c45760641f1f9f6b19f220f005fed1e09"
+    },
+    {
+      "filename": "store/web/rain-study-room.webp",
+      "component": "Rainy study room illustration",
+      "pages": [
+        "Store"
+      ],
+      "dimensionsPx": [
+        420,
+        279
+      ],
+      "format": "WEBP",
+      "transparency": false,
+      "recommendedDisplayPx": [
+        252,
+        150
+      ],
+      "replacementTarget": "Optional visual artwork only for a configured theme entry",
+      "productionStatus": "newly generated",
+      "assetRole": "web",
+      "source": "Original Cadence commissioned painting, individual rain-study-room panel",
+      "relatedAssets": [
+        "store/masters/rain-study-room.png"
+      ],
+      "bytes": 23014,
+      "sha256": "a83c0b55f1f27b1eb428ed44961349f7494e7b6764ae4e4b535f98b707b8e427"
+    },
+    {
+      "filename": "store/web/rain-study-room@2x.webp",
+      "component": "Rainy study room illustration",
+      "pages": [
+        "Store"
+      ],
+      "dimensionsPx": [
+        840,
+        559
+      ],
+      "format": "WEBP",
+      "transparency": false,
+      "recommendedDisplayPx": [
+        252,
+        150
+      ],
+      "replacementTarget": "Optional visual artwork only for a configured theme entry",
+      "productionStatus": "newly generated",
+      "assetRole": "web-high-density",
+      "source": "Original Cadence commissioned painting, individual rain-study-room panel",
+      "relatedAssets": [
+        "store/masters/rain-study-room.png"
+      ],
+      "bytes": 82442,
+      "sha256": "2f8492c2799a9ba35adba6309302d8e2efb2ff05da8bff8968ee293420145293"
+    },
+    {
+      "filename": "store/web/rainy-day.webp",
+      "component": "Rainy Day sleeve",
+      "pages": [
+        "Store"
+      ],
+      "dimensionsPx": [
+        240,
+        240
+      ],
+      "format": "WEBP",
+      "transparency": false,
+      "recommendedDisplayPx": [
+        102,
+        102
+      ],
+      "replacementTarget": "Existing focus sound cover image in the Store",
+      "productionStatus": "newly generated",
+      "assetRole": "web",
+      "source": "Original Cadence commissioned painting, individual rainy-day panel",
+      "relatedAssets": [
+        "store/masters/rainy-day.png"
+      ],
+      "bytes": 13726,
+      "sha256": "963d1b028154d4267d0cf600c2b8da4fc14e169ff6bde5d7ca88526e730f5261"
+    },
+    {
+      "filename": "store/web/rainy-day@2x.webp",
+      "component": "Rainy Day sleeve",
+      "pages": [
+        "Store"
+      ],
+      "dimensionsPx": [
+        480,
+        480
+      ],
+      "format": "WEBP",
+      "transparency": false,
+      "recommendedDisplayPx": [
+        102,
+        102
+      ],
+      "replacementTarget": "Existing focus sound cover image in the Store",
+      "productionStatus": "newly generated",
+      "assetRole": "web-high-density",
+      "source": "Original Cadence commissioned painting, individual rainy-day panel",
+      "relatedAssets": [
+        "store/masters/rainy-day.png"
+      ],
+      "bytes": 54674,
+      "sha256": "70db67b7c3fe624747f2813387d31b38c8d563122d89bc539d0eaf572385108f"
+    },
+    {
+      "filename": "store/web/spring-window.webp",
+      "component": "Spring blossom window illustration",
+      "pages": [
+        "Store"
+      ],
+      "dimensionsPx": [
+        420,
+        279
+      ],
+      "format": "WEBP",
+      "transparency": false,
+      "recommendedDisplayPx": [
+        252,
+        150
+      ],
+      "replacementTarget": "Optional visual artwork only for a configured theme entry",
+      "productionStatus": "newly generated",
+      "assetRole": "web",
+      "source": "Original Cadence commissioned painting, individual spring-window panel",
+      "relatedAssets": [
+        "store/masters/spring-window.png"
+      ],
+      "bytes": 25958,
+      "sha256": "988194208ecc700ae4bc8cfe8ccc6371f3f9fedfd7f36df65fc9a93c67781393"
+    },
+    {
+      "filename": "store/web/spring-window@2x.webp",
+      "component": "Spring blossom window illustration",
+      "pages": [
+        "Store"
+      ],
+      "dimensionsPx": [
+        840,
+        559
+      ],
+      "format": "WEBP",
+      "transparency": false,
+      "recommendedDisplayPx": [
+        252,
+        150
+      ],
+      "replacementTarget": "Optional visual artwork only for a configured theme entry",
+      "productionStatus": "newly generated",
+      "assetRole": "web-high-density",
+      "source": "Original Cadence commissioned painting, individual spring-window panel",
+      "relatedAssets": [
+        "store/masters/spring-window.png"
+      ],
+      "bytes": 81504,
+      "sha256": "6cb5f501d98eac539cceb801e460425842623698c64ae27bd412dedf4ea3a397"
+    },
+    {
+      "filename": "store/web/streak-frame.webp",
+      "component": "Streak frame",
+      "pages": [
+        "Store"
+      ],
+      "dimensionsPx": [
+        220,
+        188
+      ],
+      "format": "WEBP",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        100,
+        94
+      ],
+      "replacementTarget": "Existing decorative profile upgrade or achievement slot",
+      "productionStatus": "newly generated",
+      "assetRole": "web",
+      "source": "Original individually exported collectible art",
+      "relatedAssets": [
+        "store/masters/streak-frame.png"
+      ],
+      "bytes": 21502,
+      "sha256": "e11fe34d40f3fd74307acb728d11c6e6ad97cb81e8652b07d88133b8bf2f6946"
+    },
+    {
+      "filename": "store/web/streak-frame@2x.webp",
+      "component": "Streak frame",
+      "pages": [
+        "Store"
+      ],
+      "dimensionsPx": [
+        440,
+        375
+      ],
+      "format": "WEBP",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        100,
+        94
+      ],
+      "replacementTarget": "Existing decorative profile upgrade or achievement slot",
+      "productionStatus": "newly generated",
+      "assetRole": "web-high-density",
+      "source": "Original individually exported collectible art",
+      "relatedAssets": [
+        "store/masters/streak-frame.png"
+      ],
+      "bytes": 59482,
+      "sha256": "c58cbdbf32ed53ac3025034a6e144559a768a104a65d9de0b859e2247efa7991"
+    },
+    {
+      "filename": "store/web/tokyo-dusk.webp",
+      "component": "Tokyo Dusk illustration",
+      "pages": [
+        "Store"
+      ],
+      "dimensionsPx": [
+        420,
+        420
+      ],
+      "format": "WEBP",
+      "transparency": false,
+      "recommendedDisplayPx": [
+        252,
+        150
+      ],
+      "replacementTarget": "Existing study-theme thumbnail in the Store",
+      "productionStatus": "newly generated",
+      "assetRole": "web",
+      "source": "Original Cadence commissioned painting, individual tokyo-dusk panel",
+      "relatedAssets": [
+        "store/masters/tokyo-dusk.png"
+      ],
+      "bytes": 51588,
+      "sha256": "55235107ec47fa2835c7f37cc5b2d7b3fbbd67aa4d0472ddc8f949368b806971"
+    },
+    {
+      "filename": "store/web/tokyo-dusk@2x.webp",
+      "component": "Tokyo Dusk illustration",
+      "pages": [
+        "Store"
+      ],
+      "dimensionsPx": [
+        720,
+        720
+      ],
+      "format": "WEBP",
+      "transparency": false,
+      "recommendedDisplayPx": [
+        252,
+        150
+      ],
+      "replacementTarget": "Existing study-theme thumbnail in the Store",
+      "productionStatus": "newly generated",
+      "assetRole": "web-high-density",
+      "source": "Original Cadence commissioned painting, individual tokyo-dusk panel",
+      "relatedAssets": [
+        "store/masters/tokyo-dusk.png"
+      ],
+      "bytes": 130438,
+      "sha256": "b1693ad1e8b96f8b0223d9663dec133fd6c6b792f9beaf49454c202db6e664e5"
+    },
+    {
+      "filename": "store/web/vinyl-badge.webp",
+      "component": "Vinyl badge",
+      "pages": [
+        "Store"
+      ],
+      "dimensionsPx": [
+        220,
+        225
+      ],
+      "format": "WEBP",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        100,
+        94
+      ],
+      "replacementTarget": "Existing decorative profile upgrade or achievement slot",
+      "productionStatus": "newly generated",
+      "assetRole": "web",
+      "source": "Original individually exported collectible art",
+      "relatedAssets": [
+        "store/masters/vinyl-badge.png"
+      ],
+      "bytes": 18250,
+      "sha256": "3d26069d6a89f9fc8827c00311e129eedc5925a597fccbb40f2df5c17b51610d"
+    },
+    {
+      "filename": "store/web/vinyl-badge@2x.webp",
+      "component": "Vinyl badge",
+      "pages": [
+        "Store"
+      ],
+      "dimensionsPx": [
+        440,
+        449
+      ],
+      "format": "WEBP",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        100,
+        94
+      ],
+      "replacementTarget": "Existing decorative profile upgrade or achievement slot",
+      "productionStatus": "newly generated",
+      "assetRole": "web-high-density",
+      "source": "Original individually exported collectible art",
+      "relatedAssets": [
+        "store/masters/vinyl-badge.png"
+      ],
+      "bytes": 53366,
+      "sha256": "3c02816f04cf41d72bb4c9e7da8635eb32d8afd5ff575e3871e02ed768e0f9c7"
+    },
+    {
+      "filename": "store/web/winter-library.webp",
+      "component": "Winter Library illustration",
+      "pages": [
+        "Store"
+      ],
+      "dimensionsPx": [
+        420,
+        420
+      ],
+      "format": "WEBP",
+      "transparency": false,
+      "recommendedDisplayPx": [
+        252,
+        150
+      ],
+      "replacementTarget": "Existing study-theme thumbnail in the Store",
+      "productionStatus": "newly generated",
+      "assetRole": "web",
+      "source": "Original Cadence commissioned painting, individual winter-library panel",
+      "relatedAssets": [
+        "store/masters/winter-library.png"
+      ],
+      "bytes": 66178,
+      "sha256": "930ee1c2cce7e14dc350751e89b0b8f8de30272f96e21ed2e8e33100b7b8db4b"
+    },
+    {
+      "filename": "store/web/winter-library@2x.webp",
+      "component": "Winter Library illustration",
+      "pages": [
+        "Store"
+      ],
+      "dimensionsPx": [
+        720,
+        720
+      ],
+      "format": "WEBP",
+      "transparency": false,
+      "recommendedDisplayPx": [
+        252,
+        150
+      ],
+      "replacementTarget": "Existing study-theme thumbnail in the Store",
+      "productionStatus": "newly generated",
+      "assetRole": "web-high-density",
+      "source": "Original Cadence commissioned painting, individual winter-library panel",
+      "relatedAssets": [
+        "store/masters/winter-library.png"
+      ],
+      "bytes": 167492,
+      "sha256": "c23bf9540f83ee588b297c49aa30bcb5c734452e4d372ff122e038174d22d778"
+    },
+    {
+      "filename": "textures/masters/card-parchment.png",
+      "component": "Quiet light card surface",
+      "pages": [
+        "Shared"
+      ],
+      "dimensionsPx": [
+        1024,
+        1024
+      ],
+      "format": "PNG",
+      "transparency": false,
+      "recommendedDisplayPx": [
+        512,
+        512
+      ],
+      "replacementTarget": "Shared page or control background surface",
+      "productionStatus": "revised",
+      "assetRole": "master",
+      "source": "New washi grain, tone adjusted into exact-edge tile",
+      "relatedAssets": [
+        "textures/web/card-parchment.webp",
+        "textures/web/card-parchment@2x.webp"
+      ],
+      "bytes": 446511,
+      "sha256": "13e486d5841e7157437e871b011824bf0efa6ceebdd0ef5c8f5cded8ee704c83"
+    },
+    {
+      "filename": "textures/masters/focus-desk.png",
+      "component": "Quiet Focus wood surface",
+      "pages": [
+        "Focus"
+      ],
+      "dimensionsPx": [
+        1536,
+        1024
+      ],
+      "format": "PNG",
+      "transparency": false,
+      "recommendedDisplayPx": [
+        1440,
+        900
+      ],
+      "replacementTarget": "Focus scene background, replacing repetitive CSS grain",
+      "productionStatus": "newly generated",
+      "assetRole": "master",
+      "source": "Original continuous overhead wood painting",
+      "relatedAssets": [
+        "textures/web/focus-desk.webp",
+        "textures/web/focus-desk@2x.webp"
+      ],
+      "bytes": 2106635,
+      "sha256": "51386c89944a415a1f2a2d23919246ad99ee118a7f1850afd51ae9a01b188d74"
+    },
+    {
+      "filename": "textures/masters/oak-grain-tile.png",
+      "component": "Coordinated amber oak grain sample",
+      "pages": [
+        "Home",
+        "Store"
+      ],
+      "dimensionsPx": [
+        1024,
+        1024
+      ],
+      "format": "PNG",
+      "transparency": false,
+      "recommendedDisplayPx": [
+        520,
+        320
+      ],
+      "replacementTarget": "Decorative deck or display surfaces, not Focus player artwork",
+      "productionStatus": "revised",
+      "assetRole": "master",
+      "source": "Texture derived from companion wood illustration",
+      "relatedAssets": [
+        "textures/web/oak-grain-tile.webp",
+        "textures/web/oak-grain-tile@2x.webp"
+      ],
+      "bytes": 831626,
+      "sha256": "974e76a6337f9c0cacdea6cd279b382b3727ebec1bf5f4e5ea8cabd4b0234e79"
+    },
+    {
+      "filename": "textures/masters/page-parchment.png",
+      "component": "Fine washi page background",
+      "pages": [
+        "Shared"
+      ],
+      "dimensionsPx": [
+        1024,
+        1024
+      ],
+      "format": "PNG",
+      "transparency": false,
+      "recommendedDisplayPx": [
+        512,
+        512
+      ],
+      "replacementTarget": "Shared page or control background surface",
+      "productionStatus": "revised",
+      "assetRole": "master",
+      "source": "New washi grain, tone adjusted into exact-edge tile",
+      "relatedAssets": [
+        "textures/web/page-parchment.webp",
+        "textures/web/page-parchment@2x.webp"
+      ],
+      "bytes": 535760,
+      "sha256": "d0e3ef8744173a8a848aa70bb7ab774fae7fe5bae7bdbd1b34fc1765fd3c76f4"
+    },
+    {
+      "filename": "textures/masters/terracotta-paper.png",
+      "component": "Luminance grain for terracotta buttons",
+      "pages": [
+        "Shared"
+      ],
+      "dimensionsPx": [
+        1024,
+        1024
+      ],
+      "format": "PNG",
+      "transparency": false,
+      "recommendedDisplayPx": [
+        512,
+        512
+      ],
+      "replacementTarget": "Shared page or control background surface",
+      "productionStatus": "revised",
+      "assetRole": "master",
+      "source": "New washi grain, tone adjusted into exact-edge tile",
+      "relatedAssets": [
+        "textures/web/terracotta-paper.webp",
+        "textures/web/terracotta-paper@2x.webp"
+      ],
+      "bytes": 419248,
+      "sha256": "7b0dd24357ca8af88afce67b6a1377f5b667124cf9148fd1601dc2959032e92f"
+    },
+    {
+      "filename": "textures/web/card-parchment.webp",
+      "component": "Quiet light card surface",
+      "pages": [
+        "Shared"
+      ],
+      "dimensionsPx": [
+        512,
+        512
+      ],
+      "format": "WEBP",
+      "transparency": false,
+      "recommendedDisplayPx": [
+        512,
+        512
+      ],
+      "replacementTarget": "Shared page or control background surface",
+      "productionStatus": "revised",
+      "assetRole": "web",
+      "source": "New washi grain, tone adjusted into exact-edge tile",
+      "relatedAssets": [
+        "textures/masters/card-parchment.png"
+      ],
+      "bytes": 1974,
+      "sha256": "eeb1c336abec9785147b9632fa43acbe7461b233a5089361e5d16a63adc72841"
+    },
+    {
+      "filename": "textures/web/card-parchment@2x.webp",
+      "component": "Quiet light card surface",
+      "pages": [
+        "Shared"
+      ],
+      "dimensionsPx": [
+        1024,
+        1024
+      ],
+      "format": "WEBP",
+      "transparency": false,
+      "recommendedDisplayPx": [
+        512,
+        512
+      ],
+      "replacementTarget": "Shared page or control background surface",
+      "productionStatus": "revised",
+      "assetRole": "web-high-density",
+      "source": "New washi grain, tone adjusted into exact-edge tile",
+      "relatedAssets": [
+        "textures/masters/card-parchment.png"
+      ],
+      "bytes": 13540,
+      "sha256": "e4981f3f90805fcafe8becfecf12dc278c01fbe9cc68234fc606696059f36d86"
+    },
+    {
+      "filename": "textures/web/focus-desk.webp",
+      "component": "Quiet Focus wood surface",
+      "pages": [
+        "Focus"
+      ],
+      "dimensionsPx": [
+        1280,
+        853
+      ],
+      "format": "WEBP",
+      "transparency": false,
+      "recommendedDisplayPx": [
+        1440,
+        900
+      ],
+      "replacementTarget": "Focus scene background, replacing repetitive CSS grain",
+      "productionStatus": "newly generated",
+      "assetRole": "web",
+      "source": "Original continuous overhead wood painting",
+      "relatedAssets": [
+        "textures/masters/focus-desk.png"
+      ],
+      "bytes": 92422,
+      "sha256": "ec51161a1160919a76bbc612d16cd0607bedb1bc84cf0ab007e6460f6154279d"
+    },
+    {
+      "filename": "textures/web/focus-desk@2x.webp",
+      "component": "Quiet Focus wood surface",
+      "pages": [
+        "Focus"
+      ],
+      "dimensionsPx": [
+        1536,
+        1024
+      ],
+      "format": "WEBP",
+      "transparency": false,
+      "recommendedDisplayPx": [
+        1440,
+        900
+      ],
+      "replacementTarget": "Focus scene background, replacing repetitive CSS grain",
+      "productionStatus": "newly generated",
+      "assetRole": "web-high-density",
+      "source": "Original continuous overhead wood painting",
+      "relatedAssets": [
+        "textures/masters/focus-desk.png"
+      ],
+      "bytes": 139282,
+      "sha256": "d64de3d2455746a9d4570bdd8eea2a43f209f89a0009ce36cb8e5883effa884b"
+    },
+    {
+      "filename": "textures/web/oak-grain-tile.webp",
+      "component": "Coordinated amber oak grain sample",
+      "pages": [
+        "Home",
+        "Store"
+      ],
+      "dimensionsPx": [
+        512,
+        512
+      ],
+      "format": "WEBP",
+      "transparency": false,
+      "recommendedDisplayPx": [
+        520,
+        320
+      ],
+      "replacementTarget": "Decorative deck or display surfaces, not Focus player artwork",
+      "productionStatus": "revised",
+      "assetRole": "web",
+      "source": "Texture derived from companion wood illustration",
+      "relatedAssets": [
+        "textures/masters/oak-grain-tile.png"
+      ],
+      "bytes": 39714,
+      "sha256": "e1915346e5df11f3a3c4581c49578a8700c5a86a42022aaf7be876b56d1b8979"
+    },
+    {
+      "filename": "textures/web/oak-grain-tile@2x.webp",
+      "component": "Coordinated amber oak grain sample",
+      "pages": [
+        "Home",
+        "Store"
+      ],
+      "dimensionsPx": [
+        1024,
+        1024
+      ],
+      "format": "WEBP",
+      "transparency": false,
+      "recommendedDisplayPx": [
+        520,
+        320
+      ],
+      "replacementTarget": "Decorative deck or display surfaces, not Focus player artwork",
+      "productionStatus": "revised",
+      "assetRole": "web-high-density",
+      "source": "Texture derived from companion wood illustration",
+      "relatedAssets": [
+        "textures/masters/oak-grain-tile.png"
+      ],
+      "bytes": 185782,
+      "sha256": "390b7e1c451d752a2681c2abc1beaa9fd6a489f8d93a6d635ad0caa0a924d937"
+    },
+    {
+      "filename": "textures/web/page-parchment.webp",
+      "component": "Fine washi page background",
+      "pages": [
+        "Shared"
+      ],
+      "dimensionsPx": [
+        512,
+        512
+      ],
+      "format": "WEBP",
+      "transparency": false,
+      "recommendedDisplayPx": [
+        512,
+        512
+      ],
+      "replacementTarget": "Shared page or control background surface",
+      "productionStatus": "revised",
+      "assetRole": "web",
+      "source": "New washi grain, tone adjusted into exact-edge tile",
+      "relatedAssets": [
+        "textures/masters/page-parchment.png"
+      ],
+      "bytes": 4612,
+      "sha256": "e0db26e454bd25357f092895592f444798dc6e9e56ba8ec72da6b2e61f318ef9"
+    },
+    {
+      "filename": "textures/web/page-parchment@2x.webp",
+      "component": "Fine washi page background",
+      "pages": [
+        "Shared"
+      ],
+      "dimensionsPx": [
+        1024,
+        1024
+      ],
+      "format": "WEBP",
+      "transparency": false,
+      "recommendedDisplayPx": [
+        512,
+        512
+      ],
+      "replacementTarget": "Shared page or control background surface",
+      "productionStatus": "revised",
+      "assetRole": "web-high-density",
+      "source": "New washi grain, tone adjusted into exact-edge tile",
+      "relatedAssets": [
+        "textures/masters/page-parchment.png"
+      ],
+      "bytes": 29170,
+      "sha256": "657978de83c0f5b664943ac9a022cec6eeba95a3aee6337e0f9d4f04d76926a8"
+    },
+    {
+      "filename": "textures/web/terracotta-paper.webp",
+      "component": "Luminance grain for terracotta buttons",
+      "pages": [
+        "Shared"
+      ],
+      "dimensionsPx": [
+        512,
+        512
+      ],
+      "format": "WEBP",
+      "transparency": false,
+      "recommendedDisplayPx": [
+        512,
+        512
+      ],
+      "replacementTarget": "Shared page or control background surface",
+      "productionStatus": "revised",
+      "assetRole": "web",
+      "source": "New washi grain, tone adjusted into exact-edge tile",
+      "relatedAssets": [
+        "textures/masters/terracotta-paper.png"
+      ],
+      "bytes": 1022,
+      "sha256": "e0e318e24bfe572551446f8c1c37e2aed755afbc6048ace746ddcfe0a1fedee7"
+    },
+    {
+      "filename": "textures/web/terracotta-paper@2x.webp",
+      "component": "Luminance grain for terracotta buttons",
+      "pages": [
+        "Shared"
+      ],
+      "dimensionsPx": [
+        1024,
+        1024
+      ],
+      "format": "WEBP",
+      "transparency": false,
+      "recommendedDisplayPx": [
+        512,
+        512
+      ],
+      "replacementTarget": "Shared page or control background surface",
+      "productionStatus": "revised",
+      "assetRole": "web-high-density",
+      "source": "New washi grain, tone adjusted into exact-edge tile",
+      "relatedAssets": [
+        "textures/masters/terracotta-paper.png"
+      ],
+      "bytes": 8032,
+      "sha256": "30184dd31d952663d924c126f67d224e2ac47918aa5c914d131dfe79794cfee1"
+    },
+    {
+      "filename": "ui/cadence-theme.css",
+      "component": "Visual tokens and native controls",
+      "pages": [
+        "Shared"
+      ],
+      "dimensionsPx": null,
+      "format": "CSS",
+      "transparency": false,
+      "recommendedDisplayPx": null,
+      "replacementTarget": "Shared app CSS component adapter",
+      "productionStatus": "revised",
+      "assetRole": "implementation",
+      "source": "Cadence production CSS",
+      "relatedAssets": [],
+      "bytes": 10654,
+      "sha256": "6c16a695a2071d4454d69a18e1ee7de6efd973d79d3c6833075f7aa53719a7a4"
+    },
+    {
+      "filename": "ui/flame.svg",
+      "component": "Flame",
+      "pages": [
+        "Home",
+        "Shared"
+      ],
+      "dimensionsPx": [
+        64,
+        80
+      ],
+      "format": "SVG",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        24,
+        24
+      ],
+      "replacementTarget": "Existing UI icon of the same meaning",
+      "productionStatus": "newly generated",
+      "assetRole": "web",
+      "source": "Production SVG interpreted as original line art within approved icon convention",
+      "relatedAssets": [],
+      "bytes": 563,
+      "sha256": "c2ebb65c98b9cc751a2ea17421cbbc6e0a7c194f0bc3e2f09f076206d10a6f91"
+    },
+    {
+      "filename": "ui/icons.svg",
+      "component": "Icons",
+      "pages": [
+        "Shared"
+      ],
+      "dimensionsPx": [
+        24,
+        24
+      ],
+      "format": "SVG",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        24,
+        24
+      ],
+      "replacementTarget": "Existing UI icon of the same meaning",
+      "productionStatus": "newly generated",
+      "assetRole": "web",
+      "source": "Production SVG interpreted as original line art within approved icon convention",
+      "relatedAssets": [],
+      "bytes": 6503,
+      "sha256": "0a2a1268c357be092113aa1950e64916aa21077beb285609f937ac71eb3a49d2"
+    },
+    {
+      "filename": "ui/icons/activity.svg",
+      "component": "Activity",
+      "pages": [
+        "Shared"
+      ],
+      "dimensionsPx": [
+        24,
+        24
+      ],
+      "format": "SVG",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        24,
+        24
+      ],
+      "replacementTarget": "Existing UI icon of the same meaning",
+      "productionStatus": "newly generated",
+      "assetRole": "web",
+      "source": "Production SVG interpreted as original line art within approved icon convention",
+      "relatedAssets": [],
+      "bytes": 201,
+      "sha256": "d51ec799ec37f9db52db5e9cb33f7efdf336a10b25895f5d16559b8336e93558"
+    },
+    {
+      "filename": "ui/icons/appearance.svg",
+      "component": "Appearance",
+      "pages": [
+        "Shared"
+      ],
+      "dimensionsPx": [
+        24,
+        24
+      ],
+      "format": "SVG",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        24,
+        24
+      ],
+      "replacementTarget": "Existing UI icon of the same meaning",
+      "productionStatus": "newly generated",
+      "assetRole": "web",
+      "source": "Production SVG interpreted as original line art within approved icon convention",
+      "relatedAssets": [],
+      "bytes": 242,
+      "sha256": "7a751b507e438cf702a5345cbf6b48497d343801d43ea110cd23c4e963e47147"
+    },
+    {
+      "filename": "ui/icons/calendar.svg",
+      "component": "Calendar",
+      "pages": [
+        "Shared"
+      ],
+      "dimensionsPx": [
+        24,
+        24
+      ],
+      "format": "SVG",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        24,
+        24
+      ],
+      "replacementTarget": "Existing UI icon of the same meaning",
+      "productionStatus": "newly generated",
+      "assetRole": "web",
+      "source": "Production SVG interpreted as original line art within approved icon convention",
+      "relatedAssets": [],
+      "bytes": 292,
+      "sha256": "619a4906136ef7a40c4edfc34fe210c60b644d5031f1ebf5aec66e9b6a4974ea"
+    },
+    {
+      "filename": "ui/icons/check.svg",
+      "component": "Check",
+      "pages": [
+        "Shared"
+      ],
+      "dimensionsPx": [
+        24,
+        24
+      ],
+      "format": "SVG",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        24,
+        24
+      ],
+      "replacementTarget": "Existing UI icon of the same meaning",
+      "productionStatus": "newly generated",
+      "assetRole": "web",
+      "source": "Production SVG interpreted as original line art within approved icon convention",
+      "relatedAssets": [],
+      "bytes": 193,
+      "sha256": "1c80d14e7bbcd7fd3ce3027c7c72d4fc07192ff3fb9b96e86b26d1ab3d7b314e"
+    },
+    {
+      "filename": "ui/icons/chevron-down.svg",
+      "component": "Chevron down",
+      "pages": [
+        "Shared"
+      ],
+      "dimensionsPx": [
+        24,
+        24
+      ],
+      "format": "SVG",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        24,
+        24
+      ],
+      "replacementTarget": "Existing UI icon of the same meaning",
+      "productionStatus": "newly generated",
+      "assetRole": "web",
+      "source": "Production SVG interpreted as original line art within approved icon convention",
+      "relatedAssets": [],
+      "bytes": 191,
+      "sha256": "1d2065b24da0cf4b3936203004eb8ef7b15a985a0658426517ad0113c29d0fc8"
+    },
+    {
+      "filename": "ui/icons/chevron-left.svg",
+      "component": "Chevron left",
+      "pages": [
+        "Shared"
+      ],
+      "dimensionsPx": [
+        24,
+        24
+      ],
+      "format": "SVG",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        24,
+        24
+      ],
+      "replacementTarget": "Existing UI icon of the same meaning",
+      "productionStatus": "newly generated",
+      "assetRole": "web",
+      "source": "Production SVG interpreted as original line art within approved icon convention",
+      "relatedAssets": [],
+      "bytes": 192,
+      "sha256": "f43d516710ebdc6749b3f5f85d0ce667fd06bda09b731f86a211e15291207d5d"
+    },
+    {
+      "filename": "ui/icons/chevron-right.svg",
+      "component": "Chevron right",
+      "pages": [
+        "Shared"
+      ],
+      "dimensionsPx": [
+        24,
+        24
+      ],
+      "format": "SVG",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        24,
+        24
+      ],
+      "replacementTarget": "Existing UI icon of the same meaning",
+      "productionStatus": "newly generated",
+      "assetRole": "web",
+      "source": "Production SVG interpreted as original line art within approved icon convention",
+      "relatedAssets": [],
+      "bytes": 191,
+      "sha256": "efc8ab93d789d1e04bbd5c062e1560267280b570d6efaa09d2a77e601d64ee5f"
+    },
+    {
+      "filename": "ui/icons/close.svg",
+      "component": "Close",
+      "pages": [
+        "Shared"
+      ],
+      "dimensionsPx": [
+        24,
+        24
+      ],
+      "format": "SVG",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        24,
+        24
+      ],
+      "replacementTarget": "Existing UI icon of the same meaning",
+      "productionStatus": "newly generated",
+      "assetRole": "web",
+      "source": "Production SVG interpreted as original line art within approved icon convention",
+      "relatedAssets": [],
+      "bytes": 199,
+      "sha256": "f196c9f4ec3552df036d00efaf89fa73b50e30c41e599223552ddf77f91785c0"
+    },
+    {
+      "filename": "ui/icons/coin.svg",
+      "component": "Coin",
+      "pages": [
+        "Shared"
+      ],
+      "dimensionsPx": [
+        24,
+        24
+      ],
+      "format": "SVG",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        24,
+        24
+      ],
+      "replacementTarget": "Existing UI icon of the same meaning",
+      "productionStatus": "newly generated",
+      "assetRole": "web",
+      "source": "Production SVG interpreted as original line art within approved icon convention",
+      "relatedAssets": [],
+      "bytes": 265,
+      "sha256": "ac8243589148e40f27c01bed64ca0f63107576553ddb2606da7ab4aeebdfb41c"
+    },
+    {
+      "filename": "ui/icons/courses.svg",
+      "component": "Courses",
+      "pages": [
+        "Shared"
+      ],
+      "dimensionsPx": [
+        24,
+        24
+      ],
+      "format": "SVG",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        24,
+        24
+      ],
+      "replacementTarget": "Existing UI icon of the same meaning",
+      "productionStatus": "newly generated",
+      "assetRole": "web",
+      "source": "Production SVG interpreted as original line art within approved icon convention",
+      "relatedAssets": [],
+      "bytes": 223,
+      "sha256": "f4ee1222010cd0328740235f3b279d87223971a766d4d3d6668c66c37da65a8f"
+    },
+    {
+      "filename": "ui/icons/friends.svg",
+      "component": "Friends",
+      "pages": [
+        "Shared"
+      ],
+      "dimensionsPx": [
+        24,
+        24
+      ],
+      "format": "SVG",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        24,
+        24
+      ],
+      "replacementTarget": "Existing UI icon of the same meaning",
+      "productionStatus": "newly generated",
+      "assetRole": "web",
+      "source": "Production SVG interpreted as original line art within approved icon convention",
+      "relatedAssets": [],
+      "bytes": 276,
+      "sha256": "dbd4df707ffda42ed9d01f0715f0a7cffb04cf10e4ac8f79f21b66d55a64794e"
+    },
+    {
+      "filename": "ui/icons/goal.svg",
+      "component": "Goal",
+      "pages": [
+        "Shared"
+      ],
+      "dimensionsPx": [
+        24,
+        24
+      ],
+      "format": "SVG",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        24,
+        24
+      ],
+      "replacementTarget": "Existing UI icon of the same meaning",
+      "productionStatus": "newly generated",
+      "assetRole": "web",
+      "source": "Production SVG interpreted as original line art within approved icon convention",
+      "relatedAssets": [],
+      "bytes": 234,
+      "sha256": "c0fc4d2cb6eec33be0626491c3cb487fbf309dc83f7412332c6427b9af12abad"
+    },
+    {
+      "filename": "ui/icons/help.svg",
+      "component": "Help",
+      "pages": [
+        "Shared"
+      ],
+      "dimensionsPx": [
+        24,
+        24
+      ],
+      "format": "SVG",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        24,
+        24
+      ],
+      "replacementTarget": "Existing UI icon of the same meaning",
+      "productionStatus": "newly generated",
+      "assetRole": "web",
+      "source": "Production SVG interpreted as original line art within approved icon convention",
+      "relatedAssets": [],
+      "bytes": 250,
+      "sha256": "9188158be0260a7e09bdeb6c6cec647c42c75538a12320270e70748d9a644044"
+    },
+    {
+      "filename": "ui/icons/home.svg",
+      "component": "Home",
+      "pages": [
+        "Shared"
+      ],
+      "dimensionsPx": [
+        24,
+        24
+      ],
+      "format": "SVG",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        24,
+        24
+      ],
+      "replacementTarget": "Existing UI icon of the same meaning",
+      "productionStatus": "newly generated",
+      "assetRole": "web",
+      "source": "Production SVG interpreted as original line art within approved icon convention",
+      "relatedAssets": [],
+      "bytes": 212,
+      "sha256": "4996be219d7712b8583b49384f6db32880dbec3eab2dfb67d22bc7911e193d6a"
+    },
+    {
+      "filename": "ui/icons/notifications.svg",
+      "component": "Notifications",
+      "pages": [
+        "Shared"
+      ],
+      "dimensionsPx": [
+        24,
+        24
+      ],
+      "format": "SVG",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        24,
+        24
+      ],
+      "replacementTarget": "Existing UI icon of the same meaning",
+      "productionStatus": "newly generated",
+      "assetRole": "web",
+      "source": "Production SVG interpreted as original line art within approved icon convention",
+      "relatedAssets": [],
+      "bytes": 230,
+      "sha256": "8b6c7b1260f8a912ede8cb58a0f23da3d517dcf4f47303cd4337fba222d2142b"
+    },
+    {
+      "filename": "ui/icons/pause.svg",
+      "component": "Pause",
+      "pages": [
+        "Shared"
+      ],
+      "dimensionsPx": [
+        24,
+        24
+      ],
+      "format": "SVG",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        24,
+        24
+      ],
+      "replacementTarget": "Existing UI icon of the same meaning",
+      "productionStatus": "newly generated",
+      "assetRole": "web",
+      "source": "Production SVG interpreted as original line art within approved icon convention",
+      "relatedAssets": [],
+      "bytes": 211,
+      "sha256": "0d2ca25d79a2c1b865d8e0c4921d4bf1dda7f7d9608f67b6441a9c908a7c7069"
+    },
+    {
+      "filename": "ui/icons/plan.svg",
+      "component": "Plan",
+      "pages": [
+        "Shared"
+      ],
+      "dimensionsPx": [
+        24,
+        24
+      ],
+      "format": "SVG",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        24,
+        24
+      ],
+      "replacementTarget": "Existing UI icon of the same meaning",
+      "productionStatus": "newly generated",
+      "assetRole": "web",
+      "source": "Production SVG interpreted as original line art within approved icon convention",
+      "relatedAssets": [],
+      "bytes": 259,
+      "sha256": "d088c7609259bf8c5bd612d61cc7e07fc1fccef62656b96be7d9e5de5e1c2df6"
+    },
+    {
+      "filename": "ui/icons/play.svg",
+      "component": "Play",
+      "pages": [
+        "Shared"
+      ],
+      "dimensionsPx": [
+        24,
+        24
+      ],
+      "format": "SVG",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        24,
+        24
+      ],
+      "replacementTarget": "Existing UI icon of the same meaning",
+      "productionStatus": "newly generated",
+      "assetRole": "web",
+      "source": "Production SVG interpreted as original line art within approved icon convention",
+      "relatedAssets": [],
+      "bytes": 277,
+      "sha256": "a9c3d32916d5b6388656407ed84ec51bbb523c18ad736ceb4f1c9e235047896e"
+    },
+    {
+      "filename": "ui/icons/plus.svg",
+      "component": "Plus",
+      "pages": [
+        "Shared"
+      ],
+      "dimensionsPx": [
+        24,
+        24
+      ],
+      "format": "SVG",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        24,
+        24
+      ],
+      "replacementTarget": "Existing UI icon of the same meaning",
+      "productionStatus": "newly generated",
+      "assetRole": "web",
+      "source": "Production SVG interpreted as original line art within approved icon convention",
+      "relatedAssets": [],
+      "bytes": 195,
+      "sha256": "db546e1954ba0888bd4d89f5d6b7dcea915868429f001ee85fa95e382601726e"
+    },
+    {
+      "filename": "ui/icons/profile.svg",
+      "component": "Profile",
+      "pages": [
+        "Shared"
+      ],
+      "dimensionsPx": [
+        24,
+        24
+      ],
+      "format": "SVG",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        24,
+        24
+      ],
+      "replacementTarget": "Existing UI icon of the same meaning",
+      "productionStatus": "newly generated",
+      "assetRole": "web",
+      "source": "Production SVG interpreted as original line art within approved icon convention",
+      "relatedAssets": [],
+      "bytes": 235,
+      "sha256": "6b4e02763765fce3476ef12f6f0400a1880dbdeaed38f56cc7ce76bde75f9d72"
+    },
+    {
+      "filename": "ui/icons/progress.svg",
+      "component": "Progress",
+      "pages": [
+        "Shared"
+      ],
+      "dimensionsPx": [
+        24,
+        24
+      ],
+      "format": "SVG",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        24,
+        24
+      ],
+      "replacementTarget": "Existing UI icon of the same meaning",
+      "productionStatus": "newly generated",
+      "assetRole": "web",
+      "source": "Production SVG interpreted as original line art within approved icon convention",
+      "relatedAssets": [],
+      "bytes": 216,
+      "sha256": "010ccbc1af696f7bf4716bca10002d9cdc38dfbfdc0cf8a857e45aa3070ff1be"
+    },
+    {
+      "filename": "ui/icons/record.svg",
+      "component": "Record",
+      "pages": [
+        "Shared"
+      ],
+      "dimensionsPx": [
+        24,
+        24
+      ],
+      "format": "SVG",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        24,
+        24
+      ],
+      "replacementTarget": "Existing UI icon of the same meaning",
+      "productionStatus": "newly generated",
+      "assetRole": "web",
+      "source": "Production SVG interpreted as original line art within approved icon convention",
+      "relatedAssets": [],
+      "bytes": 279,
+      "sha256": "76bb0b43236a5dba3481a50ec439f299abf9cc7e53d5f24f1dfd101b44fcdc93"
+    },
+    {
+      "filename": "ui/icons/settings.svg",
+      "component": "Settings",
+      "pages": [
+        "Shared"
+      ],
+      "dimensionsPx": [
+        24,
+        24
+      ],
+      "format": "SVG",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        24,
+        24
+      ],
+      "replacementTarget": "Existing UI icon of the same meaning",
+      "productionStatus": "newly generated",
+      "assetRole": "web",
+      "source": "Production SVG interpreted as original line art within approved icon convention",
+      "relatedAssets": [],
+      "bytes": 303,
+      "sha256": "5915b2ddff6d58ea1cde503d609042d565204df3d28546ea99cbe23775f66811"
+    },
+    {
+      "filename": "ui/icons/shield.svg",
+      "component": "Shield",
+      "pages": [
+        "Shared"
+      ],
+      "dimensionsPx": [
+        24,
+        24
+      ],
+      "format": "SVG",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        24,
+        24
+      ],
+      "replacementTarget": "Existing UI icon of the same meaning",
+      "productionStatus": "newly generated",
+      "assetRole": "web",
+      "source": "Production SVG interpreted as original line art within approved icon convention",
+      "relatedAssets": [],
+      "bytes": 230,
+      "sha256": "ebfa45d6ddbb40046145edd2edf70c6c1af7b0992281bb61d5475ab31e7e4118"
+    },
+    {
+      "filename": "ui/icons/skip.svg",
+      "component": "Skip",
+      "pages": [
+        "Shared"
+      ],
+      "dimensionsPx": [
+        24,
+        24
+      ],
+      "format": "SVG",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        24,
+        24
+      ],
+      "replacementTarget": "Existing UI icon of the same meaning",
+      "productionStatus": "newly generated",
+      "assetRole": "web",
+      "source": "Production SVG interpreted as original line art within approved icon convention",
+      "relatedAssets": [],
+      "bytes": 240,
+      "sha256": "46f37d7cb6a5930116c41a3083695fce359c186711a44cc743864e37518829d5"
+    },
+    {
+      "filename": "ui/icons/sliders.svg",
+      "component": "Sliders",
+      "pages": [
+        "Shared"
+      ],
+      "dimensionsPx": [
+        24,
+        24
+      ],
+      "format": "SVG",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        24,
+        24
+      ],
+      "replacementTarget": "Existing UI icon of the same meaning",
+      "productionStatus": "newly generated",
+      "assetRole": "web",
+      "source": "Production SVG interpreted as original line art within approved icon convention",
+      "relatedAssets": [],
+      "bytes": 219,
+      "sha256": "ab78421295d430e13b6c9c080070a284fb43ade0824918f01328bf48aa7deb9f"
+    },
+    {
+      "filename": "ui/icons/stop.svg",
+      "component": "Stop",
+      "pages": [
+        "Shared"
+      ],
+      "dimensionsPx": [
+        24,
+        24
+      ],
+      "format": "SVG",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        24,
+        24
+      ],
+      "replacementTarget": "Existing UI icon of the same meaning",
+      "productionStatus": "newly generated",
+      "assetRole": "web",
+      "source": "Production SVG interpreted as original line art within approved icon convention",
+      "relatedAssets": [],
+      "bytes": 250,
+      "sha256": "4773c967ac77e07f74ae080dbfad3648752e592399e465c4fb8caa67a935c4f3"
+    },
+    {
+      "filename": "ui/icons/store.svg",
+      "component": "Store",
+      "pages": [
+        "Shared"
+      ],
+      "dimensionsPx": [
+        24,
+        24
+      ],
+      "format": "SVG",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        24,
+        24
+      ],
+      "replacementTarget": "Existing UI icon of the same meaning",
+      "productionStatus": "newly generated",
+      "assetRole": "web",
+      "source": "Production SVG interpreted as original line art within approved icon convention",
+      "relatedAssets": [],
+      "bytes": 216,
+      "sha256": "e279234b3fb6e524cbda72e4daed82c6ae47b71b0316cc4064a19241873c6780"
+    },
+    {
+      "filename": "ui/icons/study.svg",
+      "component": "Study",
+      "pages": [
+        "Shared"
+      ],
+      "dimensionsPx": [
+        24,
+        24
+      ],
+      "format": "SVG",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        24,
+        24
+      ],
+      "replacementTarget": "Existing UI icon of the same meaning",
+      "productionStatus": "newly generated",
+      "assetRole": "web",
+      "source": "Production SVG interpreted as original line art within approved icon convention",
+      "relatedAssets": [],
+      "bytes": 230,
+      "sha256": "df9821e1647475fa72a46c62c476026c42a250e066553b3c0cb57efc42c901c2"
+    },
+    {
+      "filename": "ui/icons/volume.svg",
+      "component": "Volume",
+      "pages": [
+        "Shared"
+      ],
+      "dimensionsPx": [
+        24,
+        24
+      ],
+      "format": "SVG",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        24,
+        24
+      ],
+      "replacementTarget": "Existing UI icon of the same meaning",
+      "productionStatus": "newly generated",
+      "assetRole": "web",
+      "source": "Production SVG interpreted as original line art within approved icon convention",
+      "relatedAssets": [],
+      "bytes": 226,
+      "sha256": "a13ba5b1539b319100375b4610aa7f9aecb55bff98b485c7fd95b150b73da3bd"
+    },
+    {
+      "filename": "vinyl/focus/Cadence_Turntable_Master.png",
+      "component": "Approved overhead master",
+      "pages": [
+        "Focus"
+      ],
+      "dimensionsPx": [
+        1254,
+        1254
+      ],
+      "format": "PNG",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        612,
+        612
+      ],
+      "replacementTarget": "Visual comparison for VinylPlayer",
+      "productionStatus": "retained",
+      "assetRole": "master",
+      "source": "Exact corrected master file",
+      "relatedAssets": [
+        "vinyl/focus/Composite_Preview.png"
+      ],
+      "bytes": 2510173,
+      "sha256": "40171d7a0da6ec8ec1458d83e5b0004f13ad13aa54e836a4cd3e719f6273c460"
+    },
+    {
+      "filename": "vinyl/focus/Composite_Preview.png",
+      "component": "Approved overhead compositing proof",
+      "pages": [
+        "Focus"
+      ],
+      "dimensionsPx": [
+        1254,
+        1254
+      ],
+      "format": "PNG",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        612,
+        612
+      ],
+      "replacementTarget": "Reference comparison for timed state",
+      "productionStatus": "retained",
+      "assetRole": "preview",
+      "source": "Verified rig reference pose",
+      "relatedAssets": [
+        "ANIMATION_METADATA.json"
+      ],
+      "bytes": 2290149,
+      "sha256": "d7b25b000658e0d6bc069584d6a5e7fa5c7074508ba7b88c668afbfdd3e5f7d5"
+    },
+    {
+      "filename": "vinyl/focus/layers/moving-tonearm-shadow.png",
+      "component": "Moving tonearm shadow",
+      "pages": [
+        "Focus"
+      ],
+      "dimensionsPx": [
+        1254,
+        1254
+      ],
+      "format": "PNG",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        612,
+        612
+      ],
+      "replacementTarget": "VinylPlayer compositing input layers/moving-tonearm-shadow.png",
+      "productionStatus": "retained",
+      "assetRole": "master",
+      "source": "Verified corrected Cadence_Turntable_Layers.zip",
+      "relatedAssets": [
+        "ANIMATION_METADATA.json"
+      ],
+      "bytes": 26867,
+      "sha256": "428e6b40b4abb07e855e1174d088755446ca692919a2dca97489dc48eb65033e"
+    },
+    {
+      "filename": "vinyl/focus/layers/moving-tonearm.png",
+      "component": "Moving tonearm",
+      "pages": [
+        "Focus"
+      ],
+      "dimensionsPx": [
+        1254,
+        1254
+      ],
+      "format": "PNG",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        612,
+        612
+      ],
+      "replacementTarget": "VinylPlayer compositing input layers/moving-tonearm.png",
+      "productionStatus": "retained",
+      "assetRole": "master",
+      "source": "Verified corrected Cadence_Turntable_Layers.zip",
+      "relatedAssets": [
+        "ANIMATION_METADATA.json"
+      ],
+      "bytes": 112636,
+      "sha256": "a7664f491fb65dc4599839881485a04fd35f00687005158f0f420d0908739e53"
+    },
+    {
+      "filename": "vinyl/focus/layers/replaceable-record-label.png",
+      "component": "Replaceable record label",
+      "pages": [
+        "Focus"
+      ],
+      "dimensionsPx": [
+        1254,
+        1254
+      ],
+      "format": "PNG",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        612,
+        612
+      ],
+      "replacementTarget": "VinylPlayer compositing input layers/replaceable-record-label.png",
+      "productionStatus": "retained",
+      "assetRole": "master",
+      "source": "Verified corrected Cadence_Turntable_Layers.zip",
+      "relatedAssets": [
+        "ANIMATION_METADATA.json"
+      ],
+      "bytes": 185378,
+      "sha256": "f871e467faa76cfbf5f8816251d6b570cf1d17a76382116cf310fe50db113fe8"
+    },
+    {
+      "filename": "vinyl/focus/layers/rotating-vinyl-disc.png",
+      "component": "Rotating vinyl disc",
+      "pages": [
+        "Focus"
+      ],
+      "dimensionsPx": [
+        1254,
+        1254
+      ],
+      "format": "PNG",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        612,
+        612
+      ],
+      "replacementTarget": "VinylPlayer compositing input layers/rotating-vinyl-disc.png",
+      "productionStatus": "retained",
+      "assetRole": "master",
+      "source": "Verified corrected Cadence_Turntable_Layers.zip",
+      "relatedAssets": [
+        "ANIMATION_METADATA.json"
+      ],
+      "bytes": 933019,
+      "sha256": "3cf32fa2566a1c0834f717b2b260af92d3660152674e2ae9fe628bd5b5104f9f"
+    },
+    {
+      "filename": "vinyl/focus/layers/stationary-lighting.png",
+      "component": "Stationary lighting",
+      "pages": [
+        "Focus"
+      ],
+      "dimensionsPx": [
+        1254,
+        1254
+      ],
+      "format": "PNG",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        612,
+        612
+      ],
+      "replacementTarget": "VinylPlayer compositing input layers/stationary-lighting.png",
+      "productionStatus": "retained",
+      "assetRole": "master",
+      "source": "Verified corrected Cadence_Turntable_Layers.zip",
+      "relatedAssets": [
+        "ANIMATION_METADATA.json"
+      ],
+      "bytes": 568350,
+      "sha256": "d479ea7c99ce0e9dc05c6e41da5b44a27dd542166548d10f8d443a22fbbcdcdc"
+    },
+    {
+      "filename": "vinyl/focus/layers/stationary-pivot-and-fittings.png",
+      "component": "Stationary pivot and fittings",
+      "pages": [
+        "Focus"
+      ],
+      "dimensionsPx": [
+        1254,
+        1254
+      ],
+      "format": "PNG",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        612,
+        612
+      ],
+      "replacementTarget": "VinylPlayer compositing input layers/stationary-pivot-and-fittings.png",
+      "productionStatus": "retained",
+      "assetRole": "master",
+      "source": "Verified corrected Cadence_Turntable_Layers.zip",
+      "relatedAssets": [
+        "ANIMATION_METADATA.json"
+      ],
+      "bytes": 92871,
+      "sha256": "a0c0cf26cc85ce88ac4de95cc653eba0362c15d4f6c81a2d148ee534af3cc019"
+    },
+    {
+      "filename": "vinyl/focus/layers/stationary-platter-rim.png",
+      "component": "Stationary platter rim",
+      "pages": [
+        "Focus"
+      ],
+      "dimensionsPx": [
+        1254,
+        1254
+      ],
+      "format": "PNG",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        612,
+        612
+      ],
+      "replacementTarget": "VinylPlayer compositing input layers/stationary-platter-rim.png",
+      "productionStatus": "retained",
+      "assetRole": "master",
+      "source": "Verified corrected Cadence_Turntable_Layers.zip",
+      "relatedAssets": [
+        "ANIMATION_METADATA.json"
+      ],
+      "bytes": 137150,
+      "sha256": "3ecd6198d2c44f0f35fc9a0a436b645ea4a66355ad0e1909a5aabab9f5cff5f2"
+    },
+    {
+      "filename": "vinyl/focus/layers/stationary-spindle.png",
+      "component": "Stationary spindle",
+      "pages": [
+        "Focus"
+      ],
+      "dimensionsPx": [
+        1254,
+        1254
+      ],
+      "format": "PNG",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        612,
+        612
+      ],
+      "replacementTarget": "VinylPlayer compositing input layers/stationary-spindle.png",
+      "productionStatus": "retained",
+      "assetRole": "master",
+      "source": "Verified corrected Cadence_Turntable_Layers.zip",
+      "relatedAssets": [
+        "ANIMATION_METADATA.json"
+      ],
+      "bytes": 10544,
+      "sha256": "54d29fa73ac267ed86c8da9aadaed99ef06e314fa55dbef8afe0b3b9ae4736c6"
+    },
+    {
+      "filename": "vinyl/focus/layers/stationary-wood-base.png",
+      "component": "Stationary wood base",
+      "pages": [
+        "Focus"
+      ],
+      "dimensionsPx": [
+        1254,
+        1254
+      ],
+      "format": "PNG",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        612,
+        612
+      ],
+      "replacementTarget": "VinylPlayer compositing input layers/stationary-wood-base.png",
+      "productionStatus": "retained",
+      "assetRole": "master",
+      "source": "Verified corrected Cadence_Turntable_Layers.zip",
+      "relatedAssets": [
+        "ANIMATION_METADATA.json"
+      ],
+      "bytes": 1874102,
+      "sha256": "b30fb8fb5c9352f3693965b43f8e35950a12dcb0aa0de6fc3d16c801296ab065"
+    },
+    {
+      "filename": "vinyl/focus/motion/master-interior-opacity.png",
+      "component": "Master interior opacity",
+      "pages": [
+        "Focus"
+      ],
+      "dimensionsPx": [
+        1254,
+        1254
+      ],
+      "format": "PNG",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        612,
+        612
+      ],
+      "replacementTarget": "VinylPlayer compositing input motion/master-interior-opacity.png",
+      "productionStatus": "retained",
+      "assetRole": "master",
+      "source": "Verified corrected Cadence_Turntable_Layers.zip",
+      "relatedAssets": [
+        "ANIMATION_METADATA.json"
+      ],
+      "bytes": 76737,
+      "sha256": "e7de97aa0a51042d52d4a2a7085622a138026006abc3c03f6a6d1f3d0bdb24f5"
+    },
+    {
+      "filename": "vinyl/focus/motion/record-aperture.png",
+      "component": "Record aperture",
+      "pages": [
+        "Focus"
+      ],
+      "dimensionsPx": [
+        1254,
+        1254
+      ],
+      "format": "PNG",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        612,
+        612
+      ],
+      "replacementTarget": "VinylPlayer compositing input motion/record-aperture.png",
+      "productionStatus": "retained",
+      "assetRole": "master",
+      "source": "Verified corrected Cadence_Turntable_Layers.zip",
+      "relatedAssets": [
+        "ANIMATION_METADATA.json"
+      ],
+      "bytes": 22408,
+      "sha256": "557b0e0369d8074178f81eb8404d8bad2b861cc45a0aaf0c775da04246d4b756"
+    },
+    {
+      "filename": "vinyl/focus/motion/record-motion-texture.png",
+      "component": "Record motion texture",
+      "pages": [
+        "Focus"
+      ],
+      "dimensionsPx": [
+        1254,
+        1254
+      ],
+      "format": "PNG",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        612,
+        612
+      ],
+      "replacementTarget": "VinylPlayer compositing input motion/record-motion-texture.png",
+      "productionStatus": "retained",
+      "assetRole": "master",
+      "source": "Verified corrected Cadence_Turntable_Layers.zip",
+      "relatedAssets": [
+        "ANIMATION_METADATA.json"
+      ],
+      "bytes": 987828,
+      "sha256": "b076d8f89f2fb59ec22da94c1ee9a83f235fd6f4eea2cd111b3b32aa6c188ccb"
+    },
+    {
+      "filename": "vinyl/focus/motion/reference-disc-texture.png",
+      "component": "Reference disc texture",
+      "pages": [
+        "Focus"
+      ],
+      "dimensionsPx": [
+        1254,
+        1254
+      ],
+      "format": "PNG",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        612,
+        612
+      ],
+      "replacementTarget": "VinylPlayer compositing input motion/reference-disc-texture.png",
+      "productionStatus": "retained",
+      "assetRole": "master",
+      "source": "Verified corrected Cadence_Turntable_Layers.zip",
+      "relatedAssets": [
+        "ANIMATION_METADATA.json"
+      ],
+      "bytes": 1054327,
+      "sha256": "99fdfe9abaffe40fa0cd4b68392efe0cd97f430125532b0950e27e7301aef6af"
+    },
+    {
+      "filename": "vinyl/focus/vinyl-ambience.js",
+      "component": "Existing adjustable vinyl crackle reference",
+      "pages": [
+        "Focus"
+      ],
+      "dimensionsPx": null,
+      "format": "JS",
+      "transparency": false,
+      "recommendedDisplayPx": null,
+      "replacementTarget": "Existing ambient volume and sound engine on Focus",
+      "productionStatus": "retained",
+      "assetRole": "implementation",
+      "source": "Existing Cadence reference implementation",
+      "relatedAssets": [
+        "vinyl/focus/Integration.md"
+      ],
+      "bytes": 3849,
+      "sha256": "9b2b7af06f07346d708d805121573c4e44de48c1a90de53ba0985ebf4e5adc0c"
+    },
+    {
+      "filename": "vinyl/focus/web/layers/moving-tonearm-shadow.webp",
+      "component": "Moving tonearm shadow",
+      "pages": [
+        "Focus"
+      ],
+      "dimensionsPx": [
+        1254,
+        1254
+      ],
+      "format": "WEBP",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        612,
+        612
+      ],
+      "replacementTarget": "Optional pre-encoded web equivalent for layers/moving-tonearm-shadow.png",
+      "productionStatus": "revised",
+      "assetRole": "web",
+      "source": "Existing validated layer, exact alpha and unchanged registration",
+      "relatedAssets": [
+        "vinyl/focus/layers/moving-tonearm-shadow.png"
+      ],
+      "bytes": 15056,
+      "sha256": "e91b619a30e7c2e78a2a77bcaaf6656090f1df4ad2c9224123a6b944c759f205"
+    },
+    {
+      "filename": "vinyl/focus/web/layers/moving-tonearm.webp",
+      "component": "Moving tonearm",
+      "pages": [
+        "Focus"
+      ],
+      "dimensionsPx": [
+        1254,
+        1254
+      ],
+      "format": "WEBP",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        612,
+        612
+      ],
+      "replacementTarget": "Optional pre-encoded web equivalent for layers/moving-tonearm.png",
+      "productionStatus": "revised",
+      "assetRole": "web",
+      "source": "Existing validated layer, exact alpha and unchanged registration",
+      "relatedAssets": [
+        "vinyl/focus/layers/moving-tonearm.png"
+      ],
+      "bytes": 27180,
+      "sha256": "858065acaaa69f1e2d41540d3e02047d0d962d7af3daae38d30cd1fb14a11cdb"
+    },
+    {
+      "filename": "vinyl/focus/web/layers/replaceable-record-label.webp",
+      "component": "Replaceable record label",
+      "pages": [
+        "Focus"
+      ],
+      "dimensionsPx": [
+        1254,
+        1254
+      ],
+      "format": "WEBP",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        612,
+        612
+      ],
+      "replacementTarget": "Optional pre-encoded web equivalent for layers/replaceable-record-label.png",
+      "productionStatus": "revised",
+      "assetRole": "web",
+      "source": "Existing validated layer, exact alpha and unchanged registration",
+      "relatedAssets": [
+        "vinyl/focus/layers/replaceable-record-label.png"
+      ],
+      "bytes": 28166,
+      "sha256": "cb30c2b4d628cbe379d56ad9f032e3d96caeb3eaa9ebecf7a0548ecc93dc44d6"
+    },
+    {
+      "filename": "vinyl/focus/web/layers/rotating-vinyl-disc.webp",
+      "component": "Rotating vinyl disc",
+      "pages": [
+        "Focus"
+      ],
+      "dimensionsPx": [
+        1254,
+        1254
+      ],
+      "format": "WEBP",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        612,
+        612
+      ],
+      "replacementTarget": "Optional pre-encoded web equivalent for layers/rotating-vinyl-disc.png",
+      "productionStatus": "revised",
+      "assetRole": "web",
+      "source": "Existing validated layer, exact alpha and unchanged registration",
+      "relatedAssets": [
+        "vinyl/focus/layers/rotating-vinyl-disc.png"
+      ],
+      "bytes": 95452,
+      "sha256": "6591dd5329c67ce100f5c2f4ef11317025a711384af50bffaf50da89b1d9f3e3"
+    },
+    {
+      "filename": "vinyl/focus/web/layers/stationary-lighting.webp",
+      "component": "Stationary lighting",
+      "pages": [
+        "Focus"
+      ],
+      "dimensionsPx": [
+        1254,
+        1254
+      ],
+      "format": "WEBP",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        612,
+        612
+      ],
+      "replacementTarget": "Optional pre-encoded web equivalent for layers/stationary-lighting.png",
+      "productionStatus": "revised",
+      "assetRole": "web",
+      "source": "Existing validated layer, exact alpha and unchanged registration",
+      "relatedAssets": [
+        "vinyl/focus/layers/stationary-lighting.png"
+      ],
+      "bytes": 159950,
+      "sha256": "6a7c4ddf7d42dee1c257dd8c7bb3f67f6aecd514f5e104832e4ab80c350cdb7c"
+    },
+    {
+      "filename": "vinyl/focus/web/layers/stationary-pivot-and-fittings.webp",
+      "component": "Stationary pivot and fittings",
+      "pages": [
+        "Focus"
+      ],
+      "dimensionsPx": [
+        1254,
+        1254
+      ],
+      "format": "WEBP",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        612,
+        612
+      ],
+      "replacementTarget": "Optional pre-encoded web equivalent for layers/stationary-pivot-and-fittings.png",
+      "productionStatus": "revised",
+      "assetRole": "web",
+      "source": "Existing validated layer, exact alpha and unchanged registration",
+      "relatedAssets": [
+        "vinyl/focus/layers/stationary-pivot-and-fittings.png"
+      ],
+      "bytes": 18970,
+      "sha256": "c7e1f5cb375f7ccad9befce574dba563ba1f8088a500fc6be1001fa7be88db8e"
+    },
+    {
+      "filename": "vinyl/focus/web/layers/stationary-platter-rim.webp",
+      "component": "Stationary platter rim",
+      "pages": [
+        "Focus"
+      ],
+      "dimensionsPx": [
+        1254,
+        1254
+      ],
+      "format": "WEBP",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        612,
+        612
+      ],
+      "replacementTarget": "Optional pre-encoded web equivalent for layers/stationary-platter-rim.png",
+      "productionStatus": "revised",
+      "assetRole": "web",
+      "source": "Existing validated layer, exact alpha and unchanged registration",
+      "relatedAssets": [
+        "vinyl/focus/layers/stationary-platter-rim.png"
+      ],
+      "bytes": 38050,
+      "sha256": "60916b315ad58716481e6b59fc5f338d580853d461734cf08e330bcd70f850c5"
+    },
+    {
+      "filename": "vinyl/focus/web/layers/stationary-spindle.webp",
+      "component": "Stationary spindle",
+      "pages": [
+        "Focus"
+      ],
+      "dimensionsPx": [
+        1254,
+        1254
+      ],
+      "format": "WEBP",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        612,
+        612
+      ],
+      "replacementTarget": "Optional pre-encoded web equivalent for layers/stationary-spindle.png",
+      "productionStatus": "revised",
+      "assetRole": "web",
+      "source": "Existing validated layer, exact alpha and unchanged registration",
+      "relatedAssets": [
+        "vinyl/focus/layers/stationary-spindle.png"
+      ],
+      "bytes": 4698,
+      "sha256": "80e9aa64ea600ea955fc6e362d9bdcb093f545cc7d8d2e30e4309fcd65f431f5"
+    },
+    {
+      "filename": "vinyl/focus/web/layers/stationary-wood-base.webp",
+      "component": "Stationary wood base",
+      "pages": [
+        "Focus"
+      ],
+      "dimensionsPx": [
+        1254,
+        1254
+      ],
+      "format": "WEBP",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        612,
+        612
+      ],
+      "replacementTarget": "Optional pre-encoded web equivalent for layers/stationary-wood-base.png",
+      "productionStatus": "revised",
+      "assetRole": "web",
+      "source": "Existing validated layer, exact alpha and unchanged registration",
+      "relatedAssets": [
+        "vinyl/focus/layers/stationary-wood-base.png"
+      ],
+      "bytes": 313640,
+      "sha256": "5ff18d3c323075f42429b851c34064470973b16b1de391e6fc26b72bd80e8469"
+    },
+    {
+      "filename": "vinyl/focus/web/motion/master-interior-opacity.webp",
+      "component": "Master interior opacity",
+      "pages": [
+        "Focus"
+      ],
+      "dimensionsPx": [
+        1254,
+        1254
+      ],
+      "format": "WEBP",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        612,
+        612
+      ],
+      "replacementTarget": "Optional pre-encoded web equivalent for motion/master-interior-opacity.png",
+      "productionStatus": "revised",
+      "assetRole": "web",
+      "source": "Existing validated layer, exact alpha and unchanged registration",
+      "relatedAssets": [
+        "vinyl/focus/motion/master-interior-opacity.png"
+      ],
+      "bytes": 42252,
+      "sha256": "657e10682dc5ffa8a097601e7d1ad156730a656c51e5b4f03ebbb77491c2b263"
+    },
+    {
+      "filename": "vinyl/focus/web/motion/record-aperture.webp",
+      "component": "Record aperture",
+      "pages": [
+        "Focus"
+      ],
+      "dimensionsPx": [
+        1254,
+        1254
+      ],
+      "format": "WEBP",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        612,
+        612
+      ],
+      "replacementTarget": "Optional pre-encoded web equivalent for motion/record-aperture.png",
+      "productionStatus": "revised",
+      "assetRole": "web",
+      "source": "Existing validated layer, exact alpha and unchanged registration",
+      "relatedAssets": [
+        "vinyl/focus/motion/record-aperture.png"
+      ],
+      "bytes": 6814,
+      "sha256": "944a8c766c3310850d0968222e1a7a4fe5d80ae3f42a3128ffe42e7154c55e2f"
+    },
+    {
+      "filename": "vinyl/focus/web/motion/record-motion-texture.webp",
+      "component": "Record motion texture",
+      "pages": [
+        "Focus"
+      ],
+      "dimensionsPx": [
+        1254,
+        1254
+      ],
+      "format": "WEBP",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        612,
+        612
+      ],
+      "replacementTarget": "Optional pre-encoded web equivalent for motion/record-motion-texture.png",
+      "productionStatus": "revised",
+      "assetRole": "web",
+      "source": "Existing validated layer, exact alpha and unchanged registration",
+      "relatedAssets": [
+        "vinyl/focus/motion/record-motion-texture.png"
+      ],
+      "bytes": 95246,
+      "sha256": "02e1008b5ac3654611f2ea64f02f2940c9090b360afb12b21352956ba1487cb2"
+    },
+    {
+      "filename": "vinyl/focus/web/motion/reference-disc-texture.webp",
+      "component": "Reference disc texture",
+      "pages": [
+        "Focus"
+      ],
+      "dimensionsPx": [
+        1254,
+        1254
+      ],
+      "format": "WEBP",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        612,
+        612
+      ],
+      "replacementTarget": "Optional pre-encoded web equivalent for motion/reference-disc-texture.png",
+      "productionStatus": "revised",
+      "assetRole": "web",
+      "source": "Existing validated layer, exact alpha and unchanged registration",
+      "relatedAssets": [
+        "vinyl/focus/motion/reference-disc-texture.png"
+      ],
+      "bytes": 117950,
+      "sha256": "cab6059db94ac3299e247805e0ff329ba5a6ebd07ec6e5552d0cce710b1a6a89"
+    },
+    {
+      "filename": "vinyl/masters/home-angled-turntable.png",
+      "component": "Angled version of approved vinyl deck",
+      "pages": [
+        "Home"
+      ],
+      "dimensionsPx": [
+        1779,
+        870
+      ],
+      "format": "PNG",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        505,
+        270
+      ],
+      "replacementTarget": "AngledTurntable illustration in resting pose",
+      "productionStatus": "revised",
+      "assetRole": "master",
+      "source": "Adjusted angle based on approved optical geometry, revisited after comparison",
+      "relatedAssets": [
+        "vinyl/web/home-angled-turntable.webp",
+        "vinyl/web/home-angled-turntable@2x.webp"
+      ],
+      "bytes": 2682996,
+      "sha256": "a1b1d7152cf2541cde2d46bf05590bbd35e666b831c585cb0d8675f8e09a7689"
+    },
+    {
+      "filename": "vinyl/web/home-angled-turntable.webp",
+      "component": "Angled version of approved vinyl deck",
+      "pages": [
+        "Home"
+      ],
+      "dimensionsPx": [
+        720,
+        352
+      ],
+      "format": "WEBP",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        505,
+        270
+      ],
+      "replacementTarget": "AngledTurntable illustration in resting pose",
+      "productionStatus": "revised",
+      "assetRole": "web",
+      "source": "Adjusted angle based on approved optical geometry, revisited after comparison",
+      "relatedAssets": [
+        "vinyl/masters/home-angled-turntable.png"
+      ],
+      "bytes": 79964,
+      "sha256": "c0a4e7d5ee4ed8feff47d50efa18f5dedae059e06d6b983783f401d61e995863"
+    },
+    {
+      "filename": "vinyl/web/home-angled-turntable@2x.webp",
+      "component": "Angled version of approved vinyl deck",
+      "pages": [
+        "Home"
+      ],
+      "dimensionsPx": [
+        1440,
+        704
+      ],
+      "format": "WEBP",
+      "transparency": true,
+      "recommendedDisplayPx": [
+        505,
+        270
+      ],
+      "replacementTarget": "AngledTurntable illustration in resting pose",
+      "productionStatus": "revised",
+      "assetRole": "web-high-density",
+      "source": "Adjusted angle based on approved optical geometry, revisited after comparison",
+      "relatedAssets": [
+        "vinyl/masters/home-angled-turntable.png"
+      ],
+      "bytes": 318340,
+      "sha256": "cd4b0c8c44db2d78e274672060e4a4e4726901b17f5f116c4345654ac63810c5"
+    }
+  ],
+  "outstandingWork": [
+    {
+      "productionStatus": "incomplete",
+      "scope": "Integrate against the current Cadence prototype checkout and visually verify live routes at desktop breakpoints. The checkout was unavailable during this asset delivery."
+    }
+  ],
+  "deliveryNotes": {
+    "recommendedDisplayPx": "Width × height; an approximate target box, preserve intrinsic aspect ratio.",
+    "transparency": "Decoded alpha, or an inherently transparent SVG.",
+    "packageBrowserPolicy": "Use files under web per route. The PNG masters and visual fixtures are retained for production edits and matching."
+  }
+}

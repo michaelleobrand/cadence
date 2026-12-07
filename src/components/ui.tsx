@@ -1,0 +1,170 @@
+import { useEffect, useId, useRef, type ReactNode, type KeyboardEvent, type HTMLAttributes, type CSSProperties } from 'react';
+import { Check, X } from 'lucide-react';
+import type { Presence } from '../state/types';
+import { art, type ArtName } from '../assets/cvpArt';
+
+export function Card({ className = '', children, as: Tag = 'section', ...rest }: { className?: string; children: ReactNode; as?: 'section' | 'div' | 'article' } & HTMLAttributes<HTMLElement>) {
+  return <Tag className={`card ${className}`} {...rest}>{children}</Tag>;
+}
+
+export function CardTitle({ icon, children, aside, level = 2 }: { icon?: ReactNode; children: ReactNode; aside?: ReactNode; level?: 2 | 3 }) {
+  const H = level === 2 ? 'h2' : 'h3';
+  return (
+    <div className="card-title">
+      {icon && <span className="card-title-icon" aria-hidden="true">{icon}</span>}
+      <H>{children}</H>
+      {aside && <div className="card-title-aside">{aside}</div>}
+    </div>
+  );
+}
+
+export function ProgressBar({ value, label, className = '' }: { value: number; label: string; className?: string }) {
+  const v = Math.max(0, Math.min(100, value));
+  return (
+    <div className={`progress ${className}`} role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(v)}>
+      <div className="progress-fill" style={{ width: `${v}%` }} />
+    </div>
+  );
+}
+
+export function PresenceDot({ presence }: { presence: Presence }) {
+  const label = { online: 'Online', studying: 'Studying', break: 'On a break', offline: 'Offline' }[presence];
+  return <span className={`presence presence-${presence}`} role="img" aria-label={label} title={label} />;
+}
+
+export function Avatar({ name, src, srcSet, size = 'md' }: { name: string; src?: string; srcSet?: string; size?: 'sm' | 'md' | 'lg' }) {
+  return (
+    <span className={`avatar avatar-${size}`} aria-hidden="true">
+      {src ? <img src={src} srcSet={srcSet} sizes="4rem" alt="" loading="lazy" decoding="async" /> : <span className="avatar-initial">{name.slice(0, 1)}</span>}
+    </span>
+  );
+}
+
+/** Pill tabs. Arrow keys move between tabs (roving tabindex). */
+export function Tabs<T extends string>({ tabs, value, onChange, label, className = '' }: { tabs: { id: T; label: string }[]; value: T; onChange: (v: T) => void; label: string; className?: string }) {
+  const refs = useRef<(HTMLButtonElement | null)[]>([]);
+  const onKey = (e: KeyboardEvent, i: number) => {
+    let n = -1;
+    if (e.key === 'ArrowRight') n = (i + 1) % tabs.length;
+    if (e.key === 'ArrowLeft') n = (i - 1 + tabs.length) % tabs.length;
+    if (n >= 0) { e.preventDefault(); onChange(tabs[n].id); refs.current[n]?.focus(); }
+  };
+  return (
+    <div className={`tabs ${className}`} role="tablist" aria-label={label}>
+      {tabs.map((t, i) => (
+        <button
+          key={t.id}
+          ref={(el) => { refs.current[i] = el; }}
+          role="tab"
+          type="button"
+          aria-selected={value === t.id}
+          tabIndex={value === t.id ? 0 : -1}
+          className={`tab ${value === t.id ? 'is-active' : ''}`}
+          onClick={() => onChange(t.id)}
+          onKeyDown={(e) => onKey(e, i)}
+        >
+          {t.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Segmented single choice, exposed as a radio group. */
+export function Segmented<T extends string | number>({ options, value, onChange, label, className = '' }: { options: { value: T; label: string }[]; value: T; onChange: (v: T) => void; label: string; className?: string }) {
+  const name = useId();
+  return (
+    <div className={`segmented ${className}`} role="radiogroup" aria-label={label}>
+      {options.map((o) => (
+        <label key={String(o.value)} className={`segment ${o.value === value ? 'is-active' : ''}`}>
+          <input type="radio" name={name} checked={o.value === value} onChange={() => onChange(o.value)} />
+          <span>{o.label}</span>
+        </label>
+      ))}
+    </div>
+  );
+}
+
+export function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
+  return (
+    <button type="button" role="switch" aria-checked={checked} aria-label={label} className={`toggle ${checked ? 'is-on' : ''}`} onClick={() => onChange(!checked)}>
+      <span className="toggle-knob" />
+    </button>
+  );
+}
+
+export function CheckBox({ checked, onChange, label, shape = 'square', hideLabel }: { checked: boolean; onChange: () => void; label: ReactNode; shape?: 'square' | 'round'; hideLabel?: boolean }) {
+  return (
+    <label className={`check check-${shape} ${checked ? 'is-checked' : ''}`}>
+      <input type="checkbox" checked={checked} onChange={onChange} />
+      <span className="check-box" aria-hidden="true">{checked && <Check size="0.85em" strokeWidth={3} />}</span>
+      <span className={hideLabel ? 'sr-only' : 'check-label'}>{label}</span>
+    </label>
+  );
+}
+
+export function Modal({ open, title, onClose, children, footer, wide }: { open: boolean; title: string; onClose: () => void; children: ReactNode; footer?: ReactNode; wide?: boolean }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const titleId = useId();
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+  useEffect(() => {
+    if (!open) return;
+    const prev = document.activeElement as HTMLElement | null;
+    const el = ref.current;
+    const focusables = () => Array.from(el?.querySelectorAll<HTMLElement>('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])') ?? []).filter((n) => !n.hasAttribute('disabled'));
+    const f0 = focusables();
+    (el?.querySelector<HTMLElement>('[autofocus], input:not([type=radio]):not([type=checkbox]), select') ?? f0[1] ?? f0[0])?.focus();
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if (e.key === 'Escape') { e.preventDefault(); closeRef.current(); }
+      if (e.key === 'Tab') {
+        const f = focusables();
+        if (!f.length) return;
+        const first = f[0], last = f[f.length - 1];
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => { document.removeEventListener('keydown', onKey); prev?.focus?.(); };
+  }, [open]);
+  if (!open) return null;
+  return (
+    <div className="modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div ref={ref} className={`modal paper ${wide ? 'modal-wide' : ''}`} role="dialog" aria-modal="true" aria-labelledby={titleId}>
+        <button type="button" className="icon-btn modal-close" onClick={onClose} aria-label="Close dialog"><X size="1.1rem" /></button>
+        <h2 id={titleId} className="modal-title">{title}</h2>
+        <div className="modal-body">{children}</div>
+        {footer && <div className="modal-footer">{footer}</div>}
+      </div>
+    </div>
+  );
+}
+
+export function DemoBadge({ children = 'Demo' }: { children?: ReactNode }) {
+  return <span className="demo-badge">{children}</span>;
+}
+
+/** Small stacked-coin glyph used for demo prices. */
+export function CoinStack({ className = 'coin' }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" aria-hidden="true">
+      {[17, 12.5, 8].map((y, i) => (
+        <g key={y}>
+          <path d={`M4 ${y} v2.6 c0 1.5 3.6 2.6 8 2.6 s8 -1.1 8 -2.6 V${y}`} fill="#c8913f" stroke="#7a5420" strokeWidth="1" />
+          <ellipse cx="12" cy={y} rx="8" ry="2.6" fill={i === 2 ? '#f0c56c' : '#e2b155'} stroke="#7a5420" strokeWidth="1" />
+        </g>
+      ))}
+    </svg>
+  );
+}
+
+/** Supplied production artwork, served at its intrinsic aspect ratio with a 1x/2x srcset. */
+export function ArtImg({ name, sizes, className, alt = '', eager, style }: { name: ArtName; sizes: string; className?: string; alt?: string; eager?: boolean; style?: CSSProperties }) {
+  const a = art[name];
+  return (
+    <img src={a.src} srcSet={a.srcSet} sizes={sizes} width={a.width} height={a.height} alt={alt}
+      aria-hidden={alt ? undefined : true} className={className} style={style}
+      loading={eager ? 'eager' : 'lazy'} decoding="async" draggable={false} />
+  );
+}

@@ -1,0 +1,94 @@
+@import '@fontsource-variable/source-serif-4/wght.css';
+@import '@fontsource-variable/source-serif-4/wght-italic.css';
+
+:root {
+  /* Palette sampled from the approved references, nudged for legibility. */
+  --parchment: #f0d9bc;
+  --parchment-deep: #efc9a2;
+  --panel: #fae8ce;
+  --panel-strong: #fff1d9;
+  --ink: #38251c;
+  --ink-soft: #684b39;
+  --ink-muted: #7d6150;
+  --sidebar: #39271e;
+  --sidebar-hi: #624634;
+  --sidebar-text: #f3dcc1;
+  --terracotta: #a75030;
+  --terracotta-hi: #b45a37;
+  --terracotta-deep: #893e25;
+  --track: #f0d4b6;
+  --sage: #576b48;
+  --sage-soft: #a7b48e;
+  --border: #ceb091;
+  --border-soft: #edd2b3;
+  --wood: #6f4229;
+  --gold: #ecd09b;
+  --shadow: 0 3px 6px #5d352014, 0 10px 22px #5d352010;
+  --shadow-soft: 0 0.1rem 0.35rem rgba(110, 66, 36, 0.10);
+  --radius: 1.15rem;
+  --radius-sm: 0.7rem;
+  --serif: 'Source Serif 4 Variable', 'Source Serif 4', Georgia, 'Times New Roman', serif;
+  --rail: 5.1rem;
+  --rail-open: 12rem;
+  --paper-noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .3 0 0 0 0 .18 0 0 0 .32 0'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E");
+  --paper-fibre: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='600'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012 .03' numOctaves='4' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 .55 0 0 0 0 .35 0 0 0 0 .2 0 0 0 .22 -.06'/%3E%3C/filter%3E%3Crect width='600' height='600' filter='url(%23f)'/%3E%3C/svg%3E");
+  --ochre: #83602d;
+  --indigo: #596378;
+  --cream: #fff4de;
+  --control-border: #9a7358;
+  --page-texture: url('../assets/cvp/textures/web/page-parchment.webp');
+  --card-texture: url('../assets/cvp/textures/web/card-parchment.webp');
+  --button-texture: url('../assets/cvp/textures/web/terracotta-paper.webp');
+  color-scheme: light;
+}
+@media (min-resolution: 1.5dppx) {
+  :root {
+    --page-texture: url('../assets/cvp/textures/web/page-parchment@2x.webp');
+    --card-texture: url('../assets/cvp/textures/web/card-parchment@2x.webp');
+  }
+}
+
+/* Everything is sized in rem; the root size scales with the viewport so the
+   1672x941 reference proportions hold from about 1280x800 to 1920x1080. */
+html { font-size: clamp(13px, min(1.15vw, 1.95vh), 19px); }
+* { box-sizing: border-box; }
+html, body, #root { height: 100%; }
+body {
+  margin: 0;
+  font-family: var(--serif);
+  color: var(--ink);
+  background: var(--parchment);
+  -webkit-font-smoothing: antialiased;
+  font-optical-sizing: auto;
+  line-height: 1.35;
+}
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+img { display: block; max-width: 100%; }
+a { color: inherit; }
+h1, h2, h3, h4 { margin: 0; font-weight: 500; letter-spacing: -0.005em; }
+p { margin: 0; }
+
+:focus-visible { outline: 2px solid #6d452d; outline-offset: 3px; border-radius: 0.5rem; }
+
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden;
+  clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
+
+.paper {
+  background-color: var(--parchment);
+  background-image: var(--page-texture);
+  background-size: 620px auto;
+}
+.no-texture .paper { background-image: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
+}
+.reduce-motion *, .reduce-motion *::before, .reduce-motion *::after { animation: none !important; transition-duration: 0.001ms !important; }
+
+/* The package theme adapter is applied on the shell for its tokens and component
+   classes; the app keeps its own viewport-scaled rem type scale. */
+.shell.cadence-theme { font-size: inherit; line-height: inherit; font-family: var(--serif); --cadence-serif: var(--serif); }
+.no-texture .cadence-study-button { background-image: none; }

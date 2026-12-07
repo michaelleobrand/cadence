@@ -1,0 +1,58 @@
+{
+  "referenceComposite": {
+    "alphaPixelMatchPercent": 100.0,
+    "meanAbsolutePremultipliedRgbError": 4.277e-05,
+    "rmsePremultipliedRgb": 0.025925,
+    "maxChannelError": 29,
+    "nontransparentPixels": 1223518,
+    "pixelsWithAnyChannelErrorOver2": 10,
+    "pixelsWithExactPremultipliedRgb": 1223499,
+    "pixelsWithAllChannelsWithin2Percent": 99.999183
+  },
+  "motionApertureSamples": [
+    {
+      "clockwiseDeg": 0,
+      "uncoveredOpaqueAperturePixels": 0
+    },
+    {
+      "clockwiseDeg": 30,
+      "uncoveredOpaqueAperturePixels": 0
+    },
+    {
+      "clockwiseDeg": 67,
+      "uncoveredOpaqueAperturePixels": 0
+    },
+    {
+      "clockwiseDeg": 110,
+      "uncoveredOpaqueAperturePixels": 0
+    },
+    {
+      "clockwiseDeg": 181,
+      "uncoveredOpaqueAperturePixels": 0
+    },
+    {
+      "clockwiseDeg": 242,
+      "uncoveredOpaqueAperturePixels": 0
+    },
+    {
+      "clockwiseDeg": 310,
+      "uncoveredOpaqueAperturePixels": 0
+    },
+    {
+      "clockwiseDeg": 359,
+      "uncoveredOpaqueAperturePixels": 0
+    }
+  ],
+  "woodUnderRecordAndHardware": "Obscured, filled with grain sampled from the supplied master.",
+  "recordAndBearingUnderTonearm": "Obscured, restored from adjacent same-radius source pixels.",
+  "labelUnderSpindle": "Obscured, filled with nearby source features.",
+  "stationaryLighting": "Estimated separation for the animated texture. The reference-pose texture retains the exact painted highlights.",
+  "armShadow": "Estimated from the arm silhouette and compensated in the underlying layers.",
+  "movingArmOutline": "Manually traced from the source raster. Visible mixed edge pixels are retained in a narrow underlap.",
+  "alpha": "Original silhouette retained, including faint alpha texture at the master edge.",
+  "stationaryTonearmBearingClearance": {
+    "overlapPxAtAlpha128": 0,
+    "minimumMaskDistancePx": 23.0217,
+    "note": "Distance measured to the union of the vinyl aperture and stationary brass rim."
+  }
+}

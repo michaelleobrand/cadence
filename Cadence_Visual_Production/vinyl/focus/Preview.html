@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cadence turntable layer preview</title>
+<style>
+  :root { color-scheme: light; background: #f5efe5; color: #302720; font: 16px/1.5 system-ui, sans-serif; }
+  body { margin: 0 auto; padding: 20px; max-width: 760px; }
+  h1 { margin: 0 0 12px; font-size: 1.5rem; }
+  .stage { display: grid; margin: 12px 0; background: #e3dfd8; }
+  .stage > * { grid-area: 1 / 1; width: 100%; display: block; }
+  .stage [hidden] { display: none; }
+  .controls { display: grid; gap: 10px; }
+  label { display: grid; grid-template-columns: 8rem 1fr 5rem; align-items: center; gap: 8px; }
+  output { text-align: right; font-variant-numeric: tabular-nums; }
+  input { width: 100%; accent-color: #895336; }
+  button { min-height: 40px; padding: 6px 12px; border: 1px solid #947963; border-radius: 6px; background: #fff8ee; color: inherit; font: inherit; }
+  button:focus-visible, input:focus-visible { outline: 2px solid #633e29; outline-offset: 3px; }
+</style>
+<body>
+<h1>Cadence turntable layer preview</h1>
+<div class="controls">
+  <label for="spin">Record rotation <input id="spin" type="range" min="0" max="359" step="1" value="0" disabled> <output id="spinValue" for="spin">0°</output></label>
+  <label for="sweep">Tonearm angle <input id="sweep" type="range" step="0.1" value="0" disabled> <output id="sweepValue" for="sweep">0.0°</output></label>
+  <div><button id="reset" disabled>Reset to reference pose</button> <button id="compare" aria-pressed="false" disabled>Show original master</button></div>
+</div>
+<p id="status" role="status">Loading the PNG layers…</p>
+<div class="stage">
+  <canvas id="stage" aria-label="Layered Cadence turntable"></canvas>
+  <img id="original" src="Cadence_Turntable_Master.png" alt="Original Cadence turntable master" hidden>
+</div>
+<script>
+const metadata = {"version":1,"source":"Cadence Turntable with Clear Tonearm Clearance.png","masterPath":"Cadence_Turntable_Master.png","masterSHA256":"40171d7a0da6ec8ec1458d83e5b0004f13ad13aa54e836a4cd3e719f6273c460","canvas":{"widthPx":1254,"heightPx":1254,"origin":"upper-left","xDirection":"right","yDirection":"down","boundsConvention":"right and bottom exclusive","normalisation":"pixel x/width, pixel y/height"},"anchors":{"recordCentre":{"px":[584.25,606.35],"normalised":[0.46590909,0.4835327],"note":"Centre of the visible spindle cap. Use as record and label rotation origin."},"tonearmPivot":{"px":[1048.0,269.0],"normalised":[0.83572568,0.21451356],"note":"Selected swivel-axis centre on the visible hub. The shaft hides part of its centre."},"stylusTipAtReferencePose":{"px":[814.0,866.0],"normalised":[0.64912281,0.69059011],"note":"Selected projected cue point at the orange cartridge nose. The exact physical needle point is hidden; the brass spur to its right is the finger lift."}},"measuredGeometry":{"vinylInnerRimFit":{"fittedCentre":{"px":[576.94645525,621.26851278],"normalised":[0.46008489,0.49542944],"note":"Image-space ellipse fit to the painted edge."},"radiiPx":[455.5115999,470.4432686],"normalisedRadii":[0.36324689,0.37515412],"heightToWidthRatio":1.03278,"diameterDifferencePercent":3.2251,"ellipseFitRadialRMSEPx":2.7427,"supportingAngles":1390},"labelEdgeFit":{"fittedCentre":{"px":[580.94329795,602.96076825],"normalised":[0.46327217,0.48082996],"note":"Image-space ellipse fit to the painted edge."},"radiiPx":[156.50666772,160.24073004],"normalisedRadii":[0.12480596,0.12778368],"heightToWidthRatio":1.02385881,"diameterDifferencePercent":2.3578,"ellipseFitRadialRMSEPx":0.3456,"supportingAngles":1440},"recordProjectionY":1.03278},"referencePose":{"recordClockwiseDeg":0,"tonearmClockwiseDeg":0},"tonearmDemo":{"outerClockwiseDeg":-8.856984,"innerClockwiseDeg":16.742128,"outerTip":{"px":[908.7095379,894.90987144],"normalised":[0.72464875,0.71364424],"note":"Demonstration position at the outer playable groove."},"innerTip":{"px":[651.9444102,773.28659489],"normalised":[0.51989187,0.61665598],"note":"Demonstration position outside the paper label."}},"rendering":{"backgroundLayers":["layers/stationary-wood-base.png","layers/stationary-pivot-and-fittings.png","layers/stationary-platter-rim.png"],"recordGroup":{"texture":"motion/record-motion-texture.png","stationaryLighting":"layers/stationary-lighting.png","replaceableLabel":"layers/replaceable-record-label.png","referencePoseTexture":"motion/reference-disc-texture.png","referencePoseLighting":"Already captured in the reference-pose disc texture.","clipAlpha":"motion/record-aperture.png","alternativelyInspectClippedDisc":"layers/rotating-vinyl-disc.png"},"foregroundLayers":["layers/stationary-spindle.png","layers/moving-tonearm-shadow.png","layers/moving-tonearm.png"],"compositeAlpha":"motion/master-interior-opacity.png","blendMode":"source-over. Clip the record group with destination-in. Apply the composite alpha to the final stack once."},"assets":[{"path":"layers/moving-tonearm.png","canvasPx":[1254,1254],"alphaBounds":{"px":{"x":785,"y":111,"width":350,"height":758},"normalised":{"x":0.62599681,"y":0.08851675,"width":0.27910686,"height":0.60446571}},"visibleBoundsAtAlpha128":{"px":{"x":786,"y":111,"width":348,"height":757},"normalised":{"x":0.62679426,"y":0.08851675,"width":0.27751196,"height":0.60366826}},"alphaRange":[0,255],"sha256":"a7664f491fb65dc4599839881485a04fd35f00687005158f0f420d0908739e53"},{"path":"layers/moving-tonearm-shadow.png","canvasPx":[1254,1254],"alphaBounds":{"px":{"x":782,"y":108,"width":371,"height":781},"normalised":{"x":0.62360447,"y":0.0861244,"width":0.29585327,"height":0.62280702}},"visibleBoundsAtAlpha128":null,"alphaRange":[0,69],"sha256":"428e6b40b4abb07e855e1174d088755446ca692919a2dca97489dc48eb65033e"},{"path":"layers/stationary-spindle.png","canvasPx":[1254,1254],"alphaBounds":{"px":{"x":565,"y":586,"width":39,"height":41},"normalised":{"x":0.45055821,"y":0.46730463,"width":0.03110048,"height":0.03269537}},"visibleBoundsAtAlpha128":{"px":{"x":566,"y":587,"width":38,"height":40},"normalised":{"x":0.45135566,"y":0.46810207,"width":0.03030303,"height":0.03189793}},"alphaRange":[0,255],"sha256":"54d29fa73ac267ed86c8da9aadaed99ef06e314fa55dbef8afe0b3b9ae4736c6"},{"path":"layers/replaceable-record-label.png","canvasPx":[1254,1254],"alphaBounds":{"px":{"x":424,"y":442,"width":315,"height":323},"normalised":{"x":0.33811802,"y":0.35247209,"width":0.25119617,"height":0.25757576}},"visibleBoundsAtAlpha128":{"px":{"x":424,"y":442,"width":314,"height":322},"normalised":{"x":0.33811802,"y":0.35247209,"width":0.25039872,"height":0.25677831}},"alphaRange":[0,255],"sha256":"f871e467faa76cfbf5f8816251d6b570cf1d17a76382116cf310fe50db113fe8"},{"path":"layers/rotating-vinyl-disc.png","canvasPx":[1254,1254],"alphaBounds":{"px":{"x":119,"y":151,"width":915,"height":943},"normalised":{"x":0.09489633,"y":0.12041467,"width":0.72966507,"height":0.75199362}},"visibleBoundsAtAlpha128":{"px":{"x":119,"y":151,"width":915,"height":942},"normalised":{"x":0.09489633,"y":0.12041467,"width":0.72966507,"height":0.75119617}},"alphaRange":[0,255],"sha256":"3cf32fa2566a1c0834f717b2b260af92d3660152674e2ae9fe628bd5b5104f9f"},{"path":"motion/record-motion-texture.png","canvasPx":[1254,1254],"alphaBounds":{"px":{"x":77,"y":82,"width":1016,"height":1049},"normalised":{"x":0.06140351,"y":0.06539075,"width":0.81020734,"height":0.83652313}},"visibleBoundsAtAlpha128":{"px":{"x":77,"y":82,"width":1016,"height":1049},"normalised":{"x":0.06140351,"y":0.06539075,"width":0.81020734,"height":0.83652313}},"alphaRange":[0,255],"sha256":"b076d8f89f2fb59ec22da94c1ee9a83f235fd6f4eea2cd111b3b32aa6c188ccb"},{"path":"motion/reference-disc-texture.png","canvasPx":[1254,1254],"alphaBounds":{"px":{"x":119,"y":151,"width":915,"height":943},"normalised":{"x":0.09489633,"y":0.12041467,"width":0.72966507,"height":0.75199362}},"visibleBoundsAtAlpha128":{"px":{"x":119,"y":151,"width":915,"height":943},"normalised":{"x":0.09489633,"y":0.12041467,"width":0.72966507,"height":0.75199362}},"alphaRange":[0,255],"sha256":"99fdfe9abaffe40fa0cd4b68392efe0cd97f430125532b0950e27e7301aef6af"},{"path":"motion/record-aperture.png","canvasPx":[1254,1254],"alphaBounds":{"px":{"x":119,"y":151,"width":915,"height":943},"normalised":{"x":0.09489633,"y":0.12041467,"width":0.72966507,"height":0.75199362}},"visibleBoundsAtAlpha128":{"px":{"x":119,"y":151,"width":915,"height":942},"normalised":{"x":0.09489633,"y":0.12041467,"width":0.72966507,"height":0.75119617}},"alphaRange":[0,255],"sha256":"557b0e0369d8074178f81eb8404d8bad2b861cc45a0aaf0c775da04246d4b756"},{"path":"layers/stationary-lighting.png","canvasPx":[1254,1254],"alphaBounds":{"px":{"x":118,"y":184,"width":901,"height":900},"normalised":{"x":0.09409888,"y":0.14673046,"width":0.7185008,"height":0.71770335}},"visibleBoundsAtAlpha128":{"px":{"x":220,"y":234,"width":698,"height":727},"normalised":{"x":0.1754386,"y":0.18660287,"width":0.55661882,"height":0.57974482}},"alphaRange":[0,230],"sha256":"d479ea7c99ce0e9dc05c6e41da5b44a27dd542166548d10f8d443a22fbbcdcdc"},{"path":"layers/stationary-platter-rim.png","canvasPx":[1254,1254],"alphaBounds":{"px":{"x":107,"y":139,"width":938,"height":966},"normalised":{"x":0.08532695,"y":0.1108453,"width":0.74800638,"height":0.77033493}},"visibleBoundsAtAlpha128":{"px":{"x":107,"y":139,"width":938,"height":966},"normalised":{"x":0.08532695,"y":0.1108453,"width":0.74800638,"height":0.77033493}},"alphaRange":[0,255],"sha256":"3ecd6198d2c44f0f35fc9a0a436b645ea4a66355ad0e1909a5aabab9f5cff5f2"},{"path":"layers/stationary-wood-base.png","canvasPx":[1254,1254],"alphaBounds":{"px":{"x":0,"y":25,"width":1193,"height":1211},"normalised":{"x":0.0,"y":0.0199362,"width":0.95135566,"height":0.96570973}},"visibleBoundsAtAlpha128":{"px":{"x":75,"y":74,"width":1104,"height":1083},"normalised":{"x":0.05980861,"y":0.05901116,"width":0.88038278,"height":0.86363636}},"alphaRange":[0,255],"sha256":"b30fb8fb5c9352f3693965b43f8e35950a12dcb0aa0de6fc3d16c801296ab065"},{"path":"motion/master-interior-opacity.png","canvasPx":[1254,1254],"alphaBounds":{"px":{"x":0,"y":25,"width":1193,"height":1211},"normalised":{"x":0.0,"y":0.0199362,"width":0.95135566,"height":0.96570973}},"visibleBoundsAtAlpha128":{"px":{"x":0,"y":25,"width":1193,"height":1211},"normalised":{"x":0.0,"y":0.0199362,"width":0.95135566,"height":0.96570973}},"alphaRange":[0,255],"sha256":"e7de97aa0a51042d52d4a2a7085622a138026006abc3c03f6a6d1f3d0bdb24f5"},{"path":"layers/stationary-pivot-and-fittings.png","canvasPx":[1254,1254],"alphaBounds":{"px":{"x":144,"y":191,"width":997,"height":889},"normalised":{"x":0.11483254,"y":0.1523126,"width":0.79505582,"height":0.70893142}},"visibleBoundsAtAlpha128":{"px":{"x":145,"y":192,"width":996,"height":887},"normalised":{"x":0.11562998,"y":0.15311005,"width":0.79425837,"height":0.70733652}},"alphaRange":[0,255],"sha256":"a0c0cf26cc85ce88ac4de95cc653eba0362c15d4f6c81a2d148ee534af3cc019"}]};
+const config = metadata.rendering;
+const width = metadata.canvas.widthPx;
+const height = metadata.canvas.heightPx;
+const stage = document.querySelector('#stage');
+const plate = document.createElement('canvas');
+stage.width = plate.width = width;
+stage.height = plate.height = height;
+const ctx = stage.getContext('2d');
+const recordCanvas = plate.getContext('2d');
+const spin = document.querySelector('#spin');
+const sweep = document.querySelector('#sweep');
+const reset = document.querySelector('#reset');
+const compare = document.querySelector('#compare');
+const original = document.querySelector('#original');
+const status = document.querySelector('#status');
+const images = new Map();
+
+function draw(context, path) {
+  context.drawImage(images.get(path), 0, 0);
+}
+
+function drawRotated(context, path, [px, py], degrees, ratio = 1) {
+  context.save();
+  context.translate(px, py);
+  context.scale(1, ratio);
+  context.rotate(degrees * Math.PI / 180);
+  context.scale(1, 1 / ratio);
+  context.translate(-px, -py);
+  draw(context, path);
+  context.restore();
+}
+
+function applyAlpha(context, path) {
+  context.save();
+  context.globalCompositeOperation = 'destination-in';
+  draw(context, path);
+  context.restore();
+}
+
+function render() {
+  const degrees = Number(spin.value);
+  const arm = Number(sweep.value);
+  const exactPose = degrees === 0 && arm === 0;
+  const record = config.recordGroup;
+  const spindle = metadata.anchors.recordCentre.px;
+  const pivot = metadata.anchors.tonearmPivot.px;
+  const ratio = metadata.measuredGeometry.recordProjectionY;
+  ctx.clearRect(0, 0, width, height);
+  recordCanvas.clearRect(0, 0, width, height);
+  for (const path of config.backgroundLayers) draw(ctx, path);
+  if (exactPose) {
+    draw(recordCanvas, record.referencePoseTexture);
+  } else {
+    drawRotated(recordCanvas, record.texture, spindle, degrees, ratio);
+    draw(recordCanvas, record.stationaryLighting);
+  }
+  drawRotated(recordCanvas, record.replaceableLabel, spindle, degrees, ratio);
+  applyAlpha(recordCanvas, record.clipAlpha);
+  ctx.drawImage(plate, 0, 0);
+  const [fixedSpindle, shadow, tonearm] = config.foregroundLayers;
+  draw(ctx, fixedSpindle);
+  drawRotated(ctx, shadow, pivot, arm);
+  drawRotated(ctx, tonearm, pivot, arm);
+  applyAlpha(ctx, config.compositeAlpha);
+  document.querySelector('#spinValue').value = `${degrees}°`;
+  document.querySelector('#sweepValue').value = `${arm.toFixed(1)}°`;
+}
+
+function showOriginal(visible) {
+  original.hidden = !visible;
+  stage.hidden = visible;
+  compare.textContent = visible ? 'Show reassembled layers' : 'Show original master';
+  compare.setAttribute('aria-pressed', String(visible));
+}
+
+const paths = [ ...config.backgroundLayers, ...config.foregroundLayers,
+  config.recordGroup.texture, config.recordGroup.referencePoseTexture, config.recordGroup.stationaryLighting,
+  config.recordGroup.replaceableLabel, config.recordGroup.clipAlpha, config.compositeAlpha ];
+Promise.all(paths.map((path) => new Promise((resolve, reject) => {
+  const image = new Image();
+  image.onload = () => {
+    images.set(path, image);
+    resolve();
+  };
+  image.onerror = () => reject(new Error(`Could not load ${path}`));
+  image.src = path;
+}))).then(() => {
+  sweep.min = Math.ceil(metadata.tonearmDemo.outerClockwiseDeg * 10) / 10;
+  sweep.max = Math.floor(metadata.tonearmDemo.innerClockwiseDeg * 10) / 10;
+  sweep.value = '0';
+  for (const control of [spin, sweep, reset, compare]) control.disabled = false;
+  for (const slider of [spin, sweep]) slider.addEventListener('input', () => { showOriginal(false); render(); });
+  reset.addEventListener('click', () => { spin.value = '0'; sweep.value = '0'; showOriginal(false); render(); });
+  compare.addEventListener('click', () => showOriginal(original.hidden));
+  status.textContent = '';
+  render();
+}).catch((error) => { status.textContent = error.message; });
+</script>
+</body>
+</html>

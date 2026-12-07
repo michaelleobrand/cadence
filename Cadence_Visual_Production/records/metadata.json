@@ -1,0 +1,36 @@
+{
+  "collectedRecord": {
+    "master": "records/masters/collected-record.png",
+    "canvasPx": [
+      587,
+      597
+    ],
+    "labelCentrePx": [
+      294.5,
+      297
+    ],
+    "labelCentreNormalised": [
+      0.5017035775127768,
+      0.49748743718592964
+    ],
+    "labelVisualRadiiPx": [
+      97,
+      99.5
+    ],
+    "overlayBoundsPx": [
+      193,
+      195,
+      396,
+      398
+    ],
+    "note": "Centred on the painted label; opacity and colour derive from the source."
+  },
+  "shelf": {
+    "leftCapPx": 264,
+    "shelfCanvasPx": [
+      1554,
+      181
+    ],
+    "rightCapPx": 264
+  }
+}

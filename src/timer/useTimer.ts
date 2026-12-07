@@ -1,0 +1,55 @@
+import { useEffect, useState } from 'react';
+import { useAppState, useDispatch } from '../state/store';
+import { elapsedMs, isDue, progress, remainingMs } from './timerCore';
+import { playChime } from './chime';
+
+/** Re-renders on an interval while active. Values are derived from timestamps. */
+export function useNow(active: boolean, intervalMs = 250): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    setNow(Date.now());
+    if (!active) return;
+    const id = window.setInterval(() => setNow(Date.now()), intervalMs);
+    const onVis = () => setNow(Date.now());
+    document.addEventListener('visibilitychange', onVis);
+    return () => { window.clearInterval(id); document.removeEventListener('visibilitychange', onVis); };
+  }, [active, intervalMs]);
+  return now;
+}
+
+/** Live view of the shared timer. */
+export function useTimerView() {
+  const { timer } = useAppState();
+  const now = useNow(timer.status === 'running');
+  return {
+    timer,
+    now,
+    elapsed: elapsedMs(timer, now),
+    remaining: remainingMs(timer, now),
+    progress: progress(timer, now),
+  };
+}
+
+/**
+ * Mounted once at the app root so sessions complete (and are awarded once)
+ * whichever page is open, including right after a reload.
+ */
+export function TimerEngine() {
+  const { timer, settings } = useAppState();
+  const dispatch = useDispatch();
+  const now = useNow(timer.status === 'running', 500);
+  useEffect(() => {
+    if (isDue(timer, now)) {
+      if (settings.sound) playChime(settings.volume);
+      dispatch({ type: 'timer/complete', sessionId: timer.sessionId, now: Date.now() });
+    }
+  }, [now, timer, settings.sound, settings.volume, dispatch]);
+  useEffect(() => {
+    const base = 'Cadence';
+    if (timer.status === 'running' || timer.status === 'paused') {
+      const mins = Math.ceil(remainingMs(timer, now) / 60_000);
+      document.title = `${timer.status === 'paused' ? 'Paused' : `${mins} min left`} · ${base}`;
+    } else document.title = base;
+  }, [timer, now]);
+  return null;
+}
