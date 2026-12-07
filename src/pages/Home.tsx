@@ -55,16 +55,11 @@ export function Home() {
 
   return (
     <div className="home paper">
+      {/* Hero scene: one coordinate system (the room art's width). The room, the
+          turntable, the Study button and the streak card are all placed in the
+          art's own units, so they move and scale together. */}
       <div className="home-scene">
         <ArtImg name="environment/home-study-room" className="home-room" sizes="(min-width: 1100px) 100vw, 100vw" eager />
-        <div className="streak-card cadence-streak" aria-label={`${state.streak} day streak`}>
-          <img src={flameArt} alt="" aria-hidden="true" className="streak-flame" width={64} height={80} />
-          <div>
-            <strong>{state.streak}</strong>
-            <span>day streak</span>
-          </div>
-        </div>
-
         <div className="home-player">
           <ArtImg name="vinyl/home-angled-turntable" className="home-tt" sizes="(min-width: 1100px) 40vw, 80vw" eager />
           <button type="button" className="start-study cadence-study-button" onClick={startStudy}>
@@ -77,27 +72,35 @@ export function Home() {
           <OnlinePill />
           <ProfileMenu />
         </div>
+      </div>
 
-        <div className="home-side">
-          <Card className="next-test">
-            <ArtImg name="botanical/corner-bough" className="card-bough" sizes="12rem" />
-            <CardTitle icon={<CalendarDays />}>Next Test</CardTitle>
-            {nextTest ? (
-              <div className="next-test-body">
-                <Link to="/calendar" className="next-test-name">{nextTest.title}</Link>
-                <div className="next-test-count" aria-label={`in ${countdownLabel(nextTest.days)}`}>
-                  <strong>{nextTest.days}</strong>
-                  <span>{nextTest.days === 1 ? 'day' : 'days'}</span>
-                </div>
-              </div>
-            ) : <p className="muted">No tests scheduled.</p>}
-          </Card>
-          <Card className="weekly-goal">
-            <CardTitle icon={<Target />} aside={<span className="weekly-count">{weekly} / {goal} sessions</span>}>Weekly Goal</CardTitle>
-            <ProgressBar value={(weekly / goal) * 100} label="Weekly goal progress" />
-            {weekly >= goal && <p className="goal-met">Goal reached this week. Lovely work.</p>}
-          </Card>
+      <div className="streak-card cadence-streak" aria-label={`${state.streak} day streak`}>
+        <img src={flameArt} alt="" aria-hidden="true" className="streak-flame" width={64} height={80} />
+        <div>
+          <strong>{state.streak}</strong>
+          <span>day streak</span>
         </div>
+      </div>
+
+      <div className="home-side">
+        <Card className="next-test">
+          <ArtImg name="botanical/corner-bough" className="card-bough" sizes="12rem" />
+          <CardTitle icon={<CalendarDays />}>Next Test</CardTitle>
+          {nextTest ? (
+            <div className="next-test-body">
+              <Link to="/calendar" className="next-test-name">{nextTest.title}</Link>
+              <div className="next-test-count" aria-label={`in ${countdownLabel(nextTest.days)}`}>
+                <strong>{nextTest.days}</strong>
+                <span>{nextTest.days === 1 ? 'day' : 'days'}</span>
+              </div>
+            </div>
+          ) : <p className="muted">No tests scheduled.</p>}
+        </Card>
+        <Card className="weekly-goal">
+          <CardTitle icon={<Target />} aside={<span className="weekly-count">{weekly} / {goal} sessions</span>}>Weekly Goal</CardTitle>
+          <ProgressBar value={(weekly / goal) * 100} label="Weekly goal progress" />
+          {weekly >= goal && <p className="goal-met">Goal reached this week. Lovely work.</p>}
+        </Card>
       </div>
 
       <div className="home-cards">

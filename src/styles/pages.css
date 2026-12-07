@@ -1,30 +1,50 @@
 /* ================= HOME ================= */
-.home { --cards-h: max(16.5rem, 34vh); min-height: 100vh; display: flex; flex-direction: column; position: relative; overflow: hidden; }
-.home-scene { position: relative; flex: 0 0 auto; height: max(25rem, calc(100vh - var(--cards-h))); }
-/* Room artwork fills the upper stage, anchored left and bottom (no repeat seam). */
-.home-room { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: cover; object-position: left bottom; user-select: none; }
+/* Hero scene. Everything in the top illustration is placed in one coordinate
+   system: --u is 1% of the room artwork's displayed width. The artwork is drawn
+   at its true 3:1 shape, anchored to the bottom-left of the hero, and is never
+   cropped by object-fit, so the desk, lamp, window, mug and books always sit
+   where the turntable, Study button and streak card expect them. Values are
+   calibrated on the approved 1440 x 900 layout. */
+.home {
+  --cards-h: max(16.5rem, 34vh);
+  /* Hero height: what's left above the cards, capped so the turntable always
+     stays clear of the right-hand cards (player ends at 48% of the art). */
+  --hero-h: min(max(25rem, calc(100dvh - var(--cards-h))), 48.5cqw);
+  --ah: max(var(--hero-h), 33.334cqw);
+  --u: calc(var(--ah) * 0.03);
+  min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; position: relative; overflow: hidden;
+}
+.home-scene { position: relative; flex: 0 0 auto; height: var(--hero-h); overflow-x: clip; }
+.home-room { position: absolute; left: 0; bottom: 0; width: calc(var(--u) * 100); height: auto; aspect-ratio: 3; max-width: none; user-select: none; }
+/* Streak card: a sibling of the scene (so phones can move it into the card list),
+   placed in the same art units from the hero's bottom edge. */
 .streak-card {
-  position: absolute; left: 3.4%; bottom: 9%; width: clamp(11rem, 16%, 15rem); min-height: 5.6rem;
-  display: flex; align-items: center; gap: 0.75rem; padding: 0.7rem 1.1rem;
+  position: absolute; left: calc(var(--u) * 2.37); top: calc(var(--hero-h) - var(--u) * 3); transform: translateY(-100%);
+  width: calc(var(--u) * 11.14); min-width: max-content; min-height: calc(var(--u) * 5.2);
+  font-size: max(calc(var(--u) * 0.929), 12px);
+  display: flex; align-items: center; gap: 0.75em; padding: 0.7em 1.1em;
   border: 1px solid #b68c66; border-radius: 15px;
   background-color: var(--panel); background-image: var(--card-texture); background-size: 420px auto;
   box-shadow: var(--shadow); z-index: 2;
 }
-.streak-flame { width: 2.3rem; height: auto; flex: 0 0 auto; }
-.streak-card strong { display: block; font-size: 2.2rem; line-height: 1; font-weight: 600; }
-.streak-card span { font-size: 1.08rem; color: var(--ink-soft); }
-/* Parked turntable: centred below the lamp height, about 34-43% of the content width. */
-.home-player { position: absolute; left: 33%; width: clamp(20rem, 36%, 44rem); bottom: 3%; z-index: 1; }
+.streak-flame { width: 2.3em; height: auto; flex: 0 0 auto; }
+.streak-card strong { display: block; font-size: 2.2em; line-height: 1; font-weight: 600; }
+.streak-card span { font-size: 1.08em; color: var(--ink-soft); }
+/* Parked turntable on the desk, between the lamp and the right of the room. */
+.home-player { position: absolute; left: calc(var(--u) * 22.98); width: calc(var(--u) * 25.07); bottom: var(--u); z-index: 1; }
 .home-tt { width: 100%; height: auto; user-select: none; }
 .start-study.cadence-study-button {
   position: absolute; left: 50%; bottom: 0; transform: translate(-50%, 12%);
   gap: 0.75rem; white-space: nowrap; letter-spacing: 0.005em; z-index: 2;
+  font-size: max(calc(var(--u) * 1.392), 15px);
+  min-inline-size: calc(var(--u) * 12.9); min-block-size: max(calc(var(--u) * 2.75), 44px);
 }
 .start-study.cadence-study-button:hover { transform: translate(-50%, 12%); }
 .start-study.cadence-study-button:active { transform: translate(-50%, calc(12% + 2px)); }
 .start-icon { width: 0.8em; height: 0.8em; }
+/* UI overlay: pinned to the hero's own corner, not to the art. */
 .home-top { position: absolute; right: 1.9rem; top: 1.15rem; display: flex; align-items: center; gap: 2.2rem; z-index: 5; }
-.home-side { position: absolute; right: 0.9rem; top: 18%; width: 29%; display: flex; flex-direction: column; gap: 1.15rem; }
+.home-side { position: absolute; right: 0.9rem; top: calc(var(--hero-h) * 0.18); width: 29%; display: flex; flex-direction: column; gap: 1.15rem; z-index: 2; }
 .next-test { padding: 1.4rem 1.5rem 1.2rem; min-height: 9.2rem; overflow: hidden; }
 .next-test .card-bough { position: absolute; right: 0.3rem; top: 0.15rem; width: 30%; max-width: 8.5rem; height: auto; pointer-events: none; }
 .next-test .card-title { margin-bottom: 0.6rem; }
