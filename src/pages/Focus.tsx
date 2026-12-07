@@ -11,7 +11,7 @@ import { unlockAudio } from '../timer/chime';
 import { isReducedMotion } from '../state/selectors';
 import { RoomFocusCard } from '../cloud/ui/RoomFocusCard';
 
-const QUOTE = '“Small, consistent focus builds an extraordinary you.”';
+const QUOTE = '“Small, consistent focus builds an extraordinary\u00a0you.”';
 
 export function Focus() {
   const state = useAppState();

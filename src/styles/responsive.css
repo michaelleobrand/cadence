@@ -69,21 +69,59 @@
 .itt .ctl:focus-visible { outline-width: max(0.35cqw, 2px); }
 .focus-side > * { flex-shrink: 0; }
 
+/* ---------- Focus scene: decorations share the turntable's scale ----------
+   --tt is the turntable canvas size, computed from the same space the stage
+   uses (the .main container minus padding and the cards column, and the
+   available height), with the same formula as .focus-stage .itt. Every
+   decoration is sized and offset in fractions of it, calibrated on the
+   approved 1440 x 900 layout (turntable 881px: branch 216px, notebook 187px,
+   petals 25px), and bounded so none gets lost or oversized. */
+.focus {
+  --stage-w: calc(100cqw - var(--pad-l) - var(--pad-r) - var(--gap) - var(--side-w));
+  --stage-h: calc(100dvh - var(--pad-t) - var(--pad-b));
+  --tt: min(var(--stage-w), calc(var(--stage-h) * 1.1338), 101dvh);
+}
+/* Branch: upper-left of the scene, a little cropped by the corner as approved. */
+.focus-bough { left: calc(var(--tt) * 0.011); top: calc(max(0px, var(--slack) - 3rem) + var(--tt) * 0.0075); width: clamp(6.5rem, calc(var(--tt) * 0.245), 17rem); }
+/* Notebook: lower-left, overhanging the corner as approved. Where the left
+   margin is narrow it also gives way so it stays mostly clear of the plinth. */
+.focus-notebooks { left: calc(var(--tt) * -0.0075); bottom: calc(max(0px, var(--slack) - 3rem) - var(--tt) * 0.011); width: clamp(5.5rem, min(calc(var(--tt) * 0.212), calc(var(--pad-l) + var(--tt) * 0.1)), 15rem); }
+/* Petals drift in the left margin, scaled with the scene; they bow out when
+   the margin is too thin to hold them without touching the turntable. */
+.focus-petal { width: clamp(0.9rem, calc(var(--tt) * 0.028), 1.8rem); }
+.focus-petal-a { left: calc(var(--pad-l) * 0.62); top: 47%; }
+.focus-petal-b { left: calc(var(--pad-l) * 0.3); top: 61%; }
+@container main (max-width: 1000px) { .focus-petal-b { display: none; } }
+@container main (max-width: 900px) { .focus-petal-a { display: none; } }
+
+/* ---------- Focus side column ----------
+   One flex column: status pill, cards, any session notice, then the quote and
+   the stats pinned together at the foot. The quote's size follows the
+   column's width, and its lines are balanced so no word is left alone. */
+/* On tall windows the turntable is width-limited and floats in the middle;
+   the column's contents follow it (cards from about the plinth's top, quote
+   and stats down to its bottom) instead of leaving a tall gap between them.
+   --slack is the free height above/below the plinth. It is small at the
+   approved desktop sizes, so nothing moves there. */
+.focus { --slack: calc((var(--stage-h) - var(--tt) * 0.882) / 2); }
+.focus-side { padding-bottom: max(0.6rem, calc(var(--slack) - 2rem)); }
+.focus-side .online-pill { margin-bottom: max(clamp(1.2rem, 7.5dvh - 1rem, 4.2rem), calc(var(--slack) - 3rem)); }
+.focus-side .focus-banner { margin-bottom: 1.1rem; }
+.focus-quote { margin-top: auto; padding: 1.2rem 0.2rem 0; gap: 1rem; }
+.focus-quote blockquote {
+  font-size: clamp(1.15rem, calc(var(--side-w) * 0.1127), 1.75rem);
+  max-width: 13em; margin-inline: auto; text-wrap: balance;
+}
+.focus-meta { margin-top: clamp(1.4rem, calc(var(--side-w) * 0.23), 3.4rem); text-wrap: balance; }
+
 /* Two columns, tighter: decor recedes before the cards move. */
 @container main (max-width: 1000px) {
   .focus { --pad-t: 1.3rem; --pad-b: 1.1rem; --pad-r: 1.1rem; }
-  .focus-bough { width: clamp(7rem, 13cqw, 10rem); }
-  .focus-notebooks { width: clamp(6rem, 11cqw, 9rem); opacity: 0.9; }
-  .focus-petal-a { left: 3%; top: 70%; }
-  .focus-petal-b { display: none; }
-  .focus-quote blockquote { font-size: 1.4rem; }
 }
 /* Short windows: the turntable sizes from height; the cards column scrolls. */
 @media (max-height: 620px) {
   .focus { --pad-t: 0.9rem; --pad-b: 0.8rem; }
-  .focus-notebooks { width: clamp(5rem, 9cqw, 8rem); }
   .focus-card { margin-bottom: 0.7rem; padding-block: 0.8rem; }
-  .focus-quote blockquote { font-size: 1.25rem; }
   .focus-quote { gap: 0.6rem; }
 }
 
@@ -112,8 +150,12 @@
   .focus-quote { order: 4; position: relative; z-index: 1; margin: 1.6rem 0 0; padding: 0 0.4rem; }
   .room-focus-card { order: 5; }
   .focus-meta { order: 6; position: relative; z-index: 1; margin-top: 1.2rem; text-align: center; }
-  .focus-bough { width: clamp(6rem, 24cqw, 9rem); left: 0; top: 0; }
   .focus-notebooks, .focus-petal { display: none; }
+  .focus-bough { top: 0; }
+  /* Same turntable-relative sizing, from the single-column plinth width. */
+  .focus { --tt: calc(min(100cqw - 2rem, (100dvh - 10rem) * 1.0154) * 1.1166); }
+  .focus-bough { width: clamp(6rem, calc(var(--tt) * 0.245), 11rem); }
+  .focus-quote blockquote { font-size: clamp(1.25rem, 5cqw, 1.6rem); max-width: 16em; }
 }
 @container main (max-width: 720px) and (min-width: 520px) {
   /* Tablets: Goal and Session Plan sit side by side under the player. */

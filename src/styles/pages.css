@@ -165,7 +165,7 @@
 .session-plan li { padding: 0.45rem 0; border-bottom: 1px solid rgba(214, 178, 140, 0.45); font-size: 1.02rem; }
 .session-plan li:last-child { border-bottom: 0; }
 .session-plan .check.is-checked .check-label { text-decoration: line-through; color: var(--ink-muted); }
-.focus-quote { margin: auto 0 0; padding: 1.2rem 0.4rem clamp(1rem, 9dvh - 1.6rem, 6rem); display: flex; flex-direction: column; align-items: center; gap: 1rem; color: #f3dfc4; text-align: center; }
+.focus-quote { margin: auto 0 0; padding: 1.2rem 0.4rem 0; display: flex; flex-direction: column; align-items: center; gap: 1rem; color: #f3dfc4; text-align: center; }
 .focus-quote blockquote { margin: 0; font-style: italic; font-size: 1.62rem; line-height: 1.35; font-weight: 380; }
 .quote-rule { width: 4rem; height: 1px; background: rgba(243, 223, 196, 0.55); position: relative; }
 .quote-rule::after { content: ''; position: absolute; left: 50%; top: -2px; width: 4px; height: 4px; border-radius: 50%; background: rgba(243, 223, 196, 0.7); transform: translateX(-50%); }
