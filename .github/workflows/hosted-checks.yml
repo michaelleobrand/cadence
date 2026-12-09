@@ -1,0 +1,94 @@
+# Browser tests against the real hosted site, after every successful Vercel deployment
+# (preview links and the staging link). Vercel starts this with a repository_dispatch event.
+# GitHub only runs it once this file is on main; before that, or to re-test any deployment,
+# use "Run workflow" with the deployment's URL.
+#
+# The result appears on the commit as the "Hosted site checks" status.
+name: Hosted site checks
+
+on:
+  repository_dispatch:
+    types: [vercel.deployment.success]
+  workflow_dispatch:
+    inputs:
+      url:
+        description: Deployment URL to test (https://...vercel.app)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  statuses: write
+
+concurrency:
+  group: hosted-checks-${{ github.event.client_payload.url || inputs.url }}
+  cancel-in-progress: true
+
+jobs:
+  browser-tests:
+    name: Browser tests on the hosted site
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      E2E_BASE_URL: ${{ github.event.client_payload.url || inputs.url }}
+      DEPLOYED_SHA: ${{ github.event.client_payload.git.sha || github.sha }}
+      DEPLOYED_ENV: ${{ github.event.client_payload.environment || 'manual' }}
+      VERCEL_PROTECTION_BYPASS: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+      GH_TOKEN: ${{ github.token }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - name: Mark the commit as being tested
+        if: github.event_name == 'repository_dispatch'
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/statuses/$DEPLOYED_SHA" \
+            -f state=pending -f context="Hosted site checks" \
+            -f description="Testing the $DEPLOYED_ENV deployment" -f target_url="$RUN_URL" > /dev/null
+
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.client_payload.git.sha || github.ref }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Reach the deployment
+        run: |
+          case "$E2E_BASE_URL" in https://*) ;; *) echo "::error::The URL must start with https://"; exit 1;; esac
+          args=(-s -o /dev/null -w '%{http_code}' --max-time 30)
+          if [ -n "$VERCEL_PROTECTION_BYPASS" ]; then args+=(-H "x-vercel-protection-bypass: $VERCEL_PROTECTION_BYPASS"); fi
+          code="$(curl "${args[@]}" "$E2E_BASE_URL/api/health")"
+          echo "GET /api/health returned $code"
+          if [ "$code" = 401 ] || [ "$code" = 403 ]; then
+            echo "::error title=Deployment is protected::Add the VERCEL_AUTOMATION_BYPASS_SECRET repository secret (docs/DEPLOY.md, step 5)."
+            exit 1
+          fi
+          if [ "$code" != 200 ]; then echo "::error::The health check returned $code"; exit 1; fi
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Browser tests
+        run: npx playwright test tests/e2e/guest.spec.ts tests/e2e/deployment.spec.ts
+
+      - name: Report the result on the commit
+        if: always() && github.event_name == 'repository_dispatch'
+        env:
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          if [ "$JOB_STATUS" = success ]; then state=success; desc="Passed on the $DEPLOYED_ENV deployment"; else state=failure; desc="Failed on the $DEPLOYED_ENV deployment"; fi
+          gh api "repos/$GITHUB_REPOSITORY/statuses/$DEPLOYED_SHA" \
+            -f state="$state" -f context="Hosted site checks" -f description="$desc" -f target_url="$RUN_URL" > /dev/null
+
+      - name: Upload the report
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: hosted-report-attempt-${{ github.run_attempt }}
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
+          if-no-files-found: ignore

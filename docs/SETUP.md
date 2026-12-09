@@ -1,6 +1,8 @@
 # Cadence social backend: setup
 
-Cadence runs as a static React app that talks directly to Supabase (Postgres, Auth, Realtime). There is no custom server. All rules (who can see what, rewards, rate limits) live in the database.
+Cadence runs as a static React app that talks directly to Supabase (Postgres, Auth, Realtime). All rules (who can see what, rewards, rate limits) live in the database. The only server code is a health check on Vercel (`api/health.js`).
+
+How changes are tested and deployed, and the account-owner steps, are in [DEPLOY.md](DEPLOY.md).
 
 ## 1. Environment
 
@@ -15,6 +17,8 @@ Create `.env.local` from `.env.example`:
 ```
 VITE_SUPABASE_URL=https://grmlpeqcauejvcnfvojy.supabase.co
 VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
+# Optional: send browser errors to Sentry (personal details are stripped first)
+VITE_SENTRY_DSN=
 ```
 
 Never put the service-role / secret key, the database password, or Google client secret in any `VITE_` variable, in Git, or in docs. The app does not need them.
@@ -41,15 +45,19 @@ Migrations are in `supabase/migrations/` and are applied in filename order:
 | `…025100_functions_social.sql` | profile, friends, blocking, reporting, invites, leaderboard, presence |
 | `…025101_functions_sessions_rooms.sql` | sessions, rewards, offline sync, import, store, rooms, export, deletion, privileges |
 | `…025102_realtime.sql` | Realtime channel authorisation |
+| `…080000_fk_indexes.sql` | indexes for the foreign keys the advisors flagged |
+| `…080100_private_tables_rls.sql` | row-level security and no API access on the three internal tables |
+| `…080200_scheduled_cleanups.sql` | nightly clean-up (16:30 UTC, 03:30 in Melbourne summer) of old rate-limit records, stale tabs, dead invites and cron history |
 
-With the Supabase CLI: `supabase link --project-ref grmlpeqcauejvcnfvojy` then `supabase db push`.
-Without it: paste each file into **SQL Editor → New query → Run**, in order.
+Migrations reach `cadence-dev` only through GitHub: when checks pass on `main`, the release job applies new ones (see [DEPLOY.md](DEPLOY.md)). Do not paste them into the SQL Editor or push them by hand.
+
+Locally, `npx supabase start` builds a database from all of them, and `npx supabase db reset` rebuilds it.
 
 ## 3. Supabase dashboard settings (one-off, needs the project owner)
 
 **Authentication → URL Configuration**
-- Site URL: `http://localhost:5173` for development (later your production URL).
-- Redirect URLs: add `http://localhost:5173/**` and, later, `https://<your-domain>/**`.
+- Site URL: the staging link (later your production URL).
+- Redirect URLs: `http://localhost:5173/**`, `https://<staging link>/**` and the preview links, `https://cadence-*-cadence-88d7.vercel.app/**`.
 
 **Authentication → Sign In / Providers → Email**
 - Keep "Confirm email" on.
@@ -78,8 +86,8 @@ The secret goes only into the Supabase dashboard. It is never stored in the app 
 
 | Command | What it does | Needs |
 |---|---|---|
-| `npm test` | unit tests (timer, sync, shared timer) | nothing |
-| `psql "$DB_URL" -f supabase/tests/security_test.sql` (or paste into SQL Editor) | 100+ database security checks acting as anon / five students, then rolls back | migrations applied, test accounts present |
-| `npm run test:integration` | the same flows through the real API with three signed-in browsers' worth of clients, including Realtime | `.env.local`, `.env.test.local` with `CADENCE_TEST_PASSWORD`, network access to Supabase |
+| `npm test` | unit tests (timer, sync, shared timer, error-report scrubbing) | nothing |
+| `npm run test:backend` | rebuilds the **local** database from the migrations, creates the five test accounts, runs the SQL security and maintenance checks (`supabase/tests/*_test.sql`, 133 checks), then the API and live-update tests | Docker and the local stack (`npx supabase start`, see DEPLOY.md) |
+| `npm run test:e2e` | browser tests in Chrome, desktop and phone: every page, sign-up, sign-in and a live friend request between two browsers | a build pointed at the local stack (see DEPLOY.md), or `E2E_BASE_URL` for a hosted deployment |
 
-Test accounts are `cadence.test.{alpha,bravo,charlie,delta,echo}@example.com` (synthetic, no real people). Their password is only in `.env.test.local`, which is git-ignored.
+GitHub Actions runs all of these on every push, against a throwaway database. Test accounts are `cadence.test.{alpha,bravo,charlie,delta,echo}@example.com` (synthetic, no real people). `scripts/ci/create-test-users.mjs` creates them in the local stack only, with a random password per run, and refuses any other address.
