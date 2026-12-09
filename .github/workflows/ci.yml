@@ -134,42 +134,35 @@ jobs:
       SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
       SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
     steps:
+      # Fails rather than skipping, so a missing token can't let the staging link move to new
+      # code without its database changes (Vercel waits for this job, docs/DEPLOY.md step 6).
       - name: Check the release token is set
-        id: token
         run: |
           if [ -z "$SUPABASE_ACCESS_TOKEN" ]; then
-            echo "::warning title=Database changes not released::Add the SUPABASE_ACCESS_TOKEN repository secret (docs/DEPLOY.md, step 3), then run this workflow on main again."
-            echo "ready=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "ready=true" >> "$GITHUB_OUTPUT"
+            echo "::error title=Database changes not released::Add the SUPABASE_ACCESS_TOKEN repository secret (docs/DEPLOY.md, step 3), then use Re-run failed jobs on this run."
+            exit 1
           fi
 
       - uses: actions/checkout@v7
-        if: steps.token.outputs.ready == 'true'
       - uses: actions/setup-node@v7
-        if: steps.token.outputs.ready == 'true'
         with:
           node-version: 22
           cache: npm
       - name: Install the Supabase CLI
-        if: steps.token.outputs.ready == 'true'
         run: npm ci
 
       # The password is optional. Without it the CLI signs in with a short-lived role made
       # through the access token. An empty variable would be read as a blank password.
       - name: Show the migrations that will be applied
-        if: steps.token.outputs.ready == 'true'
         run: |
           [ -n "$SUPABASE_DB_PASSWORD" ] || unset SUPABASE_DB_PASSWORD
           npx supabase db push --remote="$PROJECT_REF" --dry-run
 
       - name: Apply them to cadence-dev
-        if: steps.token.outputs.ready == 'true'
         run: |
           [ -n "$SUPABASE_DB_PASSWORD" ] || unset SUPABASE_DB_PASSWORD
           npx supabase db push --remote="$PROJECT_REF" --yes
 
       - name: Report the hosted advisors
-        if: steps.token.outputs.ready == 'true'
         continue-on-error: true
         run: npx supabase issues --remote="$PROJECT_REF" --severity warning

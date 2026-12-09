@@ -3,7 +3,9 @@
 # GitHub only runs it once this file is on main; before that, or to re-test any deployment,
 # use "Run workflow" with the deployment's URL.
 #
-# The result appears on the commit as the "Hosted site checks" status.
+# The result appears on the commit as a "Hosted site checks (preview)" or
+# "Hosted site checks (production)" status. One commit can have both: a branch that is
+# fast-forwarded into main is deployed once as a preview and once as production.
 name: Hosted site checks
 
 on:
@@ -41,7 +43,7 @@ jobs:
         if: github.event_name == 'repository_dispatch'
         run: |
           gh api "repos/$GITHUB_REPOSITORY/statuses/$DEPLOYED_SHA" \
-            -f state=pending -f context="Hosted site checks" \
+            -f state=pending -f context="Hosted site checks ($DEPLOYED_ENV)" \
             -f description="Testing the $DEPLOYED_ENV deployment" -f target_url="$RUN_URL" > /dev/null
 
       - uses: actions/checkout@v7
@@ -80,7 +82,7 @@ jobs:
         run: |
           if [ "$JOB_STATUS" = success ]; then state=success; desc="Passed on the $DEPLOYED_ENV deployment"; else state=failure; desc="Failed on the $DEPLOYED_ENV deployment"; fi
           gh api "repos/$GITHUB_REPOSITORY/statuses/$DEPLOYED_SHA" \
-            -f state="$state" -f context="Hosted site checks" -f description="$desc" -f target_url="$RUN_URL" > /dev/null
+            -f state="$state" -f context="Hosted site checks ($DEPLOYED_ENV)" -f description="$desc" -f target_url="$RUN_URL" > /dev/null
 
       - name: Upload the report
         if: failure()

@@ -25,15 +25,16 @@ The everyday flow:
    tests against that real deployment and report on the commit.
 3. A pull request into `main` is merged once its checks are green.
 4. On `main`, CI runs again. When it passes, **Release database changes** applies any new
-   migrations to `cadence-dev`. Vercel deploys `main` to the staging link, and the hosted
-   checks run against it.
+   migrations to `cadence-dev`. Vercel builds `main` straight away but holds it back until
+   all three CI jobs have passed (step 6), then moves the staging link to it. The hosted
+   checks then run against it.
 
-Database changes reach `cadence-dev` only through step 4. Nobody pastes SQL into the
+Database changes reach `cadence-dev` only through the release job. Nobody pastes SQL into the
 Supabase dashboard, and nobody runs `supabase db push` against it by hand.
 
 ## One-time setup
 
-Steps 1 to 5 are needed before the first release. The workflows show warnings that point
+Steps 1 to 6 are needed before the first release. The workflows show errors that point
 back to these step numbers if something is missing.
 
 ### 1. Give Claude access to the GitHub repository
@@ -96,7 +97,26 @@ secret.
    project. Copy it from there.
 2. In GitHub, add a repository secret named `VERCEL_AUTOMATION_BYPASS_SECRET` with that value.
 
-### 6. Require the checks before merging to `main`
+### 6. Make the staging link wait for the database release
+
+Vercel builds `main` as soon as it is pushed, while CI is still testing it. Without this
+step, the staging link can move to new code a few minutes before its database changes are
+released, or even when the tests fail.
+
+1. In Vercel, open the `cadence` project → **Settings → Build and Deployment → Deployment
+   Checks** and select **Add Checks**.
+2. Choose **GitHub** and add all three CI checks: **App checks**, **Database, API and
+   browser tests** and **Release database changes to cadence-dev**. All three are needed:
+   when a test fails, the release job is skipped, and GitHub can count a skipped job as
+   passed. If the release check isn't offered yet (it only runs on `main`), add the other
+   two now and come back for it after the first release.
+3. In **Settings → Environments → Production**, check that automatic aliasing for
+   production is on. It is on by default.
+
+A deployment that is waiting shows the checks it is waiting for on its page in Vercel.
+**Force Promote** on that page skips the wait. Use it only to fix staging in a hurry.
+
+### 7. Require the checks before merging to `main`
 
 GitHub enforces this on a private repository only with GitHub Pro (US$4 a month) or a
 paid organisation plan. On the free plan, skip this step and merge only when both checks
@@ -111,13 +131,13 @@ In GitHub, open **Settings → Rules → Rulesets → New branch ruleset**:
 - Turn on **Require status checks to pass** and add **App checks** and
   **Database, API and browser tests**. These names appear after CI has run once.
 
-### 7. Switch on Google sign-in
+### 8. Switch on Google sign-in
 
 Follow section 4 of [SETUP.md](SETUP.md). When Google asks for authorised JavaScript origins,
 add the staging link as well as `http://localhost:5173`. The client secret goes only into
 the Supabase dashboard.
 
-### 8. Optional: readable stack traces in Sentry
+### 9. Optional: readable stack traces in Sentry
 
 Without this, Sentry still records errors, with minified stack traces.
 
@@ -128,7 +148,7 @@ Without this, Sentry still records errors, with minified stack traces.
 
 The build then uploads source maps to Sentry and deletes them, so they are never served.
 
-### 9. Before anyone outside the team uses staging
+### 10. Before anyone outside the team uses staging
 
 Move the Vercel team to **Pro**. The Hobby plan is for non-commercial use only.
 
@@ -148,6 +168,7 @@ or recreated.
 | `VITE_SENTRY_DSN` | the `cadence-web` DSN from Sentry (Production and Preview) |
 | `VERCEL_PREVIEW_FEEDBACK_ENABLED` | `0`, which keeps the Vercel Toolbar off previews |
 | Deployment protection | Vercel Authentication on previews, with a Protection Bypass for Automation secret |
+| Deployment Checks | **App checks**, **Database, API and browser tests** and **Release database changes to cadence-dev** (you add these in step 6) |
 
 Only public values go in `VITE_` variables, because they end up in the browser. The secret
 scan in CI fails the build if a server key ever does.
@@ -164,10 +185,20 @@ scan in CI fails the build if a server key ever does.
 Never edit a migration that has already been released. To undo one, write a new migration
 that reverses it.
 
+Write each change so the version of the site already on staging keeps working with it: add
+new columns, tables and functions in one release, and remove old ones only in a later
+release once nothing uses them. Then a website rollback is always safe, because rolling
+back the site does not roll back the database.
+
 ## Rolling back
 
-- **Website**: Vercel → `cadence` → **Deployments**, open the last good deployment, then
-  **Instant Rollback**. The staging link switches at once.
+- **Website**: in Vercel, open the `cadence` project and select **Instant Rollback** on the
+  production deployment tile. Choose the deployment to go back to, then **Continue** and
+  **Confirm Rollback**. The staging link switches at once. On the Hobby plan you can only go
+  back to the deployment just before the current one; on Pro you can pick any earlier one.
+- After a rollback, new pushes to `main` no longer go to the staging link by themselves.
+  Once the fix is merged, select **Manage** on the production deployment tile, choose the
+  new deployment and **Confirm**. That turns automatic updates back on.
 - **Database**: write and merge a migration that reverses the change. There is no automatic
   undo for migrations.
 
@@ -205,7 +236,8 @@ never created in a hosted project by accident.
 
 | Symptom | Cause and fix |
 |---|---|
-| "Database changes not released" warning on `main` | `SUPABASE_ACCESS_TOKEN` is missing (step 3). Add it, then **Actions → CI → Run workflow** on `main`. |
+| "Database changes not released" error on `main` | `SUPABASE_ACCESS_TOKEN` is missing (step 3). Add it, then open the failed run in GitHub and select **Re-run failed jobs**. |
+| Staging link doesn't update after a merge | Vercel is waiting for the CI checks (step 6). Its deployment page shows which one. If a check failed, fix it on a branch and merge again. After an Instant Rollback, see "Rolling back" above. |
 | Release job fails with a permission error | The token lacks a permission. The log names it. Add it to the token in Supabase, or create a new token with it. |
 | Hosted site checks: "Deployment is protected" | `VERCEL_AUTOMATION_BYPASS_SECRET` is missing or out of date (step 5). |
 | Hosted site checks never start | They run only once `.github/workflows/hosted-checks.yml` is on `main`. Before that, use **Actions → Hosted site checks → Run workflow** with the deployment URL. |
