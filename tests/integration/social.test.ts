@@ -259,8 +259,15 @@ describe('invite links', () => {
   it('creates a single-use link that works once and only for others', async () => {
     const inv = await rpc(A, 'create_invite');
     expect(inv.token).toHaveLength(32);
-    const { data: stored } = await A.client.from('friend_invites').select('*').eq('id', inv.id).single();
-    expect(stored).not.toHaveProperty('token_hash');   // column not readable by clients
+    const { data: stored, error: readErr } = await A.client.from('friend_invites')
+      .select('id,inviter_id,created_at,expires_at,max_uses,use_count,revoked_at').eq('id', inv.id).single();
+    expect(readErr).toBeNull();
+    expect(stored!.inviter_id).toBe(A.id);
+    // The token hash is not readable by clients: asking for it, directly or through *, is refused.
+    const { error: hashErr } = await A.client.from('friend_invites').select('token_hash').eq('id', inv.id);
+    expect(hashErr).not.toBeNull();
+    const { error: starErr } = await A.client.from('friend_invites').select('*').eq('id', inv.id);
+    expect(starErr).not.toBeNull();
     expect((await rpc(A, 'redeem_invite', { p_token: inv.token })).status).toBe('own_invite');
     expect((await rpc(C, 'redeem_invite', { p_token: 'x'.repeat(32) })).status).toBe('invalid');
     const ok = await rpc(C, 'redeem_invite', { p_token: inv.token });
