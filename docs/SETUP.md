@@ -56,8 +56,8 @@ Locally, `npx supabase start` builds a database from all of them, and `npx supab
 ## 3. Supabase dashboard settings (one-off, needs the project owner)
 
 **Authentication → URL Configuration**
-- Site URL: the staging link (later your production URL).
-- Redirect URLs: `http://localhost:5173/**`, `https://<staging link>/**` and the preview links, `https://cadence-*-cadence-88d7.vercel.app/**`.
+- Site URL: the staging link, `https://cadence-green-six.vercel.app` (later your production URL).
+- Redirect URLs: `http://localhost:5173/**`, `https://cadence-green-six.vercel.app/**` and the preview links, `https://cadence-*-cadence-88d7.vercel.app/**`.
 
 **Authentication → Sign In / Providers → Email**
 - Keep "Confirm email" on.

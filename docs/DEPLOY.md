@@ -81,10 +81,9 @@ In the Supabase dashboard for **cadence-dev**:
 1. **Realtime → Settings**: turn off **Allow public access**. Cadence only uses private
    channels, which check who may listen.
 2. **Authentication → URL Configuration**:
-   - Site URL: the staging link, for example `https://cadence-staging.vercel.app`
-     (Claude will give you the exact address).
+   - Site URL: the staging link, `https://cadence-green-six.vercel.app`.
    - Redirect URLs: keep `http://localhost:5173/**` and add:
-     - `https://<staging link>/**`
+     - `https://cadence-green-six.vercel.app/**`
      - `https://cadence-*-cadence-88d7.vercel.app/**` (preview links)
 
 ### 5. Add the Vercel bypass secret to GitHub
@@ -162,12 +161,14 @@ or recreated.
 | Project | `cadence` in the Cadence team, connected to the GitHub repository |
 | Framework, install, build, output | from `vercel.json`: Vite, `npm ci`, `npm run build`, `dist` |
 | Function region | `syd1` (Sydney), from `vercel.json` |
-| Production branch | `main` (the staging link) |
+| Node.js | 22.x |
+| Production branch | `main`, served at the staging link `https://cadence-green-six.vercel.app` |
+| Preview links | `https://cadence-git-<branch>-cadence-88d7.vercel.app` for each branch, plus one per deployment |
 | `VITE_SUPABASE_URL` | `https://grmlpeqcauejvcnfvojy.supabase.co` (Production and Preview) |
 | `VITE_SUPABASE_PUBLISHABLE_KEY` | the cadence-dev publishable key, `sb_publishable_…` (Production and Preview) |
 | `VITE_SENTRY_DSN` | the `cadence-web` DSN from Sentry (Production and Preview) |
-| `VERCEL_PREVIEW_FEEDBACK_ENABLED` | `0`, which keeps the Vercel Toolbar off previews |
-| Deployment protection | Vercel Authentication on previews, with a Protection Bypass for Automation secret |
+| `VERCEL_PREVIEW_FEEDBACK_ENABLED` | `0`. The Vercel Toolbar is also switched off for previews and production in the project settings |
+| Deployment protection | Standard Protection with Vercel Authentication: previews and deployment URLs need a Vercel sign-in (or the Protection Bypass for Automation secret), the staging link is public |
 | Deployment Checks | **App checks**, **Database, API and browser tests** and **Release database changes to cadence-dev** (you add these in step 6) |
 
 Only public values go in `VITE_` variables, because they end up in the browser. The secret
