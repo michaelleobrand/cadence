@@ -30,7 +30,7 @@ Status as of 6 December 2026. Environment: Supabase `cadence-dev` (free plan). T
 | End-to-end API and Realtime tests (`npm run test:integration`) | **Written, not run** | The build container can't reach supabase.co. Run on any machine with network access and `.env.test.local` |
 | Signed-in UI walkthrough with three real browsers | **Not done** | Same network limit. Needs a local run or a hosted preview |
 | Realtime revocation after a block | **Partial by platform design** | Data access stops immediately. An already-open room presence channel can stay connected until the next token refresh (≤ 1 hour). Mitigation: shorter token lifetime |
-| Email sending | **Dev only** | The built-in Supabase mailer is rate limited. Custom SMTP is needed before real users |
+| Email sending | **Dev only** | The built-in Supabase mailer only sends to members of the Supabase organization, at most 2 emails an hour. Custom SMTP is needed before anyone else can create an account |
 | Moderation | **Data model only** | Reports are stored and protected, but there is no moderator console yet. Review happens in the Supabase dashboard |
 | Leaked-password protection | **Off** | A Supabase Auth setting, which may need a paid plan. Decide at production setup |
 | In-Claude preview | **Guest mode only** | The preview sandbox blocks network calls, so it shows the labelled sample Friends page |

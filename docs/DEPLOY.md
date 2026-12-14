@@ -227,8 +227,11 @@ To run the browser tests against a hosted deployment instead:
 
 ```bash
 E2E_BASE_URL=https://<deployment> VERCEL_PROTECTION_BYPASS=<secret> \
-  npx playwright test tests/e2e/guest.spec.ts tests/e2e/deployment.spec.ts
+  npx playwright test tests/e2e/guest.spec.ts tests/e2e/deployment.spec.ts tests/e2e/signin.spec.ts
 ```
+
+`signin.spec.ts` stands in for the account server's replies, so it creates no accounts and
+sends no email.
 
 `create-test-users.mjs` refuses any address other than the local stack, so test accounts are
 never created in a hosted project by accident.
@@ -243,4 +246,7 @@ never created in a hosted project by accident.
 | Hosted site checks: "Deployment is protected" | `VERCEL_AUTOMATION_BYPASS_SECRET` is missing or out of date (step 5). |
 | Hosted site checks never start | They run only once `.github/workflows/hosted-checks.yml` is on `main`. Before that, use **Actions → Hosted site checks → Run workflow** with the deployment URL. |
 | Sign-in redirects to the wrong site | Supabase URL Configuration (step 4) is missing the staging or preview address. |
+| Sign-in or sign-up says "Cadence couldn’t reach its account server" | The Supabase project is paused, restarting or down. Free projects pause after a week without use: open the project in Supabase, select **Restore project**, and try again once it shows as healthy. If it is already healthy, check [status.supabase.com](https://status.supabase.com). Sentry gets an "Account server problem" event each time this happens. |
+| Sign-up says "We can’t send email to that address yet" | Supabase's built-in email sender only writes to members of your Supabase organization, at most 2 emails an hour. Test with a team address, or set up custom SMTP (`docs/SETUP.md` §3) before inviting anyone else. |
+| "Continue with Google" says it isn't set up | The Google provider is off in Supabase (step 8). |
 | Live updates stop on staging | Check **Realtime → Settings** in Supabase, and the Realtime logs. Open tabs reconnect by themselves within about 15 seconds after a Realtime restart. |

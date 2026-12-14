@@ -39,6 +39,23 @@ export function initSentry() {
   });
 }
 
+export type AuthAction = 'sign-in' | 'sign-up' | 'google' | 'password-reset' | 'new-password' | 'email-link';
+
+/**
+ * Reports that the account server failed or didn't answer while a student was signing in or up.
+ * These errors are caught and shown on the page, so without this nobody would hear about them.
+ * Sends only the step, the HTTP status (0 when no reply arrived) and the error's class name:
+ * never the email address, the server's message text or the page address.
+ */
+export function reportAuthOutage(action: AuthAction, status: number, errorName: string) {
+  if (!sentryEnabled) return;
+  Sentry.captureMessage('Account server problem', {
+    level: 'warning',
+    tags: { auth_action: action, auth_status: String(status), auth_error: errorName },
+    fingerprint: ['account-server-problem', action, String(status)],
+  });
+}
+
 /** React 19 root error hooks, so errors React catches are reported too. */
 export const reactRootOptions = sentryEnabled
   ? {

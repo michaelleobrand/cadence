@@ -61,7 +61,7 @@ Locally, `npx supabase start` builds a database from all of them, and `npx supab
 
 **Authentication → Sign In / Providers → Email**
 - Keep "Confirm email" on.
-- The built-in email sender is rate limited and meant for testing. Before real users, set up custom SMTP (Authentication → Emails → SMTP settings) with a provider such as Resend, Postmark or AWS SES.
+- The built-in email sender is for testing only: it sends just to members of your Supabase organization, at most 2 emails an hour. Anyone else trying to create an account sees "We can’t send email to that address yet". Before inviting other people, set up custom SMTP (Authentication → Emails → SMTP settings) with a provider such as Resend, Postmark or AWS SES.
 
 **Authentication → Sessions (or JWT settings)**
 - Keep the access-token lifetime at 1 hour or shorter. Realtime re-checks channel permissions when the token refreshes, so a shorter lifetime revokes access sooner after a block.

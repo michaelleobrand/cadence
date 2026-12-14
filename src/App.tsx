@@ -3,7 +3,7 @@ import { AppRouter } from './router';
 import { AppShell } from './components/AppShell';
 import { ToastProvider } from './components/toast';
 import { AppStateProvider } from './state/store';
-import { AuthProvider } from './cloud/auth';
+import { AuthNoticeRedirect, AuthProvider } from './cloud/auth';
 import { CloudProvider } from './cloud/sync';
 import { SocialProvider } from './cloud/social';
 import { Home } from './pages/Home';
@@ -25,6 +25,7 @@ export default function App() {
       <ToastProvider>
         <AuthProvider>
           <AppRouter>
+            <AuthNoticeRedirect />
             <CloudProvider>
               <SocialProvider>
                 <Routes>

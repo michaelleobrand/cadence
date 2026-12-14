@@ -72,8 +72,9 @@ jobs:
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
 
+      # signin.spec.ts stands in for the account server's replies, so it creates no accounts and sends no email.
       - name: Browser tests
-        run: npx playwright test tests/e2e/guest.spec.ts tests/e2e/deployment.spec.ts
+        run: npx playwright test tests/e2e/guest.spec.ts tests/e2e/deployment.spec.ts tests/e2e/signin.spec.ts
 
       - name: Report the result on the commit
         if: always() && github.event_name == 'repository_dispatch'
