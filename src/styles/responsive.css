@@ -144,6 +144,9 @@
   font-size: clamp(1.15rem, calc(var(--side-w) * 0.1127), 1.75rem);
   max-width: 13em; margin-inline: auto; text-wrap: balance;
 }
+/* Longer quotes step down so every one fits the column in a few balanced lines. */
+.focus-quote[data-size='m'] blockquote { font-size: clamp(1.05rem, calc(var(--side-w) * 0.094), 1.48rem); max-width: 15em; }
+.focus-quote[data-size='l'] blockquote { font-size: clamp(0.98rem, calc(var(--side-w) * 0.079), 1.26rem); max-width: 17em; }
 .focus-meta { margin-top: clamp(1.4rem, calc(var(--side-w) * 0.23), 3.4rem); text-wrap: balance; }
 
 /* Two columns, tighter: decor recedes before the cards move. */
@@ -195,6 +198,8 @@
   }
   .focus-bough { left: 0; }
   .focus-quote blockquote { font-size: clamp(1.25rem, 5cqw, 1.6rem); max-width: 16em; }
+  .focus-quote[data-size='m'] blockquote { font-size: clamp(1.12rem, 4.3cqw, 1.42rem); max-width: 18em; }
+  .focus-quote[data-size='l'] blockquote { font-size: clamp(1.02rem, 3.7cqw, 1.24rem); max-width: 20em; }
 }
 @container main (max-width: 720px) and (min-width: 520px) {
   /* Tablets: Goal and Session Plan sit side by side under the player. */

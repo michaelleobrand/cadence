@@ -58,6 +58,16 @@
 .start-study.cadence-study-button:hover { transform: translateX(-50%); }
 .start-study.cadence-study-button:active { transform: translate(-50%, 2px); }
 .start-icon { width: 0.8em; height: 0.8em; }
+.start-time { font-variant-numeric: tabular-nums lining-nums; }
+/* A running session shows a small live equaliser instead of a play triangle: the
+   timer is ticking, so the button reads as "you are in a session", not "press play". */
+.live-bars { display: inline-flex; align-items: flex-end; gap: 0.12em; width: 0.8em; height: 0.8em; }
+.live-bars i { flex: 1; height: 100%; border-radius: 1px; background: currentColor; transform-origin: bottom; animation: live-bar 1.1s ease-in-out infinite; }
+.live-bars i:nth-child(2) { animation-delay: -0.35s; }
+.live-bars i:nth-child(3) { animation-delay: -0.7s; }
+@keyframes live-bar { 0%, 100% { transform: scaleY(0.35); } 50% { transform: scaleY(1); } }
+.reduce-motion .live-bars i { animation: none; transform: scaleY(0.7); }
+.reduce-motion .live-bars i:nth-child(2) { transform: scaleY(1); }
 /* UI overlay: pinned to the hero's own corner, not to the art. */
 .home-top { position: absolute; right: 1.9rem; top: 1.15rem; display: flex; align-items: center; gap: 2.2rem; z-index: 5; }
 .home-side { position: absolute; right: 0.9rem; top: calc(var(--hero-h) * 0.18); width: 29%; display: flex; flex-direction: column; gap: 1.15rem; z-index: 2; }
@@ -165,8 +175,22 @@
 .session-plan li { padding: 0.45rem 0; border-bottom: 1px solid rgba(214, 178, 140, 0.45); font-size: 1.02rem; }
 .session-plan li:last-child { border-bottom: 0; }
 .session-plan .check.is-checked .check-label { text-decoration: line-through; color: var(--ink-muted); }
-.focus-quote { margin: auto 0 0; padding: 1.2rem 0.4rem 0; display: flex; flex-direction: column; align-items: center; gap: 1rem; color: #f3dfc4; text-align: center; }
-.focus-quote blockquote { margin: 0; font-style: italic; font-size: 1.62rem; line-height: 1.35; font-weight: 380; }
+.focus-quote { position: relative; margin: auto 0 0; padding: 1.2rem 0.4rem 0; display: flex; flex-direction: column; align-items: center; gap: 1rem; color: #f3dfc4; text-align: center; }
+.focus-quote blockquote { margin: 0; font-style: italic; font-size: 1.62rem; line-height: 1.35; font-weight: 380; text-wrap: balance; }
+.focus-quote[data-size='m'] blockquote { font-size: 1.36rem; line-height: 1.38; }
+.focus-quote[data-size='l'] blockquote { font-size: 1.16rem; line-height: 1.42; }
+.quote-body { display: flex; flex-direction: column; align-items: center; gap: 0.75rem; animation: quote-in 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.quote-body figcaption { display: flex; flex-direction: column; align-items: center; gap: 0.1rem; font-size: 0.95rem; line-height: 1.3; cursor: default; }
+.quote-author { font-variant-caps: all-small-caps; letter-spacing: 0.06em; font-size: 1.08em; color: #f6e5cc; }
+.quote-role { font-size: 0.86em; color: rgba(243, 223, 196, 0.68); font-style: italic; }
+.quote-next { position: absolute; right: -0.2rem; bottom: -0.4rem; width: 2rem; height: 2rem; border-radius: 50%; border: 0; background: rgba(243, 223, 196, 0.08); color: rgba(243, 223, 196, 0.75); display: inline-flex; align-items: center; justify-content: center; opacity: 0; transition: opacity 0.2s ease, background 0.2s ease, transform 0.2s ease; }
+.quote-next svg { width: 0.95rem; height: 0.95rem; }
+.focus-quote:hover .quote-next, .quote-next:focus-visible { opacity: 1; }
+.quote-next:hover { background: rgba(243, 223, 196, 0.18); color: #fff3df; }
+.quote-next:active { transform: scale(0.9) rotate(-12deg); }
+.quote-next:focus-visible { outline-color: #f3dfc4; }
+@media (hover: none) { .quote-next { opacity: 0.8; } }
+@keyframes quote-in { from { opacity: 0; transform: translateY(0.45rem); filter: blur(3px); } to { opacity: 1; transform: none; filter: none; } }
 .quote-rule { width: 4rem; height: 1px; background: rgba(243, 223, 196, 0.55); position: relative; }
 .quote-rule::after { content: ''; position: absolute; left: 50%; top: -2px; width: 4px; height: 4px; border-radius: 50%; background: rgba(243, 223, 196, 0.7); transform: translateX(-50%); }
 .focus-banner { position: relative; background: rgba(251, 233, 208, 0.95); border-radius: 0.9rem; padding: 0.7rem 0.9rem; font-size: 0.95rem; display: flex; flex-direction: column; gap: 0.3rem; box-shadow: 0 0.4rem 1rem rgba(0,0,0,0.3); }

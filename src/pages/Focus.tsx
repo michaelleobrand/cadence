@@ -12,8 +12,8 @@ import { isReducedMotion } from '../state/selectors';
 import { RoomFocusCard } from '../cloud/ui/RoomFocusCard';
 import { useStudyPresentation } from '../compact/StudyPresentation';
 import { isCompact } from '../compact/presentation';
-
-const QUOTE = '“Small, consistent focus builds an extraordinary\u00a0you.”';
+import { RotatingQuote } from '../components/RotatingQuote';
+import { moodsFor } from '../content/quotePicker';
 
 export function Focus() {
   const state = useAppState();
@@ -164,11 +164,11 @@ export function Focus() {
             <button type="button" className="link-quiet" onClick={() => dispatch({ type: 'timer/dismiss' })}>Dismiss</button>
           </div>
         )}
-        <figure className="focus-quote">
-          <span className="quote-rule" aria-hidden="true" />
-          <blockquote>{QUOTE}</blockquote>
-          <span className="quote-rule" aria-hidden="true" />
-        </figure>
+        <RotatingQuote
+          moods={moodsFor(timer.phase, timer.status, outcome === 'completed')}
+          moodKey={`${timer.phase}:${timer.status}:${outcome ?? ''}`}
+          rotateMs={running ? 180_000 : 75_000}
+        />
         <p className="focus-meta">
           {state.records.length} records collected · <Link to="/settings" className="link-quiet">{state.settings.demoDuration ? 'Demo: 10 s' : `${state.settings.focusMinutes} min focus`}</Link>
         </p>
