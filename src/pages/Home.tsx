@@ -1,9 +1,11 @@
+import type { CSSProperties } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { CalendarDays, ChartColumn, ChevronRight, ClipboardList, Play, Target, Users } from 'lucide-react';
 import flameArt from '../assets/cvp/ui/flame.svg';
 import { OnlinePill, ProfileMenu } from '../components/TopBar';
 import { ArtImg, Avatar, Card, CardTitle, CheckBox, PresenceDot, ProgressBar } from '../components/ui';
 import { avatarFor } from '../state/avatars';
+import { subjectColor } from '../state/subjects';
 import { useAppState, useDispatch } from '../state/store';
 import { methodsProgress, sessionsThisWeek, todaysTasks, upcomingTests } from '../state/selectors';
 import { countdownLabel, formatMinutes } from '../state/dates';
@@ -122,7 +124,7 @@ export function Home() {
           <CardTitle icon={<ClipboardList />} aside={<span className="muted">{tasks.length} tasks · ~{formatMinutes(totalMin)}</span>}>Today’s Plan</CardTitle>
           <ul className="plan-list">
             {tasks.map((t) => (
-              <li key={t.id} className={t.done ? 'is-done' : ''}>
+              <li key={t.id} className={t.done ? 'is-done' : ''} style={{ '--tone': subjectColor(t.subject) } as CSSProperties}>
                 <CheckBox
                   shape="round"
                   checked={t.done}

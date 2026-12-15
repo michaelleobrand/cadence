@@ -68,16 +68,16 @@ export function Settings() {
   const study = (
     <Card className="set-card">
       <h2 className="set-title">Study</h2>
-      <Row label="Default Focus Duration">
+      <Row label="Default focus duration">
         <Segmented label="Default focus duration" className="seg-4" value={settings.focusMinutes} onChange={(v) => set({ focusMinutes: v })} options={[25, 45, 60, 90].map((m) => ({ value: m, label: `${m} min` }))} />
       </Row>
-      <Row label="Short Break">
+      <Row label="Short break">
         <Segmented label="Short break" className="seg-3" value={settings.shortBreakMinutes} onChange={(v) => set({ shortBreakMinutes: v })} options={[5, 10, 15].map((m) => ({ value: m, label: `${m} min` }))} />
       </Row>
-      <Row label="Long Break">
+      <Row label="Long break">
         <Segmented label="Long break" className="seg-3" value={settings.longBreakMinutes} onChange={(v) => set({ longBreakMinutes: v })} options={[15, 20, 30].map((m) => ({ value: m, label: `${m} min` }))} />
       </Row>
-      <Row label="Auto-Start Next Session"><Toggle label="Auto-start next session" checked={settings.autoStart} onChange={(v) => set({ autoStart: v })} /></Row>
+      <Row label="Auto-start next session"><Toggle label="Auto-start next session" checked={settings.autoStart} onChange={(v) => set({ autoStart: v })} /></Row>
       <button type="button" className="set-row set-row-btn" onClick={() => go('sound')}>
         <span className="set-label">Sound &amp; music</span>
         <span className="set-control muted">{musicSummary(settings)} <ChevronRight size="1.2rem" aria-hidden="true" /></span>
@@ -90,8 +90,8 @@ export function Settings() {
       <Card className="set-card">
         <h2 className="set-title">General</h2>
         <Row label="Language" htmlFor="lang"><SelectBox id="lang" value={settings.language} onChange={(v) => set({ language: v })} options={[['en-AU', 'English'], ['en-US', 'English (US)']]} /></Row>
-        <Row label="Time Zone" htmlFor="tz"><SelectBox id="tz" value={settings.timeZone} onChange={(v) => set({ timeZone: v })} options={ZONES} /></Row>
-        <Row label="Start of Week">
+        <Row label="Time zone" htmlFor="tz"><SelectBox id="tz" value={settings.timeZone} onChange={(v) => set({ timeZone: v })} options={ZONES} /></Row>
+        <Row label="Start of week">
           <Segmented label="Start of week" className="seg-2" value={settings.weekStart} onChange={(v) => set({ weekStart: v })} options={[{ value: 'monday', label: 'Monday' }, { value: 'sunday', label: 'Sunday' }]} />
         </Row>
       </Card>

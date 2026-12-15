@@ -66,8 +66,16 @@ function useThumb(items: React.MutableRefObject<(HTMLElement | null)[]>, active:
 /** Pill tabs. Arrow keys move between tabs (roving tabindex). */
 export function Tabs<T extends string>({ tabs, value, onChange, label, className = '' }: { tabs: { id: T; label: string }[]; value: T; onChange: (v: T) => void; label: string; className?: string }) {
   const refs = useRef<(HTMLElement | null)[]>([]);
+  const listRef = useRef<HTMLDivElement>(null);
   const active = tabs.findIndex((t) => t.id === value);
   const thumb = useThumb(refs, active);
+  // On a narrow screen the row scrolls: keep the chosen tab in view.
+  useEffect(() => {
+    const list = listRef.current; const el = refs.current[active];
+    if (!list || !el || list.scrollWidth <= list.clientWidth + 1) return;
+    const calm = document.documentElement.classList.contains('reduce-motion') || matchMedia('(prefers-reduced-motion: reduce)').matches;
+    list.scrollTo({ left: el.offsetLeft - (list.clientWidth - el.offsetWidth) / 2, behavior: calm ? 'auto' : 'smooth' });
+  }, [active]);
   const onKey = (e: KeyboardEvent, i: number) => {
     let n = -1;
     if (e.key === 'ArrowRight') n = (i + 1) % tabs.length;
@@ -75,7 +83,7 @@ export function Tabs<T extends string>({ tabs, value, onChange, label, className
     if (n >= 0) { e.preventDefault(); onChange(tabs[n].id); refs.current[n]?.focus(); }
   };
   return (
-    <div className={`tabs ${className}`} role="tablist" aria-label={label}>
+    <div ref={listRef} className={`tabs ${className}`} role="tablist" aria-label={label}>
       {thumb}
       {tabs.map((t, i) => (
         <button
@@ -123,9 +131,11 @@ export function Toggle({ checked, onChange, label }: { checked: boolean; onChang
 }
 
 export function CheckBox({ checked, onChange, label, shape = 'square', hideLabel }: { checked: boolean; onChange: () => void; label: ReactNode; shape?: 'square' | 'round'; hideLabel?: boolean }) {
+  // Animate only boxes the person has ticked here, not ones that load already ticked.
+  const [touched, setTouched] = useState(false);
   return (
-    <label className={`check check-${shape} ${checked ? 'is-checked' : ''}`}>
-      <input type="checkbox" checked={checked} onChange={onChange} />
+    <label className={`check check-${shape}${checked ? ' is-checked' : ''}${touched ? ' is-touched' : ''}`}>
+      <input type="checkbox" checked={checked} onChange={() => { setTouched(true); onChange(); }} />
       <span className="check-box" aria-hidden="true">{checked && <Check size="0.85em" strokeWidth={3} />}</span>
       <span className={hideLabel ? 'sr-only' : 'check-label'}>{label}</span>
     </label>

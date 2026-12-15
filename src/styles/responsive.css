@@ -253,7 +253,7 @@
 /* Two-column page grids collapse when either column would get too narrow to
    hold its rows (measured: friend rows and calendar day lists need ~26rem). */
 @container main (max-width: 880px) {
-  .grid-2, .friends-grid, .calendar-grid, .courses-grid, .store-grid, .lesson-grid { grid-template-columns: minmax(0, 1fr); }
+  .grid-2, .friends-grid, .calendar-grid, .courses-grid, .store-grid, .lesson-grid, .progress-grid { grid-template-columns: minmax(0, 1fr); }
   .lesson-side { position: static; }
 }
 @container main (max-width: 720px) {
@@ -296,8 +296,6 @@
 @container main (max-width: 560px) {
   .friend-row, .friends-list .friend-row { gap: 0.7rem; grid-template-columns: 3rem minmax(0, 1fr) auto; }
   .friend-name { font-size: 1.2rem; }
-  .activity li { grid-template-columns: 2.5rem minmax(0, 1fr) auto; }
-  .activity li > :nth-child(3), .activity li > :nth-child(4) { grid-column: 2; }
   .together-card .btn-wide { width: 100%; padding: 0 1rem; }
   .avatar-picker { grid-template-columns: repeat(3, 1fr); }
 }
@@ -331,7 +329,7 @@
   .set-title { font-size: 1.35rem; }
   .set-row { flex-wrap: wrap; padding-left: 0.2rem; row-gap: 0.4rem; padding-block: 0.5rem; }
   .set-control { flex-wrap: wrap; max-width: 100%; }
-  .set-control .select-box { width: 100%; }
+  .set-control .select-box, .set-control .segmented { width: 100%; }
   .set-row:has(.select-box) .set-control, .set-row:has(.segmented) .set-control { flex-basis: 100%; justify-content: flex-start; }
 }
 
