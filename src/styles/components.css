@@ -123,19 +123,37 @@
 .round-btn.sm svg { width: 0.95rem; height: 0.95rem; }
 
 /* ---------- Tabs & segmented ---------- */
-.tabs { display: inline-flex; border: 1px solid rgba(205, 160, 118, 0.8); border-radius: 1.6rem; background: rgba(253, 236, 214, 0.55); box-shadow: var(--shadow-soft); padding: 0; overflow: hidden; }
-.tab { height: 2.55rem; padding: 0 1.85rem; border: 0; background: none; font-size: 1.12rem; color: var(--ink); border-left: 1px solid rgba(205, 160, 118, 0.6); }
-.tab:first-child { border-left: 0; }
-.tab.is-active { background: var(--terracotta); color: #fff4e6; border-radius: 1.6rem; border-left-color: transparent; }
-.tab.is-active + .tab { border-left-color: transparent; }
-.tab:not(.is-active):hover { background: rgba(255, 245, 230, 0.7); }
-.segmented { display: inline-flex; border: 1px solid rgba(205, 160, 118, 0.85); border-radius: 1.4rem; background: rgba(255, 245, 232, 0.5); overflow: hidden; }
-.segment { position: relative; display: inline-flex; align-items: center; justify-content: center; min-width: 6.4rem; height: 2.15rem; padding: 0 1rem; cursor: pointer; font-size: 1.02rem; border-left: 1px solid rgba(205, 160, 118, 0.55); }
-.segment:first-child { border-left: 0; }
+/* Pill controls (tabs and segmented choices): a recessed paper track, no dividers, and a
+   raised terracotta thumb that slides to the chosen option with a little spring. */
+.tabs, .segmented {
+  position: relative; display: inline-flex; align-items: center; isolation: isolate;
+  padding: 0.22rem; gap: 0.1rem; border: 0; border-radius: 1.6rem;
+  background: rgba(214, 170, 128, 0.22);
+  box-shadow: inset 0 1px 2px rgba(110, 66, 36, 0.16), inset 0 0 0 1px rgba(190, 145, 105, 0.22);
+}
+.pill-thumb {
+  position: absolute; z-index: 0; top: 0.22rem; bottom: 0.22rem; left: 0; border-radius: 1.4rem; pointer-events: none;
+  background: linear-gradient(180deg, #b95d38, var(--terracotta));
+  box-shadow: inset 0 1px 0 rgba(255, 220, 190, 0.35), 0 2px 0 var(--terracotta-deep), 0 4px 10px rgba(137, 62, 37, 0.25);
+}
+.pill-thumb.is-ready { transition: transform 0.38s cubic-bezier(.3, 1.35, .45, 1), width 0.38s cubic-bezier(.3, 1.35, .45, 1); }
+.tab {
+  position: relative; z-index: 1; height: 2.35rem; padding: 0 1.6rem; border: 0; border-radius: 1.4rem;
+  background: none; font-size: 1.1rem; color: var(--ink-soft); transition: color 0.2s ease, background 0.2s ease;
+}
+.tab.is-active { color: #fff4e6; }
+.tab:not(.is-active):hover { color: var(--ink); background: rgba(255, 245, 230, 0.55); }
+.tab:active { transform: translateY(1px); }
+.segmented { border-radius: 1.4rem; }
+.segment {
+  position: relative; z-index: 1; display: inline-flex; align-items: center; justify-content: center;
+  min-width: 6.2rem; height: 2.05rem; padding: 0 1rem; border-radius: 1.2rem; cursor: pointer;
+  font-size: 1.02rem; color: var(--ink-soft); transition: color 0.2s ease, background 0.2s ease;
+}
 .segment input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
-.segment.is-active { background: var(--terracotta); color: #fff4e6; border-radius: 1.4rem; border-color: transparent; }
-.segment.is-active + .segment { border-left-color: transparent; }
-.segment:has(input:focus-visible) { outline: 2px solid #6d452d; outline-offset: -3px; }
+.segment.is-active { color: #fff4e6; }
+.segment:not(.is-active):hover { color: var(--ink); background: rgba(255, 245, 230, 0.55); }
+.segment:has(input:focus-visible) { outline: 2px solid #6d452d; outline-offset: 1px; }
 .seg-2 .segment { min-width: 9.6rem; }
 
 /* ---------- Toggle & checkbox ---------- */

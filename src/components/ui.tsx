@@ -1,5 +1,5 @@
 import { createPortal } from 'react-dom';
-import { useEffect, useId, useRef, type ReactNode, type KeyboardEvent, type HTMLAttributes, type CSSProperties } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type KeyboardEvent, type HTMLAttributes, type CSSProperties } from 'react';
 import { Check, X } from 'lucide-react';
 import type { Presence } from '../state/types';
 import { art, type ArtName } from '../assets/cvpArt';
@@ -41,9 +41,33 @@ export function Avatar({ name, src, srcSet, size = 'md' }: { name: string; src?:
   );
 }
 
+/**
+ * A sliding "thumb" behind the active option of a pill control. It is measured from the
+ * active element, so it fits any label, and it only animates after the first measure so
+ * nothing slides in from the edge when a page opens.
+ */
+function useThumb(items: React.MutableRefObject<(HTMLElement | null)[]>, active: number) {
+  const [box, setBox] = useState<{ x: number; w: number; ready: boolean } | null>(null);
+  useLayoutEffect(() => {
+    const el = items.current[active];
+    if (!el) { setBox(null); return; }
+    const update = () => setBox((b) => ({ x: el.offsetLeft, w: el.offsetWidth, ready: b !== null }));
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    if (el.parentElement) ro.observe(el.parentElement);
+    return () => ro.disconnect();
+  }, [active, items]);
+  return box && box.w > 0
+    ? <span className={`pill-thumb${box.ready ? ' is-ready' : ''}`} aria-hidden="true" style={{ width: box.w, transform: `translateX(${box.x}px)` }} />
+    : null;
+}
+
 /** Pill tabs. Arrow keys move between tabs (roving tabindex). */
 export function Tabs<T extends string>({ tabs, value, onChange, label, className = '' }: { tabs: { id: T; label: string }[]; value: T; onChange: (v: T) => void; label: string; className?: string }) {
-  const refs = useRef<(HTMLButtonElement | null)[]>([]);
+  const refs = useRef<(HTMLElement | null)[]>([]);
+  const active = tabs.findIndex((t) => t.id === value);
+  const thumb = useThumb(refs, active);
   const onKey = (e: KeyboardEvent, i: number) => {
     let n = -1;
     if (e.key === 'ArrowRight') n = (i + 1) % tabs.length;
@@ -52,6 +76,7 @@ export function Tabs<T extends string>({ tabs, value, onChange, label, className
   };
   return (
     <div className={`tabs ${className}`} role="tablist" aria-label={label}>
+      {thumb}
       {tabs.map((t, i) => (
         <button
           key={t.id}
@@ -74,10 +99,13 @@ export function Tabs<T extends string>({ tabs, value, onChange, label, className
 /** Segmented single choice, exposed as a radio group. */
 export function Segmented<T extends string | number>({ options, value, onChange, label, className = '' }: { options: { value: T; label: string }[]; value: T; onChange: (v: T) => void; label: string; className?: string }) {
   const name = useId();
+  const refs = useRef<(HTMLElement | null)[]>([]);
+  const thumb = useThumb(refs, options.findIndex((o) => o.value === value));
   return (
     <div className={`segmented ${className}`} role="radiogroup" aria-label={label}>
-      {options.map((o) => (
-        <label key={String(o.value)} className={`segment ${o.value === value ? 'is-active' : ''}`}>
+      {thumb}
+      {options.map((o, i) => (
+        <label key={String(o.value)} ref={(el) => { refs.current[i] = el; }} className={`segment ${o.value === value ? 'is-active' : ''}`}>
           <input type="radio" name={name} checked={o.value === value} onChange={() => onChange(o.value)} />
           <span>{o.label}</span>
         </label>
