@@ -197,11 +197,12 @@ export function Calendar() {
                         <div role="gridcell" key={d} className="cal-cell" aria-selected={d === selected}>
                           <button type="button" className={cls} data-date={d} tabIndex={d === selected ? 0 : -1} onClick={() => select(d)} onKeyDown={(e) => onGridKey(e, d)} aria-label={describe(d)} aria-current={d === today ? 'date' : undefined}>
                             <span className="cal-num">{dt.getDate()}</span>
+                            {testEvs.length > 0 && <Flag className="cal-flag" aria-hidden="true" strokeWidth={2.4} />}
                             {visible.length > 0 && (
                               <span className="cal-marks" aria-hidden="true">
                                 {visible.slice(0, max).map((e) => (
                                   <span key={e.id} className={`cal-chip${e.kind === 'test' ? ' is-test' : ''}${e.done ? ' is-done' : ''}`} style={tone(e)}>
-                                    {e.kind === 'test' ? <Flag className="cal-chip-icon" strokeWidth={2.4} /> : e.done ? <Check className="cal-chip-icon" strokeWidth={3} /> : null}
+                                    {e.kind !== 'test' && e.done ? <Check className="cal-chip-icon" strokeWidth={3} /> : null}
                                     <span className="cal-chip-text">{e.kind === 'test' ? e.title : e.subject ?? e.title}</span>
                                   </span>
                                 ))}

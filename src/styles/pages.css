@@ -403,7 +403,7 @@
 .crate { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); gap: 1rem; max-height: 26rem; overflow: auto; }
 .crate li { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 0.3rem; }
 .crate-record { width: 5.5rem; height: auto; }
-.crate-title { font-size: 0.95rem; }
+.crate-title { font-size: 0.95rem; text-wrap: balance; }
 .crate small { color: var(--ink-muted); font-size: 0.82rem; }
 
 /* Study presentation: "Use study resources" and the full-screen offer, a quiet row at

@@ -26,10 +26,11 @@ const pick = <T,>(xs: readonly T[]) => xs[Math.floor(Math.random() * xs.length)]
 type Voice = (ac: AudioContext, out: AudioNode, t: number, wet: AudioNode | null) => void;
 
 const SOUNDS: Record<Sfx, Voice> = {
-  // A light wooden tick for ordinary buttons.
+  // A light wooden tick for ordinary buttons. The most frequent sound, so it stays the
+  // softest, but loud enough to be felt on laptop speakers (about 8 dB under "press").
   tap: (ac, out, t) => {
-    noiseBurst(ac, out, t, { gain: 0.11, dur: 0.028, freq: 2300 + rnd(300), q: 5 });
-    blip(ac, out, t, 1500 + rnd(80), 1100, 0.045, 0.035);
+    noiseBurst(ac, out, t, { gain: 0.2, dur: 0.028, freq: 2300 + rnd(300), q: 5 });
+    blip(ac, out, t, 1500 + rnd(80), 1100, 0.1, 0.04);
   },
   // Primary actions: the tick plus a small marimba note.
   press: (ac, out, t, wet) => {
@@ -37,8 +38,8 @@ const SOUNDS: Record<Sfx, Voice> = {
     pluck(ac, out, t + 0.005, N.D6, { gain: 0.13, decay: 0.22, ratio: 4, index: 1.6, detuneCents: rnd(12), wet: 0.12, wetNode: wet });
   },
   nav: (ac, out, t) => {
-    noiseBurst(ac, out, t, { gain: 0.1, dur: 0.03, freq: 1700 + rnd(200), q: 4 });
-    blip(ac, out, t, 1150 + rnd(60), 880, 0.03, 0.035);
+    noiseBurst(ac, out, t, { gain: 0.18, dur: 0.03, freq: 1700 + rnd(200), q: 4 });
+    blip(ac, out, t, 1150 + rnd(60), 880, 0.085, 0.04);
   },
   tab: (ac, out, t) => {
     noiseBurst(ac, out, t, { gain: 0.07, dur: 0.025, freq: 2600, q: 5 });

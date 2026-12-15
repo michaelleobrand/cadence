@@ -308,6 +308,9 @@
   .store-banner-text { max-width: 78%; padding: 1.2rem 1.3rem; }
   .store-banner-text h2 { font-size: 1.6rem; }
   .theme-row, .tile-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
+  /* Price and Preview each get their own room on a half-width tile. */
+  .theme-foot { gap: 0.4rem; }
+  .theme-foot .btn-pill { height: 1.75rem; padding: 0 0.6rem; font-size: 0.86rem; }
   .coin-balance { font-size: 1rem; }
 }
 
@@ -328,6 +331,8 @@
   .set-card { padding: 0.9rem 1rem 0.5rem; }
   .set-title { font-size: 1.35rem; }
   .set-row { flex-wrap: wrap; padding-left: 0.2rem; row-gap: 0.4rem; padding-block: 0.5rem; }
+  /* A long label wraps beside its switch, so every switch stays on the right edge. */
+  .set-label { flex: 1 1 0; min-width: 0; }
   .set-control { flex-wrap: wrap; max-width: 100%; }
   .set-control .select-box, .set-control .segmented { width: 100%; }
   .set-row:has(.select-box) .set-control, .set-row:has(.segmented) .set-control { flex-basis: 100%; justify-content: flex-start; }
@@ -336,11 +341,23 @@
 /* Progress */
 @container main (max-width: 560px) {
   .bar-track { width: 1.6rem; }
+  /* Three tiles still fit a phone when each stacks icon, number and words, instead of the
+     third one running off the card. */
+  .stat-row { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
+  .stat-row > div { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; justify-items: start; align-content: start; row-gap: 0.1rem; padding: 0.7rem 0.75rem 0.75rem; }
+  .stat-row svg { grid-row: auto; width: 1.3rem; height: 1.3rem; margin-bottom: 0.25rem; }
   .stat-row strong { font-size: 1.5rem; }
+  .stat-row span { line-height: 1.25; }
 }
 
 /* Modals stay inside short or narrow windows. */
 .modal { max-height: 90dvh; }
+/* Phones: a dialog gives its content the width instead of spending it on margins. */
+@media (max-width: 640px) {
+  .modal-backdrop { padding: 0.75rem; }
+  .modal { padding: 1.3rem 1.15rem 1.1rem; }
+  .modal-close { top: 0.6rem; right: 0.6rem; }
+}
 
 /* Tabs and segmented controls: labels never wrap; on narrow screens the
    tabs scroll sideways and segments share the width. */
