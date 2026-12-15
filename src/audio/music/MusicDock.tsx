@@ -28,6 +28,8 @@ export interface MusicApi {
   apple: { kit: boolean; signedIn: boolean; signIn: () => void };
   play: () => void;
   pause: () => void;
+  /** Builds the player again after a load error. */
+  retry: () => void;
   /** The Study page offers a spot for the player; without one it floats in a corner. */
   registerSlot: (el: HTMLElement | null) => void;
   /** Music services are off in the embedded preview build, which blocks third-party frames. */
@@ -66,10 +68,10 @@ export function resolveMusicRef(settings: Settings): MusicRef | null {
   return r.ref.service === 'apple' ? { ...r.ref, storefront: storefrontFor(settings) } : r.ref;
 }
 
-/** Player heights, in CSS pixels. YouTube must be at least 200×200 to play. */
-export function playerHeight(kind: PlayerKind | null, where: 'slot' | 'corner', width: number): number {
+/** Floating player heights, in CSS pixels. YouTube must be at least 200×200 to play. */
+export function playerHeight(kind: PlayerKind | null, width: number): number {
   switch (kind) {
-    case 'spotify': return where === 'slot' ? 152 : 80;
+    case 'spotify': return 80;
     case 'youtube': return Math.max(200, Math.round((width * 9) / 16));
     case 'apple-embed': return 175;
     case 'apple-kit': return 64;
@@ -109,6 +111,7 @@ export function MusicProvider({ children }: { children: ReactNode }) {
   const [needsTap, setNeedsTap] = useState(false);
   const [nowPlaying, setNowPlaying] = useState<NowPlaying | null>(null);
   const [appleSignedIn, setAppleSignedIn] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const hostRef = useRef<HTMLDivElement | null>(null);
   const playerRef = useRef<MusicPlayer | null>(null);
   const stateRef = useRef<PlayerState | 'off'>('off');
@@ -155,7 +158,7 @@ export function MusicProvider({ children }: { children: ReactNode }) {
       onNowPlaying: setNowPlaying,
     };
     let p: MusicPlayer;
-    if (kind === 'spotify') p = createSpotifyPlayer(host, 152, cb);
+    if (kind === 'spotify') p = createSpotifyPlayer(host, 80, cb);
     else if (kind === 'youtube') p = createYouTubePlayer(host, cb);
     else if (kind === 'apple-kit' && appleToken) p = createAppleKitPlayer(appleToken, cb);
     else p = createAppleEmbed(host, cb);
@@ -171,7 +174,7 @@ export function MusicProvider({ children }: { children: ReactNode }) {
       setPlayerState('off');
     };
     // Rebuilt only when the kind of player changes; a new link is loaded below instead.
-  }, [wanted, kind, appleToken, startPlayback]);
+  }, [wanted, kind, appleToken, startPlayback, attempt]);
 
   // A different link for the same kind of player loads into the existing one.
   useEffect(() => {
@@ -217,6 +220,7 @@ export function MusicProvider({ children }: { children: ReactNode }) {
     },
     play: () => { setEverPlayed(true); playerRef.current?.play(); },
     pause: () => playerRef.current?.pause(),
+    retry: () => setAttempt((n) => n + 1),
     registerSlot,
     available,
   }), [ref, kind, playerState, error, needsTap, nowPlaying, appleSignedIn, registerSlot, available]);
@@ -290,7 +294,7 @@ function MusicDock({ api, dock, hostRef, slot, wanted, sessionActive, onFocusPag
   const visible = wanted && (inSlot || corner);
   const where: 'slot' | 'corner' = inSlot ? 'slot' : 'corner';
   const cornerWidth = api.kind === 'youtube' ? 356 : 320;
-  const height = inSlot && box ? box.height : playerHeight(api.kind, 'corner', cornerWidth);
+  const height = inSlot && box ? box.height : playerHeight(api.kind, cornerWidth);
   const style: React.CSSProperties = inSlot && box
     ? { top: box.top, left: box.left, width: box.width, height, clipPath: box.clip === 'none' ? undefined : box.clip }
     : { width: cornerWidth };

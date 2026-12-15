@@ -132,7 +132,7 @@ export function createSpotifyPlayer(host: HTMLElement, height: number, cb: Playe
       });
     });
   }, () => {
-    if (!dead) cb.onError('Spotify’s player didn’t load. Check your connection, or turn off a blocker for open.spotify.com.');
+    if (!dead) cb.onError('Spotify didn’t load. Check your connection or ad blocker.');
   });
 
   let switching: number | undefined;
@@ -254,7 +254,7 @@ export function createYouTubePlayer(host: HTMLElement, cb: PlayerCallbacks): Mus
       },
     });
   }, () => {
-    if (!dead) cb.onError('YouTube’s player didn’t load. Check your connection, or turn off a blocker for youtube.com.');
+    if (!dead) cb.onError('YouTube didn’t load. Check your connection or ad blocker.');
   });
 
   return {
@@ -404,7 +404,7 @@ export function createAppleKitPlayer(token: string, cb: PlayerCallbacks): AppleK
     cb.onState('ready');
     void queue().then(() => { if (wantPlay) void i.play().catch(() => undefined); }, () => cb.onError('Apple Music couldn’t open that link.'));
   }, () => {
-    if (!dead) cb.onError('Apple Music didn’t load. Check your connection, or try the Apple Music player instead.');
+    if (!dead) cb.onError('Apple Music didn’t load. Check your connection or ad blocker.');
   });
 
   return {

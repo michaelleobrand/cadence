@@ -33,10 +33,13 @@ function writeSeen(s: Store, ids: string[]): void {
  * across visits). Once every match has been seen, that set starts over. Never returns
  * `avoid` (the quote on screen) while there is another choice.
  */
-export function pickQuote(moods: QuoteMood[], avoid?: string, opts: { rand?: () => number; pool?: Quote[]; storage?: Store } = {}): Quote {
-  const { rand = Math.random, pool = QUOTES, storage = store() } = opts;
-  const matches = pool.filter((q) => q.moods.some((m) => moods.includes(m)));
-  const list = matches.length ? matches : pool;
+export function pickQuote(moods: QuoteMood[], avoid?: string, opts: { rand?: () => number; pool?: Quote[]; storage?: Store; maxLength?: number } = {}): Quote {
+  const { rand = Math.random, pool = QUOTES, storage = store(), maxLength = Infinity } = opts;
+  // When space is short, only quotes that fit; if none in this mood do, the shortest in any mood.
+  const fits = pool.filter((q) => q.text.length <= maxLength);
+  const sized = fits.length ? fits : [...pool].sort((a, b) => a.text.length - b.text.length).slice(0, 12);
+  const matches = sized.filter((q) => q.moods.some((m) => moods.includes(m)));
+  const list = matches.length ? matches : sized;
   let seen = readSeen(storage);
   let fresh = list.filter((q) => !seen.includes(q.id) && q.id !== avoid);
   if (fresh.length === 0) {

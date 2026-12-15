@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import { useEffect, useId, useRef, type ReactNode, type KeyboardEvent, type HTMLAttributes, type CSSProperties } from 'react';
 import { Check, X } from 'lucide-react';
 import type { Presence } from '../state/types';
@@ -129,7 +130,8 @@ export function Modal({ open, title, onClose, children, footer, wide }: { open: 
     return () => { document.removeEventListener('keydown', onKey); prev?.focus?.(); };
   }, [open]);
   if (!open) return null;
-  return (
+  // Rendered at the shell's root so no card or scrolling column can clip it or paint over it.
+  return createPortal(
     <div className="modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div ref={ref} className={`modal paper ${wide ? 'modal-wide' : ''}`} role="dialog" aria-modal="true" aria-labelledby={titleId}>
         <button type="button" className="icon-btn modal-close" onClick={onClose} aria-label="Close dialog"><X size="1.1rem" /></button>
@@ -137,7 +139,8 @@ export function Modal({ open, title, onClose, children, footer, wide }: { open: 
         <div className="modal-body">{children}</div>
         {footer && <div className="modal-footer">{footer}</div>}
       </div>
-    </div>
+    </div>,
+    document.querySelector('.shell') ?? document.body,
   );
 }
 

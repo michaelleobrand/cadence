@@ -7,6 +7,7 @@ import './assets/cvp/ui/cadence-theme.css';
 import './styles/components.css';
 import './styles/pages.css';
 import './styles/social.css';
+import './styles/sound.css';
 import './styles/responsive.css';
 
 initSentry();

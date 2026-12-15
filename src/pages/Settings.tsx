@@ -1,18 +1,21 @@
 import { useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Bell, ChevronDown, ChevronRight, CircleHelp, Monitor, Settings as Gear, ShieldCheck, SlidersHorizontal, User } from 'lucide-react';
+import { Bell, ChevronDown, ChevronRight, CircleHelp, Monitor, Settings as Gear, ShieldCheck, SlidersHorizontal, User, Volume2 } from 'lucide-react';
 import { PageHeader } from '../components/PageHeader';
 import { Card, Modal, Segmented, Toggle } from '../components/ui';
 import { useToast } from '../components/toast';
 import { useAppState, useDispatch } from '../state/store';
 import type { Settings as S } from '../state/types';
 import { playChime } from '../timer/chime';
+import { playSfx } from '../audio/sfx';
+import { MusicPicker, musicSummary } from '../audio/music/MusicPicker';
 import { AccountPanel, PrivacyPanel } from '../cloud/ui/AccountPanels';
 import { useAuth } from '../cloud/auth';
 
-type Section = 'general' | 'notifications' | 'appearance' | 'study' | 'account' | 'privacy' | 'help';
+type Section = 'general' | 'sound' | 'notifications' | 'appearance' | 'study' | 'account' | 'privacy' | 'help';
 const SECTIONS: { id: Section; label: string; icon: typeof Gear }[] = [
   { id: 'general', label: 'General', icon: Gear },
+  { id: 'sound', label: 'Sound & Music', icon: Volume2 },
   { id: 'notifications', label: 'Notifications', icon: Bell },
   { id: 'appearance', label: 'Appearance', icon: Monitor },
   { id: 'study', label: 'Study Preferences', icon: SlidersHorizontal },
@@ -58,7 +61,6 @@ export function Settings() {
   const toast = useToast();
   const [params, setParams] = useSearchParams();
   const section = (params.get('section') as Section) || 'general';
-  const [soundOpen, setSoundOpen] = useState(false);
   const [resetOpen, setResetOpen] = useState(false);
   const set = (patch: Partial<S>) => dispatch({ type: 'settings/update', patch });
   const go = (s: Section) => setParams(s === 'general' ? {} : { section: s }, { replace: true });
@@ -76,20 +78,10 @@ export function Settings() {
         <Segmented label="Long break" className="seg-3" value={settings.longBreakMinutes} onChange={(v) => set({ longBreakMinutes: v })} options={[15, 20, 30].map((m) => ({ value: m, label: `${m} min` }))} />
       </Row>
       <Row label="Auto-Start Next Session"><Toggle label="Auto-start next session" checked={settings.autoStart} onChange={(v) => set({ autoStart: v })} /></Row>
-      <button type="button" className="set-row set-row-btn" aria-expanded={soundOpen} onClick={() => setSoundOpen((o) => !o)}>
-        <span className="set-label">Sound</span>
-        <span className="set-control muted">{settings.sound ? 'Chime on' : 'Off'} <ChevronRight size="1.2rem" className={soundOpen ? 'rot-90' : ''} aria-hidden="true" /></span>
+      <button type="button" className="set-row set-row-btn" onClick={() => go('sound')}>
+        <span className="set-label">Sound &amp; music</span>
+        <span className="set-control muted">{musicSummary(settings)} <ChevronRight size="1.2rem" aria-hidden="true" /></span>
       </button>
-      {soundOpen && (
-        <div className="set-sub">
-          <Row label="Completion chime"><Toggle label="Completion chime" checked={settings.sound} onChange={(v) => set({ sound: v })} /></Row>
-          <Row label="Volume" htmlFor="vol">
-            <input id="vol" type="range" min={0} max={1} step={0.05} value={settings.volume} onChange={(e) => set({ volume: Number(e.target.value) })} className="range" />
-            <button type="button" className="btn btn-outline btn-sm" onClick={() => playChime(settings.volume)}>Test</button>
-          </Row>
-          <p className="fine">The chime is generated in the browser. No music is streamed in this prototype.</p>
-        </div>
-      )}
     </Card>
   );
 
@@ -107,8 +99,38 @@ export function Settings() {
     </>
   );
 
+  const tryButtons = () => {
+    playSfx('tap', { force: true });
+    playSfx('check', { force: true, delay: 0.28 });
+    playSfx('coins', { force: true, delay: 0.75 });
+  };
+  const sound = (
+    <>
+      <Card className="set-card">
+        <h2 className="set-title">Sound</h2>
+        <Row label="Button sounds">
+          <button type="button" className="btn btn-outline btn-sm" data-sfx="none" onClick={tryButtons}>Try</button>
+          <Toggle label="Button sounds" checked={settings.uiSounds} onChange={(v) => set({ uiSounds: v })} />
+        </Row>
+        <Row label="Session chime">
+          <button type="button" className="btn btn-outline btn-sm" data-sfx="none" onClick={() => playChime(settings.volume)}>Try</button>
+          <Toggle label="Session chime" checked={settings.sound} onChange={(v) => set({ sound: v })} />
+        </Row>
+        <Row label="Volume" htmlFor="vol">
+          <input id="vol" type="range" min={0} max={1} step={0.05} value={settings.volume} onChange={(e) => set({ volume: Number(e.target.value) })} className="range" />
+        </Row>
+        <p className="fine">Button sounds and the chime share this volume. They’re made in your browser, so nothing is downloaded.</p>
+      </Card>
+      <Card className="set-card">
+        <h2 className="set-title">While you focus</h2>
+        <MusicPicker />
+      </Card>
+    </>
+  );
+
   const panels: Record<Section, ReactNode> = {
     general,
+    sound,
     study: (
       <>
         {study}

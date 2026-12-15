@@ -14,6 +14,7 @@ import { useStudyPresentation } from '../compact/StudyPresentation';
 import { isCompact } from '../compact/presentation';
 import { RotatingQuote } from '../components/RotatingQuote';
 import { moodsFor } from '../content/quotePicker';
+import { FocusSoundCard } from '../audio/music/FocusSoundCard';
 
 export function Focus() {
   const state = useAppState();
@@ -127,7 +128,7 @@ export function Focus() {
         )}
       </div>
 
-      <aside className="focus-side" aria-label="Session details">
+      <aside className="focus-side" aria-label="Session details" data-music-clip>
         <OnlinePill />
         <RoomFocusCard />
         <section className="focus-card">
@@ -158,17 +159,21 @@ export function Focus() {
             ))}
           </ul>
         </section>
+        <FocusSoundCard />
         {banner && (
           <div className="focus-banner" role="status">
             <span>{banner}</span>
             <button type="button" className="link-quiet" onClick={() => dispatch({ type: 'timer/dismiss' })}>Dismiss</button>
           </div>
         )}
-        <RotatingQuote
-          moods={moodsFor(timer.phase, timer.status, outcome === 'completed')}
-          moodKey={`${timer.phase}:${timer.status}:${outcome ?? ''}`}
-          rotateMs={running ? 180_000 : 75_000}
-        />
+        {/* The quote takes whatever room the cards leave, shrinking or stepping aside when there is little. */}
+        <div className="focus-quote-room">
+          <RotatingQuote
+            moods={moodsFor(timer.phase, timer.status, outcome === 'completed')}
+            moodKey={`${timer.phase}:${timer.status}:${outcome ?? ''}`}
+            rotateMs={running ? 180_000 : 75_000}
+          />
+        </div>
         <p className="focus-meta">
           {state.records.length} records collected · <Link to="/settings" className="link-quiet">{state.settings.demoDuration ? 'Demo: 10 s' : `${state.settings.focusMinutes} min focus`}</Link>
         </p>
