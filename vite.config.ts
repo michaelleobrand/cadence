@@ -41,5 +41,5 @@ export default defineConfig(({ mode }) => ({
   build: mode === 'artifact' ? { outDir: 'dist-artifact' } : { sourcemap: uploadSourceMaps ? 'hidden' : false },
   server: { port: 5173, open: false },
   preview: { port: 4173 },
-  test: { include: ['src/**/*.test.ts'] },
+  test: { include: ['src/**/*.test.ts', 'tests/unit/**/*.test.js'] },
 }));

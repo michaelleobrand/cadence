@@ -3,7 +3,12 @@ import { watch } from './watch';
 
 // Every page loads straight from its URL (as a bookmark or refresh would), renders, and
 // logs no errors. On Vercel this also proves the single-page-app rewrite works.
-const ROUTES = ['/', '/focus', '/progress', '/friends', '/courses', '/courses/methods/lesson', '/calendar', '/store', '/settings', '/signin'];
+const ROUTES = [
+  '/', '/focus', '/progress', '/friends', '/courses',
+  '/courses/methods', '/courses/methods/lesson', '/courses/methods/transformations',
+  '/courses/methods/transformations/track/translations', '/courses/methods/transformations/soundcheck', '/courses/methods/notes',
+  '/calendar', '/store', '/settings', '/signin',
+];
 
 for (const path of ROUTES) {
   test(`guest can open ${path} directly`, async ({ page }) => {

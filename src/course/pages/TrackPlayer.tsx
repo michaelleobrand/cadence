@@ -58,9 +58,11 @@ export function TrackPlayer() {
 
   if (!track || !prog) return <NotFound />;
 
-  const go = (n: number) => {
+  // Moving between beats saves the place, except while proving it (a Prove it attempt
+  // should not move a student's place in the track).
+  const go = (n: number, save = !prove) => {
     setBeat(n);
-    if (!prove && n >= 1 && n <= 7) dispatch({ type: 'beat', track: track.id, beat: n, now: now() });
+    if (save && n >= 1 && n <= 7) dispatch({ type: 'beat', track: track.id, beat: n, now: now() });
   };
 
   const start = () => {
@@ -144,7 +146,7 @@ export function TrackPlayer() {
         track={track}
         prove={prove}
         onPassed={() => { playSfx('allDone'); if (prove) setParams({}); setBeat(8); }}
-        onRetryTrack={() => { setParams({}); go(1); }}
+        onRetryTrack={() => { setParams({}); go(prog.beat >= 1 && prog.beat <= 7 ? prog.beat : 1, true); }}
         onBackToPractice={() => go(4)}
       />
     );
