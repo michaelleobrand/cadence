@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useAppState, useDispatch } from '../state/store';
 import { elapsedMs, isDue, progress, remainingMs } from './timerCore';
-import { playChime } from './chime';
+import { cancelScheduledChime, chimeRang, clearChime, playChime, scheduleChime } from './chime';
 
 const TICK_EVENT = 'cadence:tick';
 /**
@@ -50,9 +50,17 @@ export function TimerEngine() {
   const { timer, settings } = useAppState();
   const dispatch = useDispatch();
   const now = useNow(timer.status === 'running', 500);
+  // Book the chime on the audio clock as soon as an interval runs, so it rings on time
+  // even if this tab is in the background and its timers are slowed down.
+  useEffect(() => {
+    if (timer.status === 'running' && timer.runStartedAt != null && settings.sound) {
+      scheduleChime(timer.sessionId, timer.runStartedAt + timer.durationMs - timer.accumulatedMs, settings.volume);
+    } else cancelScheduledChime();
+  }, [now, timer.status, timer.sessionId, timer.runStartedAt, timer.durationMs, timer.accumulatedMs, settings.sound, settings.volume]);
   useEffect(() => {
     if (isDue(timer, now)) {
-      if (settings.sound) playChime(settings.volume);
+      if (settings.sound && !chimeRang(timer.sessionId)) playChime(settings.volume);
+      clearChime(timer.sessionId);
       dispatch({ type: 'timer/complete', sessionId: timer.sessionId, now: Date.now() });
     }
   }, [now, timer, settings.sound, settings.volume, dispatch]);

@@ -53,7 +53,16 @@ const LABEL_COLORS = ['#e9c98f', '#d9a46f', '#c98c6c', '#b9b07f', '#e3b98a'];
 
 /** Interface preferences that belong to the device rather than an account. */
 function pickDeviceSettings(s: Settings): Partial<Settings> {
-  return { reduceMotion: s.reduceMotion, paperTexture: s.paperTexture, sidebarPinned: s.sidebarPinned, sound: s.sound, volume: s.volume };
+  return {
+    reduceMotion: s.reduceMotion,
+    paperTexture: s.paperTexture,
+    sidebarPinned: s.sidebarPinned,
+    sound: s.sound,
+    volume: s.volume,
+    uiSounds: s.uiSounds,
+    ambience: s.ambience,
+    ambienceVolume: s.ambienceVolume,
+  };
 }
 
 /** Reacts to timer changes that affect which length is planned while idle. */

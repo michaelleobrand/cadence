@@ -33,8 +33,19 @@ export interface Settings {
   longBreakMinutes: number;
   longBreakEvery: number;
   autoStart: boolean;
+  /** The completion chime. */
   sound: boolean;
+  /** Master volume for the chime and interface sounds, 0 to 1. */
   volume: number;
+  /** Small sounds when you tap, tick off a task or finish a session. */
+  uiSounds: boolean;
+  /** Built-in soundscape that plays while focus runs. */
+  ambience: 'off' | 'rain' | 'vinyl' | 'brown' | 'lofi';
+  ambienceVolume: number;
+  /** Where focus music comes from: the built-in soundscape or a linked service. */
+  musicSource: MusicSource;
+  /** Spotify, YouTube (Music) or Apple Music link for the linked service. */
+  musicLink: string;
   weeklyGoal: number;
   /** Development-only 10 second focus length for testing completion. */
   demoDuration: boolean;
@@ -46,6 +57,8 @@ export interface Settings {
   notifyTests: boolean;
   shareProgress: boolean;
 }
+
+export type MusicSource = 'builtin' | 'spotify' | 'youtube' | 'apple';
 
 export type EventKind = 'task' | 'test';
 

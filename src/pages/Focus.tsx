@@ -97,7 +97,7 @@ export function Focus() {
             <button type="button" className="ctl" onClick={onSkip} disabled={timer.status === 'idle' && isFocus} aria-label={isFocus ? 'Skip to break' : 'Skip break'} title={isFocus ? 'Skip to break (no record)' : 'Skip break'}>
               <SkipForward aria-hidden="true" fill="currentColor" strokeWidth={1.5} />
             </button>
-            <button type="button" className="ctl ctl-main" onClick={onPrimary} aria-label={running ? 'Pause' : paused ? 'Resume' : 'Start'} title={running ? 'Pause (Space)' : 'Start (Space)'}>
+            <button type="button" className="ctl ctl-main" data-sfx="none" onClick={onPrimary} aria-label={running ? 'Pause' : paused ? 'Resume' : 'Start'} title={running ? 'Pause (Space)' : 'Start (Space)'}>
               {running ? <Pause aria-hidden="true" fill="currentColor" strokeWidth={0} /> : <Play aria-hidden="true" fill="currentColor" strokeWidth={0} className="play-nudge" />}
             </button>
             <button type="button" className="ctl" onClick={onStop} disabled={timer.status === 'idle'} aria-label="Stop session" title="Stop session">

@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { Sidebar } from './Sidebar';
 import { TimerEngine } from '../timer/useTimer';
+import { SoundEffects } from '../audio/SoundEffects';
 import { useAppState } from '../state/store';
 import { isReducedMotion } from '../state/selectors';
 import { CloudDialogs } from '../cloud/ui/CloudDialogs';
@@ -30,6 +31,7 @@ function ShellFrame() {
     <div className={`shell cadence-theme${immersiveChrome ? ' is-immersive' : ''}`}>
       <a href="#main" className="skip-link">Skip to content</a>
       <TimerEngine />
+      <SoundEffects />
       <Sidebar />
       <main id="main" tabIndex={-1} className="main">
         <Outlet />

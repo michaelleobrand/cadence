@@ -74,7 +74,7 @@ export function Home() {
         <ArtImg name="environment/home-study-room" className="home-room" sizes="(min-width: 1100px) 100vw, 100vw" eager />
         <div className="home-player">
           <ArtImg name="vinyl/home-angled-turntable" className="home-tt" sizes="(min-width: 1100px) 40vw, 80vw" eager />
-          <button type="button" className={`start-study cadence-study-button${running ? ' is-live' : ''}`} onClick={startStudy} aria-label={studyHint} title={studyHint} data-sfx="none">
+          <button type="button" className={`start-study cadence-study-button${running ? ' is-live' : ''}`} onClick={startStudy} aria-label={studyHint} title={studyHint} data-sfx={running ? 'nav' : 'none'}>
             {running
               ? <span className="live-bars" aria-hidden="true"><i /><i /><i /></span>
               : <Play className="start-icon" aria-hidden="true" fill="currentColor" strokeWidth={0} />}
