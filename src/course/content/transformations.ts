@@ -465,7 +465,7 @@ export const TRACKS: TrackContent[] = [
         question: 'The graph of $y = 1/x$ is translated 2 units left and 3 units up. Find the rule of the image and its asymptotes.',
         steps: [
           { step: 'Start with $y = 1/x$, asymptotes $x = 0$ and $y = 0$.', why: 'Know the parent before you move it.', deeper: 'Every transformation question starts from a parent graph. Writing its rule and its key features (here the two asymptotes) first gives you something concrete to move.' },
-          { step: '2 units left: replace x with $x + 2$, giving $y = 1/(x + 2)$.', why: 'Inside the bracket the sign works backwards.', deeper: 'At the new graph, x has to be 2 smaller to give the same value as before. The old asymptote at x = 0 now happens where x + 2 = 0, which is x = −2: that is 2 units left, even though the rule shows + 2.' },
+          { step: '2 units left: replace $x$ with $x + 2$, giving $y = 1/(x + 2)$.', why: 'Inside the bracket the sign works backwards.', deeper: 'At the new graph, x has to be 2 smaller to give the same value as before. The old asymptote at x = 0 now happens where x + 2 = 0, which is x = −2: that is 2 units left, even though the rule shows + 2.' },
           { step: '3 units up: add 3, giving $y = 1/(x + 2) + 3$.', why: 'Outside the function, signs mean what they say.', deeper: 'Adding 3 to the whole rule adds 3 to every y-value, so every point rises 3 units.' },
           { step: 'The asymptotes move too: $x = -2$ and $y = 3$.', why: 'Everything on the graph moves by the same translation.' },
           { step: 'Mapping: $(x, y) → (x - 2, y + 3)$.', why: 'The mapping says where each point goes, so its signs look the way they sound.' },
@@ -516,7 +516,7 @@ export const TRACKS: TrackContent[] = [
         question: 'The graph of $y = sqrt(x)$ is dilated by a factor of 3 from the $y$-axis and then reflected in the $x$-axis. Find the rule of the image.',
         steps: [
           { step: 'Start with $y = sqrt(x)$.', why: 'Write down the parent.' },
-          { step: 'Dilation by factor 3 from the $y$-axis: replace x with $x/3$, giving $y = sqrt(x/3)$.', why: '"From the y-axis" is sideways, and the inside works backwards.', deeper: 'The point (1, 1) should move to (3, 1): three times as far from the y-axis. At x = 3 the rule √(x/3) gives √1 = 1, so it works. √(3x) would give 3 at x = 3, which squashes the graph instead.' },
+          { step: 'Dilation by factor 3 from the $y$-axis: replace $x$ with $x/3$, giving $y = sqrt(x/3)$.', why: '"From the y-axis" is sideways, and the inside works backwards.', deeper: 'The point (1, 1) should move to (3, 1): three times as far from the y-axis. At x = 3 the rule √(x/3) gives √1 = 1, so it works. √(3x) would give 3 at x = 3, which squashes the graph instead.' },
           { step: 'Reflection in the $x$-axis: $y = -sqrt(x/3)$.', why: 'Flip up and down: a minus in front of the whole function.', deeper: 'Reflecting in the x-axis keeps every x-coordinate and changes the sign of every y-coordinate, so the whole rule is multiplied by −1.' },
           { step: 'Check: $(1, 1) → (3, 1) → (3, -1)$, and $-sqrt(3/3) = -1$.', why: 'Tracking one point catches most slips.' },
         ],

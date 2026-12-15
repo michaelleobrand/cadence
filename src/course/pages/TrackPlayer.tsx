@@ -48,10 +48,12 @@ export function TrackPlayer() {
   const prog = track ? state.tracks[track.id] : null;
   // 0 = intro, 1–7 = beats, 8 = pressed.
   const [beat, setBeat] = useState<number>(() => (prove ? 7 : prog && prog.beat >= 1 && prog.beat <= 7 ? prog.beat : 0));
-  const top = useRef<HTMLDivElement>(null);
-
+  // Each new beat starts at the top of the page. (Opening the page is handled by the app shell.)
+  const shown = useRef(beat);
   useEffect(() => {
-    top.current?.scrollIntoView({ block: 'start', behavior: 'auto' });
+    if (shown.current === beat) return;
+    shown.current = beat;
+    window.scrollTo({ top: 0, behavior: 'auto' });
   }, [beat]);
 
   if (!track || !prog) return <NotFound />;
@@ -94,7 +96,7 @@ export function TrackPlayer() {
             <p className="fine">Prove it skips straight to two exam questions. Full marks presses the track; anything less opens it, with no penalty.</p>
             <div className="intro-focus">
               <Toggle checked={state.withFocus} onChange={(on) => dispatch({ type: 'withFocus', on })} label="Start the record player too" />
-              <span className="fine">One track fits one focus session.</span>
+              <p><strong>Start the record player too</strong><span className="fine">A focus session starts with the track. One track fits one session.</span></p>
             </div>
           </div>
           <RecordDisc title="Transformations" tracks={discTracks} />
@@ -112,7 +114,7 @@ export function TrackPlayer() {
             <dl className="intro-facts">
               <div><dt>What you can now do</dt><dd>{track.canDo}</dd></div>
               {fresh.exam && <div><dt>Exam check</dt><dd>{fresh.exam.got} out of {fresh.exam.of}, with the AI off</dd></div>}
-              {fresh.review && <div><dt>It comes back</dt><dd>for a short replay around {formatDay(fresh.review.dueAt)}. Pass that a week or more after today and the track turns gold.</dd></div>}
+              {fresh.review && <div><dt>It comes back</dt><dd>for a short replay around {formatDay(fresh.review.dueAt)}, then after a week and after three weeks. Pass a replay a week or more from now and the track turns gold.</dd></div>}
             </dl>
             {fresh.note && (
               <div className="liner-preview">
@@ -149,7 +151,7 @@ export function TrackPlayer() {
   }
 
   return (
-    <div className="page course-page track-player" ref={top}>
+    <div className="page course-page track-player">
       <header className="course-head">
         <Link className="back-link" to={RECORD_PATH}><ArrowLeft aria-hidden="true" /> Transformations</Link>
         {beat >= 1 && beat <= 7 && <p className="course-head-title">A{track.number} · {track.title}</p>}

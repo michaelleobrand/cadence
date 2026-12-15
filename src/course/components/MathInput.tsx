@@ -77,7 +77,7 @@ export function MathInput({
   };
   const keys = [...KEYS[kind], ...extraKeys];
   return (
-    <div className="math-input">
+    <div className={`math-input kind-${kind}`}>
       <div className="math-input-row">
         {prefix && <span className="math-input-prefix" aria-hidden="true">{prefix}</span>}
         <input

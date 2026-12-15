@@ -199,7 +199,7 @@ export function ruleFromSteps(o: Base & { family: FamilyOrGeneric; steps: Step[]
     answer: { kind: 'rule', target: node, stages, slips },
     hints: [
       o.steps.length > 1 ? 'Do one step at a time, in the order given. What does the first step do to the rule?' : 'Is this change inside the function (with x) or outside (on the whole rule)?',
-      `${cap(describeStep(first))}: ${whyFor(first).charAt(0).toLowerCase()}${whyFor(first).slice(1)}`,
+      `${o.steps.length > 1 ? 'First step: ' : ''}${o.steps.length > 1 ? describeStep(first) : cap(describeStep(first))}. ${whyFor(first)}`,
     ],
     solution: stepsSolution(o.family, o.steps),
     given: o.faded && o.steps.length > 1 ? [ruleText(stages[0].node)] : undefined,
@@ -222,7 +222,8 @@ export function pointQuestion(o: Base & { family: FamilyId | 'generic'; steps: S
   const inverse: [number, number] = [(o.point[0] - m.q) / m.p, (o.point[1] - m.s) / m.r];
   const cands: { slip: SlipId; point: [number, number] }[] = [
     { slip: 'point-direction', point: inverse },
-    ...mutations(o.steps).map((mu) => ({ slip: mu.slip, point: mapPoint(compose(mu.steps), o.point) })),
+    // For a point, moving the wrong way sideways or up and down is one misconception: the change was applied backwards.
+    ...mutations(o.steps).map((mu) => ({ slip: mu.slip === 'inside-sign' || mu.slip === 'vertical-sign' ? 'point-direction' as SlipId : mu.slip, point: mapPoint(compose(mu.steps), o.point) })),
   ];
   for (const c of cands) {
     if (samePt(c.point, target) || slips.some((s) => samePt(s.point, c.point))) continue;

@@ -148,9 +148,11 @@ export function ExploreBeat({ spec, onNext }: { spec: ExploreSpec; onNext: () =>
           )}
         </div>
       )}
-      <div className="beat-actions">
-        <button type="button" className="btn btn-primary" disabled={!locked} onClick={onNext}>{matchedOnce ? 'Next: the key idea' : 'Skip to the key idea'}</button>
-      </div>
+      {locked && (
+        <div className="beat-actions">
+          <button type="button" className={`btn ${matchedOnce ? 'btn-primary' : 'btn-ghost'}`} onClick={onNext}>{matchedOnce ? 'Next: the key idea' : 'Skip to the key idea'}</button>
+        </div>
+      )}
     </section>
   );
 }

@@ -102,9 +102,11 @@ export function RivalBeat({ track, onNext }: { track: TrackContent; onNext: () =
           <p className="rival-fix"><span className="hint-tag">The fix</span> <Rich text={r.fixLine} /></p>
         </PartNote>
       )}
-      <div className="beat-actions">
-        <button type="button" className="btn btn-primary" disabled={!named} onClick={onNext}>Next: teach it back</button>
-      </div>
+      {named && (
+        <div className="beat-actions">
+          <button type="button" className="btn btn-primary" onClick={onNext}>Next: teach it back</button>
+        </div>
+      )}
     </section>
   );
 }

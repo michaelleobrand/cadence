@@ -25,14 +25,14 @@ export function SkillEvidence({ base }: { base: string }) {
         return (
           <li key={t.id} className={`skill is-${ev.level}`}>
             <div className="skill-head">
-              <span className="skill-name">{t.skill}</span>
               <span className={`skill-level is-${ev.level}`}>{LEVEL[ev.level]}</span>
+              <span className="skill-name">{t.skill}</span>
             </div>
             <p className="fine">{bits.length ? `Evidence: ${bits.join('; ')}.` : 'Nothing yet. Play the track, or prove it.'}</p>
             {ev.slips.length > 0 && (
               <p className="fine">Slips: {ev.slips.map((s) => `${SLIPS[s.slip].name.toLowerCase()} (${s.fixed ? 'fixed since' : `seen ${s.seen}×`})`).join('; ')}.</p>
             )}
-            {(ev.level === 'not-seen' || ev.level === 'learning') && <Link className="link-quiet fine" to={`${base}/track/${t.id}?prove=1`}>Think you know it already? Prove it</Link>}
+            {(ev.level === 'not-seen' || ev.level === 'learning') && <p className="fine">Think you know it already? <Link className="skill-prove" to={`${base}/track/${t.id}?prove=1`}>Prove it</Link></p>}
           </li>
         );
       })}

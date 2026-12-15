@@ -51,7 +51,9 @@
 .intro-facts dt { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.07em; color: var(--ochre); font-weight: 650; }
 .intro-facts dd { margin: 0.1rem 0 0; }
 .intro-actions { display: flex; flex-wrap: wrap; gap: 0.7rem; margin-bottom: 0.6rem; }
-.intro-focus { display: flex; flex-wrap: wrap; align-items: center; gap: 0.8rem; margin-top: 0.9rem; padding-top: 0.9rem; border-top: 1px solid var(--border-soft); }
+.intro-focus { display: flex; align-items: center; gap: 0.85rem; margin-top: 0.9rem; padding-top: 0.9rem; border-top: 1px solid var(--border-soft); }
+.intro-focus .toggle { flex: none; }
+.intro-focus p { margin: 0; display: grid; gap: 0.1rem; }
 .liner-preview { margin: 0 0 1.1rem; }
 .liner-preview blockquote, .your-words { margin: 0.3rem 0 0; padding: 0.7rem 0.9rem; border-left: 3px solid var(--terracotta); background: rgba(255, 244, 222, 0.7); border-radius: 0 0.6rem 0.6rem 0; font-style: italic; }
 
@@ -102,6 +104,7 @@
 
 .math-input { display: flex; flex-direction: column; gap: 0.35rem; min-width: 0; flex: 1; }
 .math-input-row { display: flex; align-items: center; gap: 0.5rem; }
+.math-input.kind-number .math-input-row, .math-input.kind-point .math-input-row, .math-input.kind-range .math-input-row { max-width: 26rem; }
 .math-input-prefix { font-size: 1.15rem; white-space: nowrap; }
 .math-input-field { flex: 1; min-width: 0; height: 2.75rem; border-radius: 0.75rem; border: 1px solid var(--border); background: rgba(255, 250, 240, 0.95); padding: 0 0.9rem; font-size: 1.12rem; font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; color: var(--ink); }
 .math-input-field:focus { outline: 2px solid rgba(167, 80, 48, 0.55); outline-offset: 1px; }
@@ -142,7 +145,6 @@
 .working-line.is-final .working-verdict, .working-line.is-stage .working-verdict { color: var(--sage); }
 .working-line.is-slip, .working-line.is-wrong { border-color: rgba(167, 80, 48, 0.45); background: rgba(167, 80, 48, 0.06); }
 .working-line.is-slip .working-verdict, .working-line.is-wrong .working-verdict { color: var(--terracotta-deep); }
-.working-line.is-slip .working-math, .working-line.is-wrong .working-math { text-decoration: line-through; text-decoration-color: rgba(167, 80, 48, 0.55); }
 .working-line.is-given { background: rgba(236, 208, 155, 0.22); border-style: dashed; }
 .working-line.is-given .working-verdict { color: var(--ochre); }
 .working-help { margin: 0; }
@@ -164,7 +166,7 @@
 .step-table td { padding: 0.6rem; border-bottom: 1px solid var(--border-soft); vertical-align: top; line-height: 1.55; }
 .step-table td:first-child { width: 58%; }
 .step-table td:last-child { color: var(--ink-soft); }
-.why-btn { display: inline-flex; align-items: center; gap: 0.25rem; margin-top: 0.35rem; font-size: 0.88rem; cursor: pointer; }
+.why-btn { display: flex; width: fit-content; align-items: center; gap: 0.25rem; margin-top: 0.35rem; font-size: 0.88rem; cursor: pointer; }
 .why-btn svg { width: 0.9rem; height: 0.9rem; }
 
 .part-note { border-radius: 0.75rem; padding: 0.75rem 0.95rem; border: 1px solid var(--border-soft); background: rgba(255, 252, 246, 0.9); }
@@ -220,7 +222,7 @@
 .graph-bg { fill: #fffaf1; }
 .graph-grid { stroke: rgba(160, 115, 80, 0.13); stroke-width: 1; }
 .graph-axis { stroke: rgba(56, 37, 28, 0.55); stroke-width: 1.2; }
-.graph-tick { font-size: 10px; fill: var(--ink-muted); font-family: var(--serif); }
+.graph-tick { font-size: 10px; fill: var(--ink-muted); font-family: var(--serif); paint-order: stroke; stroke: #fffaf1; stroke-width: 3px; stroke-linejoin: round; }
 .graph-curve { fill: none; stroke: var(--terracotta); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; transition: stroke 0.2s; }
 .graph.is-matched .graph-curve { stroke: var(--sage); }
 .graph-ghost { fill: none; stroke: var(--ink-muted); stroke-width: 2; stroke-dasharray: 6 5; opacity: 0.8; }
@@ -337,7 +339,8 @@
 .skill { padding-bottom: 0.6rem; border-bottom: 1px solid var(--border-soft); }
 .skill:last-child { border-bottom: 0; padding-bottom: 0; }
 .skill p { margin: 0.2rem 0 0 !important; }
-.skill-head { display: flex; justify-content: space-between; gap: 0.6rem; align-items: baseline; }
+.skill-head { display: flex; flex-direction: column; gap: 0.1rem; }
+.skill-prove { color: var(--terracotta-deep); font-weight: 600; }
 .skill-name { font-weight: 600; font-size: 0.98rem; }
 .skill-level { flex: none; font-size: 0.74rem; font-weight: 650; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink-muted); }
 .skill-level.is-learning { color: var(--terracotta-deep); }
@@ -394,8 +397,9 @@
   .track-row { grid-template-columns: auto minmax(0, 1fr); }
   .track-actions { grid-column: 1 / -1; flex-direction: row; }
   .slip-fix-grid { grid-template-columns: 1fr; }
-  .ai-pill { max-width: 55%; }
+  .ai-pill { max-width: 58%; white-space: normal; line-height: 1.25; text-align: left; }
   .step-table td:first-child { width: auto; }
+  .intro-grid .record-disc { max-width: 10rem; }
 }
 
 /* ---------------------------------------------------------------- printing the bound reference */
@@ -407,3 +411,6 @@
   .liner { box-shadow: none; border: 1px solid #bbb; background: #fff; }
   .note-edit { border: 0; padding: 0; resize: none; background: none; font-style: italic; }
 }
+
+/* While a course page's code loads (only on the first visit). */
+.course-loading { min-height: 60vh; }

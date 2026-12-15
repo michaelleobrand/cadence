@@ -51,6 +51,17 @@ async function token(): Promise<string | null> {
   }
 }
 
+// Asked once per visit: is live AI switched on (is there a key on the server)? A failed
+// check is forgotten, so the next course visit asks again.
+let liveCheck: Promise<boolean> | null = null;
+function checkLive(): Promise<boolean> {
+  liveCheck ??= fetch('/api/tutor', { method: 'GET', headers: { accept: 'application/json' } })
+    .then((r) => (r.ok ? r.json() : null))
+    .then((j: { live?: boolean } | null) => j?.live === true)
+    .catch(() => { liveCheck = null; return false; });
+  return liveCheck;
+}
+
 export function AiProvider({ children }: { children: ReactNode }) {
   const signedIn = useSignedIn();
   const [status, setStatus] = useState<AiStatus>(() => (CLOUD_ENABLED ? { live: false, reason: 'checking' } : { live: false, reason: 'preview' }));
@@ -60,10 +71,7 @@ export function AiProvider({ children }: { children: ReactNode }) {
     if (!signedIn) { setStatus({ live: false, reason: 'signed-out' }); return; }
     let cancelled = false;
     setStatus({ live: false, reason: 'checking' });
-    fetch('/api/tutor', { method: 'GET', headers: { accept: 'application/json' } })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((j: { live?: boolean } | null) => { if (!cancelled) setStatus(j?.live ? { live: true } : { live: false, reason: 'not-configured' }); })
-      .catch(() => { if (!cancelled) setStatus({ live: false, reason: 'not-configured' }); });
+    void checkLive().then((live) => { if (!cancelled) setStatus(live ? { live: true } : { live: false, reason: 'not-configured' }); });
     return () => { cancelled = true; };
   }, [signedIn]);
 

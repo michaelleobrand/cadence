@@ -105,8 +105,8 @@ export function Graph({ family, map = IDENTITY, ghost, showParent, points = [], 
           {gridY.map((y) => <line key={`gy${y}`} className="graph-grid" x1={0} x2={W} y1={sy(y)} y2={sy(y)} />)}
           <line className="graph-axis" x1={0} x2={W} y1={sy(0)} y2={sy(0)} />
           <line className="graph-axis" x1={sx(0)} x2={sx(0)} y1={0} y2={H} />
-          {gridX.filter((x) => x !== 0 && x % 2 === 0).map((x) => <text key={`tx${x}`} className="graph-tick" x={sx(x)} y={Math.min(H - 4, sy(0) + 13)} textAnchor="middle">{String(x).replace('-', '−')}</text>)}
-          {gridY.filter((y) => y !== 0 && y % 2 === 0).map((y) => <text key={`ty${y}`} className="graph-tick" x={Math.max(10, sx(0) - 6)} y={sy(y) + 4} textAnchor="end">{String(y).replace('-', '−')}</text>)}
+          {gridX.filter((x) => x !== 0 && x % 2 === 0 && x > vx[0] + 0.5 && x < vx[1] - 0.5).map((x) => <text key={`tx${x}`} className="graph-tick" x={sx(x)} y={Math.min(H - 4, sy(0) + 13)} textAnchor="middle">{String(x).replace('-', '−')}</text>)}
+          {gridY.filter((y) => y !== 0 && y % 2 === 0 && y > vy[0] + 0.5 && y < vy[1] - 0.5).map((y) => <text key={`ty${y}`} className="graph-tick" x={Math.max(10, sx(0) - 6)} y={sy(y) + 4} textAnchor="end">{String(y).replace('-', '−')}</text>)}
           {parentPath && <path className="graph-parent" d={parentPath} />}
           {ghost && asym && (
             <g className="graph-asym is-ghost">

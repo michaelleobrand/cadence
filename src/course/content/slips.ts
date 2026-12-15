@@ -70,8 +70,8 @@ export const SLIPS: Record<SlipId, Slip> = {
     fix: { wrong: '$y = 2(x - 1)^2 + 3$: dilate, then 1 right', right: '$y = 2(x - 1)^2 + 3$: dilate, 1 right, then 3 up', note: 'Read the outside of the function as carefully as the inside.' },
   },
   'point-direction': {
-    name: 'Moved the point the opposite way',
-    coach: 'Mapping notation says where each point goes. Apply it as written: put the point in, read the image out.',
+    name: 'Moved the point the wrong way',
+    coach: 'Put the point into the change exactly as it is written. Under $(x, y) → (x - 4, y + 3)$, the point $(1, 2)$ goes to $(1 - 4, 2 + 3)$. In words, right and up add; left and down take away.',
     examiner: 'The answer mark goes. Undoing the mapping is a different question.',
     fix: { wrong: '$(2, 1)$ under $(x, y) → (x + 3, y)$ gives $(-1, 1)$', right: '$(2, 1)$ under $(x, y) → (x + 3, y)$ gives $(5, 1)$', note: 'Substitute $x = 2$ into $x + 3$.' },
   },
