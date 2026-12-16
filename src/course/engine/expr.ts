@@ -1,0 +1,476 @@
+// A small maths language for VCE Methods: parse what students type (and what the course
+// writes), evaluate it, compare two expressions as functions, and print them back.
+// It deliberately covers school notation only: numbers, x and y, + − × ÷ and powers,
+// implicit multiplication (2x, 3(x − 1)), roots, |x|, a few functions, a generic f(x),
+// and, for display, coordinates, intervals, equations and mapping arrows.
+
+export type BinOp = '+' | '-' | '*' | '/' | '^';
+export type RelOp = '=' | '<' | '>' | '≤' | '≥' | '→' | '≠';
+
+export type Node =
+  | { t: 'num'; v: number }
+  | { t: 'sym'; name: string }
+  | { t: 'neg'; a: Node }
+  | { t: 'bin'; op: BinOp; a: Node; b: Node; implicit?: boolean }
+  | { t: 'call'; fn: string; args: Node[] }
+  | { t: 'group'; open: '(' | '['; close: ')' | ']'; items: Node[] }
+  | { t: 'rel'; op: RelOp; a: Node; b: Node };
+
+export class ParseError extends Error {
+  constructor(message: string, readonly pos: number) {
+    super(message);
+  }
+}
+
+/** Functions students may type. `f` and `g` stand for any function. */
+export const KNOWN_FUNCTIONS = ['sqrt', 'cbrt', 'abs', 'sin', 'cos', 'tan', 'ln', 'log', 'exp'] as const;
+const GENERIC_FUNCTIONS = ['f', 'g'];
+const WORDS = [...KNOWN_FUNCTIONS, 'infinity', 'inf', 'pi'].sort((a, b) => b.length - a.length);
+
+type Tok =
+  | { k: 'num'; v: number; p: number }
+  | { k: 'id'; v: string; p: number }
+  | { k: 'op'; v: string; p: number };
+
+/** Turn typed or pasted maths into plain ASCII-ish text the tokenizer understands. */
+export function normalise(input: string): string {
+  return input
+    .replace(/[−–—]/g, '-')
+    .replace(/[×·⋅∙]/g, '*')
+    .replace(/÷/g, '/')
+    .replace(/²/g, '^2')
+    .replace(/³/g, '^3')
+    .replace(/√/g, 'sqrt')
+    .replace(/∛/g, 'cbrt')
+    .replace(/π/g, 'pi')
+    .replace(/∞/g, 'inf')
+    .replace(/->/g, '→')
+    .replace(/<=/g, '≤')
+    .replace(/>=/g, '≥')
+    .replace(/!=/g, '≠')
+    .replace(/\*\*/g, '^')
+    .replace(/′/g, "'")
+    .replace(/ℝ/g, 'R');
+}
+
+function tokenize(src: string): Tok[] {
+  const s = normalise(src);
+  const out: Tok[] = [];
+  let i = 0;
+  while (i < s.length) {
+    const c = s[i];
+    if (c === ' ' || c === '\t' || c === '\n') { i++; continue; }
+    if (/[0-9.]/.test(c)) {
+      const m = /^(\d+\.?\d*|\.\d+)/.exec(s.slice(i));
+      if (!m) throw new ParseError('Unexpected "."', i);
+      out.push({ k: 'num', v: Number(m[1]), p: i });
+      i += m[1].length;
+      continue;
+    }
+    if (/[a-zA-Z]/.test(c)) {
+      const rest = s.slice(i);
+      const word = WORDS.find((w) => rest.toLowerCase().startsWith(w));
+      if (word) {
+        out.push({ k: 'id', v: word === 'infinity' ? 'inf' : word, p: i });
+        i += word.length;
+        continue;
+      }
+      let name = c;
+      i++;
+      while (s[i] === "'") { name += "'"; i++; }
+      out.push({ k: 'id', v: name, p: i - name.length });
+      continue;
+    }
+    if ('+-*/^()[],=<>≤≥→≠|{}\\'.includes(c)) {
+      out.push({ k: 'op', v: c, p: i });
+      i++;
+      continue;
+    }
+    throw new ParseError(`I can't read "${c}"`, i);
+  }
+  return out;
+}
+
+const PREC: Record<string, number> = { '+': 1, '-': 1, '*': 2, '/': 2, '^': 4 };
+const UNARY = 3;
+
+class Parser {
+  private i = 0;
+  private absDepth = 0;
+  constructor(private readonly toks: Tok[], private readonly display: boolean) {}
+
+  private peek(): Tok | undefined { return this.toks[this.i]; }
+  private next(): Tok | undefined { return this.toks[this.i++]; }
+  private isOp(v: string, t = this.peek()) { return !!t && t.k === 'op' && t.v === v; }
+  private pos() { return this.peek()?.p ?? (this.toks.at(-1)?.p ?? 0) + 1; }
+  private expect(v: string) {
+    if (!this.isOp(v)) throw new ParseError(`Expected "${v}"`, this.pos());
+    this.i++;
+  }
+  done() { return this.i >= this.toks.length; }
+
+  parseTop(): Node {
+    const n = this.display ? this.parseArrow() : this.parseExpr(0);
+    if (!this.done()) throw new ParseError('Something extra at the end', this.pos());
+    return n;
+  }
+
+  private parseArrow(): Node {
+    let a = this.parseRel();
+    while (this.isOp('→')) { this.i++; a = { t: 'rel', op: '→', a, b: this.parseRel() }; }
+    return a;
+  }
+
+  private parseRel(): Node {
+    let a = this.parseExpr(0);
+    for (;;) {
+      const t = this.peek();
+      if (t && t.k === 'op' && ['=', '<', '>', '≤', '≥', '≠'].includes(t.v)) {
+        this.i++;
+        a = { t: 'rel', op: t.v as RelOp, a, b: this.parseExpr(0) };
+      } else return a;
+    }
+  }
+
+  private startsPrimary(t: Tok | undefined): boolean {
+    if (!t) return false;
+    if (t.k === 'num' || t.k === 'id') return true;
+    if (t.k === 'op' && (t.v === '(' || t.v === '[' || t.v === '{' || t.v === '\\')) return t.v === '(';
+    if (t.k === 'op' && t.v === '|') return this.absDepth === 0;
+    return false;
+  }
+
+  parseExpr(min: number): Node {
+    let left = this.parsePrefix();
+    for (;;) {
+      const t = this.peek();
+      if (t && t.k === 'op' && t.v in PREC) {
+        const p = PREC[t.v];
+        if (p < min) break;
+        this.i++;
+        const right = this.parseExpr(t.v === '^' ? p : p + 1);
+        left = { t: 'bin', op: t.v as BinOp, a: left, b: right };
+        continue;
+      }
+      // Implicit multiplication: 2x, 3(x - 1), x sqrt(x), (x + 1)(x - 1).
+      if (PREC['*'] >= min && this.startsPrimary(t) && !(t!.k === 'num' && left.t === 'num')) {
+        const right = this.parseExpr(PREC['*'] + 1);
+        left = { t: 'bin', op: '*', a: left, b: right, implicit: true };
+        continue;
+      }
+      break;
+    }
+    return left;
+  }
+
+  private parsePrefix(): Node {
+    const t = this.next();
+    if (!t) throw new ParseError('Unfinished: something is missing at the end', this.pos());
+    if (t.k === 'num') return { t: 'num', v: t.v };
+    if (t.k === 'op') {
+      if (t.v === '-') return { t: 'neg', a: this.parseExpr(UNARY) };
+      if (t.v === '+') return this.parseExpr(UNARY);
+      if (t.v === '(' || t.v === '[') return this.parseGroup(t.v);
+      if (t.v === '|') {
+        this.absDepth++;
+        const inner = this.parseExpr(0);
+        this.absDepth--;
+        this.expect('|');
+        return { t: 'call', fn: 'abs', args: [inner] };
+      }
+      if (t.v === '{' && this.display) {
+        const items = this.parseList();
+        this.expect('}');
+        return { t: 'call', fn: 'set', args: items };
+      }
+      if (t.v === '\\' && this.display) return { t: 'sym', name: '\\' };
+      throw new ParseError(`Unexpected "${t.v}"`, t.p);
+    }
+    // identifiers
+    const name = t.v;
+    if (name === 'pi' || name === 'inf') return { t: 'sym', name };
+    const isFn = (KNOWN_FUNCTIONS as readonly string[]).includes(name) || GENERIC_FUNCTIONS.includes(name);
+    if (isFn && this.isOp('(')) {
+      this.i++;
+      const args = this.parseList();
+      this.expect(')');
+      if (name !== 'f' && name !== 'g' && args.length !== 1) throw new ParseError(`${name} takes one input`, t.p);
+      return { t: 'call', fn: name, args };
+    }
+    if ((KNOWN_FUNCTIONS as readonly string[]).includes(name)) {
+      // sqrt x, sin x: allow a bare argument like √x or sin 2x
+      const arg = this.parseExpr(PREC['*']);
+      return { t: 'call', fn: name, args: [arg] };
+    }
+    return { t: 'sym', name };
+  }
+
+  private parseList(): Node[] {
+    const items = [this.parseExpr(0)];
+    while (this.isOp(',')) { this.i++; items.push(this.parseExpr(0)); }
+    return items;
+  }
+
+  private parseGroup(open: '(' | '['): Node {
+    const items = this.parseList();
+    const t = this.next();
+    if (!t || t.k !== 'op' || (t.v !== ')' && t.v !== ']')) {
+      throw new ParseError('A bracket is not closed', this.pos());
+    }
+    const close = t.v as ')' | ']';
+    if (items.length === 1 && open === '(' && close === ')') return wrap(items[0]);
+    if (items.length === 1 && !this.display) throw new ParseError('Square brackets are for intervals', t.p);
+    return { t: 'group', open, close, items };
+  }
+}
+
+/** Plain round brackets are kept as a marker so printing can respect what was typed. */
+function wrap(n: Node): Node {
+  return { t: 'group', open: '(', close: ')', items: [n] };
+}
+
+/** Parse an expression a student typed. Throws ParseError with a friendly message. */
+export function parse(input: string): Node {
+  const toks = tokenize(input);
+  if (!toks.length) throw new ParseError('Type an answer first', 0);
+  return new Parser(toks, false).parseTop();
+}
+
+/** Parse course notation for display: equations, coordinates, intervals, mappings. */
+export function parseDisplay(input: string): Node {
+  const toks = tokenize(input);
+  if (!toks.length) throw new ParseError('Empty', 0);
+  return new Parser(toks, true).parseTop();
+}
+
+export function tryParse(input: string): Node | null {
+  try { return parse(input); } catch { return null; }
+}
+
+/** Strip a leading "y =" or "f(x) =" from an answer and return the right-hand side. */
+export function parseRule(input: string): Node {
+  const trimmed = normalise(input).trim();
+  const m = /^(y|f\s*\(\s*x\s*\)|g\s*\(\s*x\s*\))\s*=(.*)$/i.exec(trimmed);
+  const body = m ? m[2] : trimmed;
+  if (/=/.test(body)) throw new ParseError('Write it as y = …, with one equals sign', trimmed.indexOf('='));
+  return parse(body);
+}
+
+// ---------------------------------------------------------------- evaluation
+
+export type Env = Record<string, number>;
+export type Funcs = Partial<Record<'f' | 'g', (u: number) => number>>;
+
+/** Odd roots of negatives are real in Methods: (-8)^(1/3) = -2. */
+function realPow(a: number, b: number): number {
+  const r = Math.pow(a, b);
+  if (!Number.isNaN(r) || a >= 0) return r;
+  for (let q = 1; q <= 9; q += 2) {
+    const p = Math.round(b * q);
+    if (Math.abs(b * q - p) < 1e-9) {
+      const mag = Math.pow(-a, b);
+      return Math.abs(p) % 2 === 1 ? -mag : mag;
+    }
+  }
+  return NaN;
+}
+
+export function evaluate(n: Node, env: Env = {}, funcs: Funcs = {}): number {
+  switch (n.t) {
+    case 'num': return n.v;
+    case 'sym':
+      if (n.name === 'pi') return Math.PI;
+      if (n.name === 'e' && !('e' in env)) return Math.E;
+      if (n.name === 'inf') return Infinity;
+      return n.name in env ? env[n.name] : NaN;
+    case 'neg': return -evaluate(n.a, env, funcs);
+    case 'group':
+      return n.items.length === 1 && n.open === '(' ? evaluate(n.items[0], env, funcs) : NaN;
+    case 'bin': {
+      const a = evaluate(n.a, env, funcs);
+      const b = evaluate(n.b, env, funcs);
+      switch (n.op) {
+        case '+': return a + b;
+        case '-': return a - b;
+        case '*': return a * b;
+        case '/': return b === 0 ? NaN : a / b;
+        case '^': return realPow(a, b);
+      }
+      return NaN;
+    }
+    case 'call': {
+      const u = evaluate(n.args[0], env, funcs);
+      switch (n.fn) {
+        case 'sqrt': return u < 0 ? NaN : Math.sqrt(u);
+        case 'cbrt': return Math.cbrt(u);
+        case 'abs': return Math.abs(u);
+        case 'sin': return Math.sin(u);
+        case 'cos': return Math.cos(u);
+        case 'tan': return Math.tan(u);
+        case 'ln': case 'log': return u <= 0 ? NaN : Math.log(u);
+        case 'exp': return Math.exp(u);
+        case 'f': case 'g': {
+          const fn = funcs[n.fn as 'f' | 'g'];
+          return fn ? fn(u) : NaN;
+        }
+      }
+      return NaN;
+    }
+    case 'rel': return NaN;
+  }
+}
+
+/** Does an expression mention a symbol (or a generic function)? */
+export function mentions(n: Node, name: string): boolean {
+  switch (n.t) {
+    case 'num': return false;
+    case 'sym': return n.name === name;
+    case 'neg': return mentions(n.a, name);
+    case 'bin': return mentions(n.a, name) || mentions(n.b, name);
+    case 'call': return n.fn === name || n.args.some((a) => mentions(a, name));
+    case 'group': return n.items.some((a) => mentions(a, name));
+    case 'rel': return mentions(n.a, name) || mentions(n.b, name);
+  }
+}
+
+/** Free symbols other than the constants pi and e. */
+export function symbols(n: Node, out = new Set<string>()): Set<string> {
+  switch (n.t) {
+    case 'sym': if (n.name !== 'pi' && n.name !== 'inf' && n.name !== 'e') out.add(n.name); break;
+    case 'neg': symbols(n.a, out); break;
+    case 'bin': symbols(n.a, out); symbols(n.b, out); break;
+    case 'call': n.args.forEach((a) => symbols(a, out)); break;
+    case 'group': n.items.forEach((a) => symbols(a, out)); break;
+    case 'rel': symbols(n.a, out); symbols(n.b, out); break;
+    default: break;
+  }
+  return out;
+}
+
+// Stand-ins for "any function f": two unrelated, lopsided curves. If two rules agree for
+// both at many random points, they agree for every f a Methods question could mean.
+const TEST_FUNCS: Funcs[] = [
+  { f: (u) => u * u * u - 2 * u + 1.3, g: (u) => Math.sin(u) + 0.2 * u },
+  { f: (u) => Math.sin(1.7 * u) + 0.4 * u * u - 0.3 * u, g: (u) => u * u - 0.5 * u },
+];
+
+function seeded(seed: number) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const close = (a: number, b: number) => Math.abs(a - b) <= 1e-7 * Math.max(1, Math.abs(a), Math.abs(b));
+
+export interface EquivOptions {
+  /** Variables to sample; others must not appear. Defaults to x. */
+  vars?: string[];
+  /** Sampling interval for every variable. */
+  range?: [number, number];
+}
+
+/**
+ * Two expressions are equivalent when they agree, as functions, wherever either is
+ * defined, at many random points (and for both stand-ins for a generic f). A difference
+ * in where they are defined counts as a difference: in Methods the domain is part of
+ * the function.
+ */
+export function equivalent(a: Node, b: Node, opts: EquivOptions = {}): boolean {
+  const vars = opts.vars ?? ['x'];
+  // A narrow range first (where school graphs live), then a wide one for rules whose
+  // domain starts far from the origin, such as √(x − 6).
+  const ranges: [number, number][] = opts.range ? [opts.range] : [[-7.3, 7.9], [-41.3, 43.9]];
+  const rand = seeded(20251214);
+  const generic = mentions(a, 'f') || mentions(b, 'f') || mentions(a, 'g') || mentions(b, 'g');
+  const funcsList = generic ? TEST_FUNCS : [{}];
+  let both = 0;
+  for (const [lo, hi] of ranges) {
+    for (const funcs of funcsList) {
+      for (let i = 0; i < 48; i++) {
+        const env: Env = {};
+        for (const v of vars) env[v] = lo + (hi - lo) * rand();
+        const va = evaluate(a, env, funcs);
+        const vb = evaluate(b, env, funcs);
+        const fa = Number.isFinite(va);
+        const fb = Number.isFinite(vb);
+        if (fa !== fb) {
+          // Near a vertical asymptote both blow up; only a genuine domain difference counts.
+          if (Math.abs(fa ? va : vb) > 1e6) continue;
+          return false;
+        }
+        if (!fa) continue;
+        if (!close(va, vb)) return false;
+        both++;
+      }
+    }
+    if (both >= 8) return true;
+  }
+  return false;
+}
+
+/** Equivalence for two strings, treating unreadable input as "not equivalent". */
+export function equivalentText(a: string, b: string, opts?: EquivOptions): boolean {
+  const na = tryParse(a);
+  const nb = tryParse(b);
+  return !!na && !!nb && equivalent(na, nb, opts);
+}
+
+// ---------------------------------------------------------------- printing
+
+function precOf(n: Node): number {
+  if (n.t === 'bin') return PREC[n.op];
+  if (n.t === 'neg') return UNARY;
+  if (n.t === 'rel') return 0;
+  return 9;
+}
+
+function numText(v: number): string {
+  if (!Number.isFinite(v)) return v > 0 ? '∞' : '−∞';
+  const s = Number.isInteger(v) ? String(v) : String(+v.toFixed(6));
+  return s.replace('-', '−');
+}
+
+/** Unicode text, as a student would read it on paper: y = −2√(3(x − 2)) + 1. */
+export function toText(n: Node): string {
+  const sub = (c: Node, min: number) => (precOf(c) < min ? `(${toText(c)})` : toText(c));
+  switch (n.t) {
+    case 'num': return numText(n.v);
+    case 'sym':
+      if (n.name === 'pi') return 'π';
+      if (n.name === 'inf') return '∞';
+      if (n.name === 'R') return 'R';
+      return n.name.replace(/'/g, '′');
+    case 'neg': return `−${sub(n.a, UNARY + 1)}`;
+    case 'group': return `${n.open}${n.items.map(toText).join(', ')}${n.close}`;
+    case 'call':
+      if (n.fn === 'abs') return `|${toText(n.args[0])}|`;
+      if (n.fn === 'sqrt') return `√${atomic(n.args[0]) ? toText(n.args[0]) : `(${toText(n.args[0])})`}`;
+      if (n.fn === 'set') return `{${n.args.map(toText).join(', ')}}`;
+      return `${n.fn}(${n.args.map(toText).join(', ')})`;
+    case 'rel': return `${toText(n.a)} ${n.op} ${toText(n.b)}`;
+    case 'bin': {
+      const p = PREC[n.op];
+      if (n.op === '^') return `${sub(n.a, p + 1)}^${atomic(n.b) ? toText(n.b) : `(${toText(n.b)})`}`;
+      if (n.op === '*' && n.implicit) {
+        const left = n.a.t === 'bin' && n.a.op === '/' ? `(${toText(n.a)})` : sub(n.a, p);
+        return `${left}${toText(n.b).startsWith('−') ? '×' : ''}${sub(n.b, p + 1)}`;
+      }
+      const op = n.op === '*' ? ' × ' : n.op === '/' ? '/' : n.op === '-' ? ' − ' : ' + ';
+      return `${sub(n.a, p)}${op}${sub(n.b, p + 1)}`;
+    }
+  }
+}
+
+function atomic(n: Node): boolean {
+  return n.t === 'num' || n.t === 'sym' || (n.t === 'group' && n.items.length === 1) || n.t === 'call';
+}
+
+/** A compact ASCII form used to compare answers in feedback text (no spaces, - for minus). */
+export function compact(input: string): string {
+  return normalise(input).replace(/\s+/g, '').replace(/^y=/i, '').toLowerCase();
+}

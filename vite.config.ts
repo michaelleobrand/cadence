@@ -1,5 +1,5 @@
 /// <reference types="vitest/config" />
-import { defineConfig } from 'vite';
+import { defineConfig, type Connect, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { sentryVitePlugin } from '@sentry/vite-plugin';
 
@@ -7,9 +7,24 @@ import { sentryVitePlugin } from '@sentry/vite-plugin';
 // settings). They are generated "hidden" and deleted after upload, so they are never served.
 const uploadSourceMaps = Boolean(process.env.SENTRY_AUTH_TOKEN);
 
+// Locally (vite dev and vite preview) there are no Vercel functions. The Methods course asks
+// GET /api/tutor whether live AI is on, so answer "no" here and it uses its preset feedback
+// without a 404 in the console. On Vercel, api/tutor.js answers instead.
+const answerTutorCheck: Connect.NextHandleFunction = (req, res, next) => {
+  if (req.method !== 'GET' || req.url?.split('?')[0] !== '/api/tutor') return next();
+  res.setHeader('content-type', 'application/json');
+  res.end(JSON.stringify({ live: false }));
+};
+const localTutorCheck = (): Plugin => ({
+  name: 'cadence-local-tutor-check',
+  configureServer: (server) => { server.middlewares.use(answerTutorCheck); },
+  configurePreviewServer: (server) => { server.middlewares.use(answerTutorCheck); },
+});
+
 export default defineConfig(({ mode }) => ({
   plugins: [
     react(),
+    localTutorCheck(),
     ...(uploadSourceMaps && mode !== 'artifact'
       ? [sentryVitePlugin({
           org: 'cadence-g9',

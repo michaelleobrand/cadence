@@ -10,6 +10,7 @@ import './styles/calendar.css';
 import './styles/social.css';
 import './styles/sound.css';
 import './styles/responsive.css';
+import './styles/course.css';
 
 initSentry();
 
