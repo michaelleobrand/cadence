@@ -1,7 +1,7 @@
 // The completion chime: a warm bell arpeggio, synthesised in the browser (no files).
 // It can be scheduled ahead on the audio clock, which keeps time even when the tab is in
 // the background and the page's own timers are throttled, so it rings on the second.
-import { audioContext, bus, installAudioUnlock, reverbSend, setBusLevel } from '../audio/engine';
+import { audioContext, bus, installAudioUnlock, reverbSend, runningContext, setBusLevel, whenRunning } from '../audio/engine';
 import { NOTE as N, pluck } from '../audio/synth';
 
 function ring(ac: AudioContext, t: number, volume: number): { stop: () => void } {
@@ -32,12 +32,10 @@ function ring(ac: AudioContext, t: number, volume: number): { stop: () => void }
   };
 }
 
-/** Rings the chime now. A volume of 0 is silent. */
+/** Rings the chime now, if audio is running (or a tap is starting it). A volume of 0 is silent. */
 export function playChime(volume = 0.6): void {
   if (volume <= 0) return;
-  const ac = audioContext();
-  if (!ac || !bus('chime')) return;
-  ring(ac, ac.currentTime + 0.02, volume);
+  whenRunning((ac) => { if (bus('chime')) ring(ac, ac.currentTime + 0.02, volume); });
 }
 
 let scheduled: { key: string; at: number; stop: () => void } | null = null;
@@ -48,8 +46,8 @@ let scheduled: { key: string; at: number; stop: () => void } | null = null;
  * case the caller rings it when the session is noticed as complete.
  */
 export function scheduleChime(key: string, atEpochMs: number, volume: number): boolean {
-  const ac = audioContext();
-  if (!ac || ac.state !== 'running' || volume <= 0) { cancelScheduledChime(); return false; }
+  const ac = runningContext();
+  if (!ac || volume <= 0) { cancelScheduledChime(); return false; }
   if (scheduled && scheduled.key === key && Math.abs(scheduled.at - atEpochMs) < 250) return true;
   cancelScheduledChime();
   const delay = (atEpochMs - Date.now()) / 1000;

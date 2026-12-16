@@ -46,6 +46,8 @@ export interface Settings {
   musicSource: MusicSource;
   /** Spotify, YouTube (Music) or Apple Music link for the linked service. */
   musicLink: string;
+  /** The title of a search result chosen as the link, for showing it by name. */
+  musicTitle: string;
   weeklyGoal: number;
   /** Development-only 10 second focus length for testing completion. */
   demoDuration: boolean;

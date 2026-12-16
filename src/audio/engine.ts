@@ -1,17 +1,23 @@
 // One shared AudioContext for every sound in Cadence: interface effects, the completion
-// chime and the focus soundscapes. Browsers only let audio start after the person has
-// interacted with the page, so the context is created (or resumed) from the first tap or
-// key press anywhere, not only from the Study button. Everything is synthesised here: no
-// audio files, no network.
+// chime and the focus soundscapes. Everything is synthesised here: no audio files, no
+// network.
+//
+// Browsers only let audio start from a tap or a key press. So the context is created, or
+// woken, only by one (the first anywhere in the app, not only the Study button), and a
+// sound asked for while audio is still asleep is dropped unless that tap is waking it.
+// Kept instead, every such sound would burst out together on the first tap.
 
 export type Bus = 'sfx' | 'chime' | 'ambience';
 
 let ctx: AudioContext | null = null;
-let master: GainNode | null = null;
 let buses: Record<Bus, GainNode> | null = null;
-let room: ConvolverNode | null = null;
 let roomSend: GainNode | null = null;
 let noise: AudioBuffer | null = null;
+/** Bus levels, kept from before the context exists: settings load before the first tap. */
+const levels: Record<Bus, number> = { sfx: 0.96, chime: 1, ambience: 1 };
+/** When the person last tapped or pressed a key in this page (performance.now()). */
+let lastGesture = -Infinity;
+const runningListeners = new Set<() => void>();
 
 type AudioCtor = typeof AudioContext;
 function ctor(): AudioCtor | null {
@@ -24,20 +30,29 @@ function build(ac: AudioContext) {
   const limiter = ac.createDynamicsCompressor();
   limiter.threshold.value = -10; limiter.knee.value = 8; limiter.ratio.value = 6;
   limiter.attack.value = 0.003; limiter.release.value = 0.2;
-  master = ac.createGain();
+  const master = ac.createGain();
   master.gain.value = 1;
   master.connect(limiter).connect(ac.destination);
   buses = { sfx: ac.createGain(), chime: ac.createGain(), ambience: ac.createGain() };
-  for (const b of Object.values(buses)) b.connect(master);
+  for (const name of Object.keys(buses) as Bus[]) {
+    buses[name].gain.value = levels[name];
+    buses[name].connect(master);
+  }
   // A small warm room for bell tails.
-  room = ac.createConvolver();
+  const room = ac.createConvolver();
   room.buffer = roomImpulse(ac, 1.8);
   roomSend = ac.createGain();
   roomSend.gain.value = 1;
   roomSend.connect(room).connect(master);
+  ac.addEventListener('statechange', () => {
+    if (ac.state === 'running') runningListeners.forEach((l) => l());
+  });
 }
 
-/** The context, created on demand. Returns null where Web Audio is unavailable. */
+/**
+ * The shared context, created and woken if need be. Call it only while handling a tap or
+ * a key press: any earlier, browsers keep the context silent and warn in the console.
+ */
 export function audioContext(): AudioContext | null {
   try {
     if (!ctx) {
@@ -53,38 +68,66 @@ export function audioContext(): AudioContext | null {
   }
 }
 
+/** The context if there is one, without creating or waking it: for fades and clean-up. */
+export function existingContext(): AudioContext | null {
+  return ctx;
+}
+
+/** The context, only if sound can be heard right now. */
+export function runningContext(): AudioContext | null {
+  return ctx?.state === 'running' ? ctx : null;
+}
+
+/** True while the page handles a tap or key press, when browsers let audio start. */
+function inGesture(): boolean {
+  const ua = (navigator as Navigator & { userActivation?: { isActive: boolean } }).userActivation;
+  return ua ? ua.isActive : performance.now() - lastGesture < 1000;
+}
+
 /**
- * Runs `fn` once audio is running: right away, or after the pending resume finishes
- * (the first tap both unlocks audio and asks for a sound). Never retries more than once.
+ * Runs `fn` once audio is running: right away, or, when the person's tap is what wakes
+ * audio up, as soon as it has started. Any other time the sound is dropped.
  */
 export function whenRunning(fn: (ac: AudioContext) => void): void {
+  if (ctx?.state === 'running') { fn(ctx); return; }
+  if (!inGesture()) return;
   const ac = audioContext();
   if (!ac) return;
-  if (ac.state === 'running') { fn(ac); return; }
-  void ac.resume().then(() => { if (ac.state === 'running') fn(ac); }).catch(() => {});
+  const asked = performance.now();
+  void ac.resume().then(() => {
+    // A sound well after the tap that asked for it reads as a glitch, so it is skipped.
+    if (ac.state === 'running' && performance.now() - asked < 600) fn(ac);
+  }).catch(() => {});
+}
+
+/** Calls `listener` each time audio starts running: after the first tap, or a system pause. */
+export function onAudioRunning(listener: () => void): () => void {
+  runningListeners.add(listener);
+  return () => { runningListeners.delete(listener); };
 }
 
 /** True once sound can actually be heard (context created and running). */
 export function audioReady(): boolean {
-  return !!ctx && ctx.state === 'running';
+  return ctx?.state === 'running';
 }
 
 export function bus(name: Bus): GainNode | null {
-  return audioContext() ? buses![name] : null;
+  return ctx && buses ? buses[name] : null;
 }
 
 /** Feed for the shared reverb. Connect a source's gain node to it for a soft tail. */
 export function reverbSend(): GainNode | null {
-  return audioContext() ? roomSend : null;
+  return ctx ? roomSend : null;
 }
 
+/** Sets a bus's level now, or for when audio starts if it hasn't yet. */
 export function setBusLevel(name: Bus, level: number, ramp = 0.08): void {
-  const ac = ctx;
-  if (!ac || !buses) return;
+  const v = Math.max(0, Math.min(1.6, level));
+  levels[name] = v;
+  if (!ctx || !buses) return;
   const g = buses[name].gain;
-  const v = Math.max(0, Math.min(1.5, level));
-  g.cancelScheduledValues(ac.currentTime);
-  g.setTargetAtTime(v, ac.currentTime, ramp / 3);
+  g.cancelScheduledValues(ctx.currentTime);
+  g.setTargetAtTime(v, ctx.currentTime, ramp / 3);
 }
 
 /** Two seconds of white noise, shared by every noisy sound. */
@@ -115,8 +158,8 @@ function roomImpulse(ac: AudioContext, seconds: number): AudioBuffer {
 
 let installed = false;
 /**
- * Creates or resumes the context on the first real interaction, and again whenever the
- * page comes back after the system paused audio (Safari interruptions, sleep).
+ * Wakes audio on the person's first tap or key press anywhere, and again whenever the page
+ * comes back after the system paused audio (Safari interruptions, sleep).
  */
 export function installAudioUnlock(): () => void {
   if (installed || typeof window === 'undefined') return () => {};
@@ -126,18 +169,22 @@ export function installAudioUnlock(): () => void {
     const nav = navigator as Navigator & { audioSession?: { type: string } };
     if (nav.audioSession) nav.audioSession.type = 'playback';
   } catch { /* not supported */ }
-  const unlock = () => { audioContext(); };
-  const onVisible = () => { if (document.visibilityState === 'visible' && ctx && ctx.state !== 'running') void ctx.resume().catch(() => {}); };
+  // A finger counts as a tap only when it lifts, so a touch's pointerdown is noted but
+  // doesn't try to start audio, which would only earn a console warning.
+  const unlock = () => {
+    lastGesture = performance.now();
+    if (inGesture()) audioContext();
+  };
+  const onVisible = () => {
+    if (document.visibilityState === 'visible' && ctx && ctx.state !== 'running' && ctx.state !== 'closed') void ctx.resume().catch(() => {});
+  };
   const opts = { capture: true, passive: true } as const;
-  window.addEventListener('pointerdown', unlock, opts);
-  window.addEventListener('keydown', unlock, opts);
-  window.addEventListener('touchend', unlock, opts);
+  const events = ['pointerdown', 'pointerup', 'keydown', 'touchend'] as const;
+  for (const e of events) window.addEventListener(e, unlock, opts);
   document.addEventListener('visibilitychange', onVisible);
   return () => {
     installed = false;
-    window.removeEventListener('pointerdown', unlock, opts);
-    window.removeEventListener('keydown', unlock, opts);
-    window.removeEventListener('touchend', unlock, opts);
+    for (const e of events) window.removeEventListener(e, unlock, opts);
     document.removeEventListener('visibilitychange', onVisible);
   };
 }
