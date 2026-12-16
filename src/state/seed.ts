@@ -20,6 +20,7 @@ export const defaultSettings: Settings = {
   ambienceVolume: 0.45,
   musicSource: 'builtin',
   musicLink: '',
+  musicTitle: '',
   weeklyGoal: 5,
   demoDuration: false,
   reduceMotion: 'system',

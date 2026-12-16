@@ -147,6 +147,21 @@
 .link-row .btn { height: 2.4rem; }
 .field-error { color: #9b3517; font-size: 0.88rem; }
 
+/* Search inside the music picker (Spotify, YouTube, Apple Music). */
+.music-search { display: flex; flex-direction: column; gap: 0.55rem; }
+.link-row input[type='search'] { -webkit-appearance: none; appearance: none; }
+.link-row input[type='search']::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
+.search-status:empty { display: none; }
+.search-results { max-height: min(24rem, 46vh); overflow-y: auto; overscroll-behavior: contain; padding: 0.15rem; margin: -0.15rem; scrollbar-width: thin; }
+.choice.has-art .choice-main { gap: 0.7rem; padding-block: 0.5rem; }
+.choice-art { flex: none; width: 2.9rem; height: 2.9rem; border-radius: 0.5rem; overflow: hidden; background: rgba(150, 100, 65, 0.14); color: var(--ink-muted); display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 1px 3px rgba(80, 45, 25, 0.18); }
+.choice-art.is-wide { width: 4.6rem; height: 2.6rem; }
+.choice-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.choice-art svg { width: 1.2rem; height: 1.2rem; }
+.choice.has-art .choice-name, .choice.has-art .choice-blurb { overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+.choice.has-art .choice-blurb { -webkit-line-clamp: 1; line-clamp: 1; }
+.music-sub { margin: 0.35rem 0 -0.2rem; font-size: 0.82rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-muted); }
+
 /* Settings rows with a "Try" button beside a switch. */
 .set-control .btn-sm + .toggle { margin-left: 0.6rem; }
 

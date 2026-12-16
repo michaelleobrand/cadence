@@ -1,11 +1,12 @@
-import { useEffect, useId, useState, useSyncExternalStore } from 'react';
-import { Check, Link2, Play, Square } from 'lucide-react';
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
+import { Check, Link2, Music, Play, Search, Square } from 'lucide-react';
 import { useAppState, useDispatch } from '../../state/store';
 import type { MusicSource, Settings } from '../../state/types';
 import { AMBIENCES, endPreview, previewAmbience, previewingKind, subscribeAmbience, type Ambience } from '../ambience';
 import { MUSIC_PICKS, picksFor } from './catalog';
 import { canonicalUrl, describeRef, parseMusicLink, sameRef, serviceName, type MusicRef, type MusicService } from './links';
 import { resolveMusicRef, useMusic } from './MusicDock';
+import { searchableServices, searchMusic, searchRegion, type MusicResult } from './search';
 
 export const SOURCES: { id: MusicSource; label: string }[] = [
   { id: 'builtin', label: 'Cadence' },
@@ -26,7 +27,7 @@ export function musicSummary(settings: Settings): string {
   const ref = resolveMusicRef(settings);
   if (!ref) return serviceName(settings.musicSource);
   const pick = pickFor(ref);
-  return `${serviceName(settings.musicSource)} · ${pick ? pick.title : 'your link'}`;
+  return `${serviceName(settings.musicSource)} · ${pick ? pick.title : settings.musicTitle || 'your link'}`;
 }
 
 /** The curated pick a ref came from, if it is one. */
@@ -140,16 +141,29 @@ function SoundscapeList({ settings, set, previewing }: { settings: Settings; set
   );
 }
 
+/** True once Cadence's server says this service can search (its keys are set up). */
+function useSearchable(service: MusicService): boolean {
+  const [searchable, setSearchable] = useState(false);
+  useEffect(() => {
+    let live = true;
+    void searchableServices().then((s) => { if (live) setSearchable(s[service]); });
+    return () => { live = false; };
+  }, [service]);
+  return searchable;
+}
+
 function ServiceList({ service, settings, set }: { service: MusicService; settings: Settings; set: (p: Partial<Settings>) => void }) {
   const picks = picksFor(service);
   const active = settings.musicSource === service ? resolveMusicRef(settings) : null;
   const [draft, setDraft] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
+  const [shownResults, setShownResults] = useState<MusicRef[]>([]);
   const fieldId = useId();
+  const searchable = useSearchable(service);
   const activePick = active ? pickFor(active) : null;
-  const ownLink = active && !activePick;
+  const ownLink = active && !activePick && !shownResults.some((r) => sameRef(r, active));
 
-  const choose = (url: string) => set({ musicSource: service, musicLink: url });
+  const choose = (url: string, title = '') => set({ musicSource: service, musicLink: url, musicTitle: title });
   const useLink = () => {
     const r = parseMusicLink(draft, service);
     if (!r.ok) { setProblem(r.reason); return; }
@@ -160,6 +174,8 @@ function ServiceList({ service, settings, set }: { service: MusicService; settin
 
   return (
     <>
+      {searchable && <MusicSearch service={service} settings={settings} active={active} onChoose={choose} onResults={setShownResults} />}
+      {searchable && <h3 className="music-sub">Cadence picks</h3>}
       <ul className="choice-list" role="radiogroup" aria-label={`${serviceName(service)} picks`}>
         {picks.map((p) => {
           const selected = activePick?.url === p.url;
@@ -180,7 +196,7 @@ function ServiceList({ service, settings, set }: { service: MusicService; settin
             <span className="choice-main" role="radio" aria-checked="true">
               <span className="choice-mark" aria-hidden="true"><Check strokeWidth={3} /></span>
               <span className="choice-text">
-                <span className="choice-name">Your link</span>
+                <span className="choice-name">{settings.musicTitle || 'Your link'}</span>
                 <span className="choice-blurb">{describeRef(active)}</span>
               </span>
             </span>
@@ -208,5 +224,103 @@ function ServiceList({ service, settings, set }: { service: MusicService; settin
       </form>
       <p className="fine">{SERVICE_NOTES[service]}</p>
     </>
+  );
+}
+
+const SEARCH_HINT: Record<MusicService, string> = {
+  spotify: 'Lo-fi beats, Hans Zimmer, Deep Focus…',
+  youtube: 'Rain sounds, study with me, lo-fi radio…',
+  apple: 'Piano, film scores, Pure Focus…',
+};
+
+type SearchState =
+  | { status: 'idle' }
+  | { status: 'loading'; q: string }
+  | { status: 'done'; q: string; results: { result: MusicResult; ref: MusicRef; url: string }[] }
+  | { status: 'error'; message: string };
+
+/** Search the service through Cadence's server. Choosing a result uses it like a pasted link. */
+function MusicSearch({ service, settings, active, onChoose, onResults }: {
+  service: MusicService;
+  settings: Settings;
+  active: MusicRef | null;
+  onChoose: (url: string, title: string) => void;
+  onResults: (refs: MusicRef[]) => void;
+}) {
+  const [query, setQuery] = useState('');
+  const [state, setState] = useState<SearchState>({ status: 'idle' });
+  const pending = useRef<AbortController | null>(null);
+  const fieldId = useId();
+  useEffect(() => () => pending.current?.abort(), []);
+
+  const run = async () => {
+    const q = query.replace(/\s+/g, ' ').trim();
+    if (q.length < 2) return;
+    pending.current?.abort();
+    const ac = new AbortController();
+    pending.current = ac;
+    setState({ status: 'loading', q });
+    try {
+      const out = await searchMusic(service, q, searchRegion(settings.timeZone, settings.language), ac.signal);
+      if (ac.signal.aborted) return;
+      if (!out.ok) { setState({ status: 'error', message: out.message }); onResults([]); return; }
+      // Keep only results the players can load, saved the same way as a pasted link.
+      const results = out.results.flatMap((result) => {
+        const r = parseMusicLink(result.url, service);
+        return r.ok ? [{ result, ref: r.ref, url: canonicalUrl(r.ref) }] : [];
+      });
+      setState({ status: 'done', q, results });
+      onResults(results.map((r) => r.ref));
+    } catch {
+      /* replaced by a newer search, or the picker closed */
+    }
+  };
+
+  return (
+    <div className="music-search">
+      <form role="search" className="link-form" onSubmit={(e) => { e.preventDefault(); void run(); }}>
+        <label htmlFor={fieldId} className="link-label"><Search aria-hidden="true" size="1rem" /> Search {serviceName(service)}</label>
+        <div className="link-row">
+          <input
+            id={fieldId}
+            type="search"
+            enterKeyHint="search"
+            autoComplete="off"
+            maxLength={100}
+            placeholder={SEARCH_HINT[service]}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+          <button type="submit" className="btn btn-outline btn-sm" disabled={query.trim().length < 2 || state.status === 'loading'}>Search</button>
+        </div>
+      </form>
+      <div className="search-status" aria-live="polite">
+        {state.status === 'loading' && <p className="fine">Searching {serviceName(service)}…</p>}
+        {state.status === 'error' && <p className="field-error">{state.message}</p>}
+        {state.status === 'done' && state.results.length === 0 && <p className="fine">Nothing found for “{state.q}”. Try other words.</p>}
+        {state.status === 'done' && state.results.length > 0 && <p className="sr-only">{state.results.length} results for “{state.q}”.</p>}
+      </div>
+      {state.status === 'done' && state.results.length > 0 && (
+        <ul className="choice-list search-results" role="radiogroup" aria-label={`${serviceName(service)} results for ${state.q}`}>
+          {state.results.map(({ result, ref, url }) => {
+            const selected = !!active && sameRef(ref, active);
+            return (
+              <li key={`${result.kind}-${result.id}`} className={`choice has-art${selected ? ' is-selected' : ''}`}>
+                <button type="button" role="radio" aria-checked={selected} className="choice-main" data-sfx="tab" onClick={() => onChoose(url, result.title)}>
+                  <span className="choice-mark" aria-hidden="true">{selected && <Check strokeWidth={3} />}</span>
+                  <span className={`choice-art${service === 'youtube' && result.kind === 'video' ? ' is-wide' : ''}`} aria-hidden="true">
+                    {result.image ? <img src={result.image} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" /> : <Music />}
+                  </span>
+                  <span className="choice-text">
+                    <span className="choice-name">{result.title}</span>
+                    <span className="choice-blurb">{result.subtitle}</span>
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
   );
 }
