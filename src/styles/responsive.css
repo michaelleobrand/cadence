@@ -144,7 +144,19 @@
   font-size: clamp(1.15rem, calc(var(--side-w) * 0.1127), 1.75rem);
   max-width: 13em; margin-inline: auto; text-wrap: balance;
 }
+/* Longer quotes step down so every one fits the column in a few balanced lines. */
+.focus-quote[data-size='m'] blockquote { font-size: clamp(1.05rem, calc(var(--side-w) * 0.094), 1.48rem); max-width: 15em; }
+.focus-quote[data-size='l'] blockquote { font-size: clamp(0.98rem, calc(var(--side-w) * 0.079), 1.26rem); max-width: 17em; }
+/* Set smaller when the cards leave little room (see RotatingQuote). */
+.focus-quote[data-fit='compact'] { gap: 0.55rem; padding-top: 0.5rem; }
+.focus-quote[hidden] { display: none; }
+.focus-quote[data-fit='compact'] .quote-role, .focus-quote[data-fit='compact'] .quote-rule:last-of-type { display: none; }
+.focus-quote[data-fit='compact'][data-size] blockquote { font-size: clamp(0.98rem, calc(var(--side-w) * 0.07), 1.12rem); line-height: 1.38; max-width: 18em; }
 .focus-meta { margin-top: clamp(1.4rem, calc(var(--side-w) * 0.23), 3.4rem); text-wrap: balance; }
+/* The quote takes the height the cards leave. RotatingQuote reads that height and picks a
+   quote short enough to fit, or steps aside when there is too little. */
+.focus-quote-room { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; justify-content: safe flex-end; }
+.focus-quote-room .focus-quote { margin-top: 0; }
 
 /* Two columns, tighter: decor recedes before the cards move. */
 @container main (max-width: 1000px) {
@@ -179,6 +191,7 @@
   }
   .focus-banner { order: 2; margin-top: 1rem; }
   .focus-card { order: 3; position: relative; z-index: 1; margin: 1rem 0 0; }
+  .focus-quote-room { order: 4; flex: none; display: block; }
   .focus-quote { order: 4; position: relative; z-index: 1; margin: 1.6rem 0 0; padding: 0 0.4rem; }
   .room-focus-card { order: 5; }
   .focus-meta { order: 6; position: relative; z-index: 1; margin-top: 1.2rem; text-align: center; }
@@ -195,11 +208,13 @@
   }
   .focus-bough { left: 0; }
   .focus-quote blockquote { font-size: clamp(1.25rem, 5cqw, 1.6rem); max-width: 16em; }
+  .focus-quote[data-size='m'] blockquote { font-size: clamp(1.12rem, 4.3cqw, 1.42rem); max-width: 18em; }
+  .focus-quote[data-size='l'] blockquote { font-size: clamp(1.02rem, 3.7cqw, 1.24rem); max-width: 20em; }
 }
 @container main (max-width: 720px) and (min-width: 520px) {
   /* Tablets: Goal and Session Plan sit side by side under the player. */
   .focus { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 1rem; align-content: start; align-items: start; }
-  .focus-side .online-pill, .focus-stage, .focus-banner, .focus-quote, .focus-meta, .room-focus-card { grid-column: 1 / -1; }
+  .focus-side .online-pill, .focus-stage, .focus-banner, .focus-quote-room, .focus-meta, .room-focus-card, .sound-card { grid-column: 1 / -1; }
   .focus-side .online-pill { justify-self: end; }
 }
 
@@ -238,7 +253,7 @@
 /* Two-column page grids collapse when either column would get too narrow to
    hold its rows (measured: friend rows and calendar day lists need ~26rem). */
 @container main (max-width: 880px) {
-  .grid-2, .friends-grid, .calendar-grid, .courses-grid, .store-grid, .lesson-grid { grid-template-columns: minmax(0, 1fr); }
+  .grid-2, .friends-grid, .calendar-grid, .courses-grid, .store-grid, .lesson-grid, .progress-grid { grid-template-columns: minmax(0, 1fr); }
   .lesson-side { position: static; }
 }
 @container main (max-width: 720px) {
@@ -281,8 +296,6 @@
 @container main (max-width: 560px) {
   .friend-row, .friends-list .friend-row { gap: 0.7rem; grid-template-columns: 3rem minmax(0, 1fr) auto; }
   .friend-name { font-size: 1.2rem; }
-  .activity li { grid-template-columns: 2.5rem minmax(0, 1fr) auto; }
-  .activity li > :nth-child(3), .activity li > :nth-child(4) { grid-column: 2; }
   .together-card .btn-wide { width: 100%; padding: 0 1rem; }
   .avatar-picker { grid-template-columns: repeat(3, 1fr); }
 }
@@ -295,6 +308,9 @@
   .store-banner-text { max-width: 78%; padding: 1.2rem 1.3rem; }
   .store-banner-text h2 { font-size: 1.6rem; }
   .theme-row, .tile-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
+  /* Price and Preview each get their own room on a half-width tile. */
+  .theme-foot { gap: 0.4rem; }
+  .theme-foot .btn-pill { height: 1.75rem; padding: 0 0.6rem; font-size: 0.86rem; }
   .coin-balance { font-size: 1rem; }
 }
 
@@ -308,32 +324,6 @@
   .all-courses li { grid-template-columns: 4.5rem minmax(0, 1fr) auto; gap: 0.8rem; }
 }
 
-/* Calendar: the month grid compacts; the week view becomes a day list once
-   seven columns would be too thin to read. The chosen view is kept. */
-@container main (max-width: 560px) {
-  .cal-card { padding: 0.9rem 0.6rem 1rem; }
-  .cal-head { padding: 0 0.6rem 0.7rem; }
-  .cal-head h2 { font-size: 1.45rem; }
-  .cal-grid th { font-size: 0.85rem; padding: 0.6rem 0 0.5rem; }
-  .cal-grid td { height: 3.1rem; }
-  .cal-day { min-height: 3rem; font-size: 1.05rem; }
-  .cal-num { width: 2.1rem; height: 2.1rem; }
-  .week-grid { grid-template-columns: minmax(0, 1fr); gap: 0.4rem; }
-  .week-col { min-height: 0; display: grid; grid-template-columns: 3.2rem minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 0.8rem; align-items: center; text-align: left; padding: 0.55rem 0.8rem; }
-  .week-day { grid-column: 1; grid-row: 1; text-align: center; }
-  .week-num { grid-column: 1; grid-row: 2; text-align: center; font-size: 1.3rem; }
-  .week-items { grid-column: 2; grid-row: 1 / 3; margin-top: 0; }
-  .week-item { font-size: 0.9rem; }
-  .day-card, .upcoming-card { padding: 0.9rem 1rem; }
-  .day-list li { grid-template-columns: minmax(0, 1fr) auto; }
-  .day-list .day-actions { grid-column: 2; }
-  .day-progress { gap: 0.8rem; }
-  .upcoming li { gap: 0.9rem; grid-template-columns: 3.4rem minmax(0, 1fr) auto; font-size: 1.05rem; }
-}
-@container main (min-width: 561px) and (max-width: 760px) {
-  .week-item { font-size: 0.72rem; }
-}
-
 /* Settings rows stack their control under the label when there isn't room
    for both on one line. */
 .set-control .select-box { max-width: 100%; }
@@ -341,19 +331,33 @@
   .set-card { padding: 0.9rem 1rem 0.5rem; }
   .set-title { font-size: 1.35rem; }
   .set-row { flex-wrap: wrap; padding-left: 0.2rem; row-gap: 0.4rem; padding-block: 0.5rem; }
+  /* A long label wraps beside its switch, so every switch stays on the right edge. */
+  .set-label { flex: 1 1 0; min-width: 0; }
   .set-control { flex-wrap: wrap; max-width: 100%; }
-  .set-control .select-box { width: 100%; }
+  .set-control .select-box, .set-control .segmented { width: 100%; }
   .set-row:has(.select-box) .set-control, .set-row:has(.segmented) .set-control { flex-basis: 100%; justify-content: flex-start; }
 }
 
 /* Progress */
 @container main (max-width: 560px) {
   .bar-track { width: 1.6rem; }
+  /* Three tiles still fit a phone when each stacks icon, number and words, instead of the
+     third one running off the card. */
+  .stat-row { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
+  .stat-row > div { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; justify-items: start; align-content: start; row-gap: 0.1rem; padding: 0.7rem 0.75rem 0.75rem; }
+  .stat-row svg { grid-row: auto; width: 1.3rem; height: 1.3rem; margin-bottom: 0.25rem; }
   .stat-row strong { font-size: 1.5rem; }
+  .stat-row span { line-height: 1.25; }
 }
 
 /* Modals stay inside short or narrow windows. */
 .modal { max-height: 90dvh; }
+/* Phones: a dialog gives its content the width instead of spending it on margins. */
+@media (max-width: 640px) {
+  .modal-backdrop { padding: 0.75rem; }
+  .modal { padding: 1.3rem 1.15rem 1.1rem; }
+  .modal-close { top: 0.6rem; right: 0.6rem; }
+}
 
 /* Tabs and segmented controls: labels never wrap; on narrow screens the
    tabs scroll sideways and segments share the width. */

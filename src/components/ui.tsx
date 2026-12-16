@@ -1,4 +1,5 @@
-import { useEffect, useId, useRef, type ReactNode, type KeyboardEvent, type HTMLAttributes, type CSSProperties } from 'react';
+import { createPortal } from 'react-dom';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type KeyboardEvent, type HTMLAttributes, type CSSProperties } from 'react';
 import { Check, X } from 'lucide-react';
 import type { Presence } from '../state/types';
 import { art, type ArtName } from '../assets/cvpArt';
@@ -40,9 +41,41 @@ export function Avatar({ name, src, srcSet, size = 'md' }: { name: string; src?:
   );
 }
 
+/**
+ * A sliding "thumb" behind the active option of a pill control. It is measured from the
+ * active element, so it fits any label, and it only animates after the first measure so
+ * nothing slides in from the edge when a page opens.
+ */
+function useThumb(items: React.MutableRefObject<(HTMLElement | null)[]>, active: number) {
+  const [box, setBox] = useState<{ x: number; w: number; ready: boolean } | null>(null);
+  useLayoutEffect(() => {
+    const el = items.current[active];
+    if (!el) { setBox(null); return; }
+    const update = () => setBox((b) => ({ x: el.offsetLeft, w: el.offsetWidth, ready: b !== null }));
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    if (el.parentElement) ro.observe(el.parentElement);
+    return () => ro.disconnect();
+  }, [active, items]);
+  return box && box.w > 0
+    ? <span className={`pill-thumb${box.ready ? ' is-ready' : ''}`} aria-hidden="true" style={{ width: box.w, transform: `translateX(${box.x}px)` }} />
+    : null;
+}
+
 /** Pill tabs. Arrow keys move between tabs (roving tabindex). */
 export function Tabs<T extends string>({ tabs, value, onChange, label, className = '' }: { tabs: { id: T; label: string }[]; value: T; onChange: (v: T) => void; label: string; className?: string }) {
-  const refs = useRef<(HTMLButtonElement | null)[]>([]);
+  const refs = useRef<(HTMLElement | null)[]>([]);
+  const listRef = useRef<HTMLDivElement>(null);
+  const active = tabs.findIndex((t) => t.id === value);
+  const thumb = useThumb(refs, active);
+  // On a narrow screen the row scrolls: keep the chosen tab in view.
+  useEffect(() => {
+    const list = listRef.current; const el = refs.current[active];
+    if (!list || !el || list.scrollWidth <= list.clientWidth + 1) return;
+    const calm = document.documentElement.classList.contains('reduce-motion') || matchMedia('(prefers-reduced-motion: reduce)').matches;
+    list.scrollTo({ left: el.offsetLeft - (list.clientWidth - el.offsetWidth) / 2, behavior: calm ? 'auto' : 'smooth' });
+  }, [active]);
   const onKey = (e: KeyboardEvent, i: number) => {
     let n = -1;
     if (e.key === 'ArrowRight') n = (i + 1) % tabs.length;
@@ -50,7 +83,8 @@ export function Tabs<T extends string>({ tabs, value, onChange, label, className
     if (n >= 0) { e.preventDefault(); onChange(tabs[n].id); refs.current[n]?.focus(); }
   };
   return (
-    <div className={`tabs ${className}`} role="tablist" aria-label={label}>
+    <div ref={listRef} className={`tabs ${className}`} role="tablist" aria-label={label}>
+      {thumb}
       {tabs.map((t, i) => (
         <button
           key={t.id}
@@ -73,10 +107,13 @@ export function Tabs<T extends string>({ tabs, value, onChange, label, className
 /** Segmented single choice, exposed as a radio group. */
 export function Segmented<T extends string | number>({ options, value, onChange, label, className = '' }: { options: { value: T; label: string }[]; value: T; onChange: (v: T) => void; label: string; className?: string }) {
   const name = useId();
+  const refs = useRef<(HTMLElement | null)[]>([]);
+  const thumb = useThumb(refs, options.findIndex((o) => o.value === value));
   return (
     <div className={`segmented ${className}`} role="radiogroup" aria-label={label}>
-      {options.map((o) => (
-        <label key={String(o.value)} className={`segment ${o.value === value ? 'is-active' : ''}`}>
+      {thumb}
+      {options.map((o, i) => (
+        <label key={String(o.value)} ref={(el) => { refs.current[i] = el; }} className={`segment ${o.value === value ? 'is-active' : ''}`}>
           <input type="radio" name={name} checked={o.value === value} onChange={() => onChange(o.value)} />
           <span>{o.label}</span>
         </label>
@@ -94,9 +131,11 @@ export function Toggle({ checked, onChange, label }: { checked: boolean; onChang
 }
 
 export function CheckBox({ checked, onChange, label, shape = 'square', hideLabel }: { checked: boolean; onChange: () => void; label: ReactNode; shape?: 'square' | 'round'; hideLabel?: boolean }) {
+  // Animate only boxes the person has ticked here, not ones that load already ticked.
+  const [touched, setTouched] = useState(false);
   return (
-    <label className={`check check-${shape} ${checked ? 'is-checked' : ''}`}>
-      <input type="checkbox" checked={checked} onChange={onChange} />
+    <label className={`check check-${shape}${checked ? ' is-checked' : ''}${touched ? ' is-touched' : ''}`}>
+      <input type="checkbox" checked={checked} onChange={() => { setTouched(true); onChange(); }} />
       <span className="check-box" aria-hidden="true">{checked && <Check size="0.85em" strokeWidth={3} />}</span>
       <span className={hideLabel ? 'sr-only' : 'check-label'}>{label}</span>
     </label>
@@ -129,7 +168,8 @@ export function Modal({ open, title, onClose, children, footer, wide }: { open: 
     return () => { document.removeEventListener('keydown', onKey); prev?.focus?.(); };
   }, [open]);
   if (!open) return null;
-  return (
+  // Rendered at the shell's root so no card or scrolling column can clip it or paint over it.
+  return createPortal(
     <div className="modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div ref={ref} className={`modal paper ${wide ? 'modal-wide' : ''}`} role="dialog" aria-modal="true" aria-labelledby={titleId}>
         <button type="button" className="icon-btn modal-close" onClick={onClose} aria-label="Close dialog"><X size="1.1rem" /></button>
@@ -137,7 +177,8 @@ export function Modal({ open, title, onClose, children, footer, wide }: { open: 
         <div className="modal-body">{children}</div>
         {footer && <div className="modal-footer">{footer}</div>}
       </div>
-    </div>
+    </div>,
+    document.querySelector('.shell') ?? document.body,
   );
 }
 

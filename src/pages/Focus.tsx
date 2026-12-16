@@ -12,8 +12,9 @@ import { isReducedMotion } from '../state/selectors';
 import { RoomFocusCard } from '../cloud/ui/RoomFocusCard';
 import { useStudyPresentation } from '../compact/StudyPresentation';
 import { isCompact } from '../compact/presentation';
-
-const QUOTE = '“Small, consistent focus builds an extraordinary\u00a0you.”';
+import { RotatingQuote } from '../components/RotatingQuote';
+import { moodsFor } from '../content/quotePicker';
+import { FocusSoundCard } from '../audio/music/FocusSoundCard';
 
 export function Focus() {
   const state = useAppState();
@@ -97,7 +98,7 @@ export function Focus() {
             <button type="button" className="ctl" onClick={onSkip} disabled={timer.status === 'idle' && isFocus} aria-label={isFocus ? 'Skip to break' : 'Skip break'} title={isFocus ? 'Skip to break (no record)' : 'Skip break'}>
               <SkipForward aria-hidden="true" fill="currentColor" strokeWidth={1.5} />
             </button>
-            <button type="button" className="ctl ctl-main" onClick={onPrimary} aria-label={running ? 'Pause' : paused ? 'Resume' : 'Start'} title={running ? 'Pause (Space)' : 'Start (Space)'}>
+            <button type="button" className="ctl ctl-main" data-sfx="none" onClick={onPrimary} aria-label={running ? 'Pause' : paused ? 'Resume' : 'Start'} title={running ? 'Pause (Space)' : 'Start (Space)'}>
               {running ? <Pause aria-hidden="true" fill="currentColor" strokeWidth={0} /> : <Play aria-hidden="true" fill="currentColor" strokeWidth={0} className="play-nudge" />}
             </button>
             <button type="button" className="ctl" onClick={onStop} disabled={timer.status === 'idle'} aria-label="Stop session" title="Stop session">
@@ -127,7 +128,7 @@ export function Focus() {
         )}
       </div>
 
-      <aside className="focus-side" aria-label="Session details">
+      <aside className="focus-side" aria-label="Session details" data-music-clip>
         <OnlinePill />
         <RoomFocusCard />
         <section className="focus-card">
@@ -158,17 +159,21 @@ export function Focus() {
             ))}
           </ul>
         </section>
+        <FocusSoundCard />
         {banner && (
           <div className="focus-banner" role="status">
             <span>{banner}</span>
             <button type="button" className="link-quiet" onClick={() => dispatch({ type: 'timer/dismiss' })}>Dismiss</button>
           </div>
         )}
-        <figure className="focus-quote">
-          <span className="quote-rule" aria-hidden="true" />
-          <blockquote>{QUOTE}</blockquote>
-          <span className="quote-rule" aria-hidden="true" />
-        </figure>
+        {/* The quote takes whatever room the cards leave, shrinking or stepping aside when there is little. */}
+        <div className="focus-quote-room">
+          <RotatingQuote
+            moods={moodsFor(timer.phase, timer.status, outcome === 'completed')}
+            moodKey={`${timer.phase}:${timer.status}:${outcome ?? ''}`}
+            rotateMs={running ? 180_000 : 75_000}
+          />
+        </div>
         <p className="focus-meta">
           {state.records.length} records collected · <Link to="/settings" className="link-quiet">{state.settings.demoDuration ? 'Demo: 10 s' : `${state.settings.focusMinutes} min focus`}</Link>
         </p>

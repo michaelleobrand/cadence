@@ -1,9 +1,11 @@
+import type { CSSProperties } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { CalendarDays, ChartColumn, ChevronRight, ClipboardList, Play, Target, Users } from 'lucide-react';
 import flameArt from '../assets/cvp/ui/flame.svg';
 import { OnlinePill, ProfileMenu } from '../components/TopBar';
 import { ArtImg, Avatar, Card, CardTitle, CheckBox, PresenceDot, ProgressBar } from '../components/ui';
 import { avatarFor } from '../state/avatars';
+import { subjectColor } from '../state/subjects';
 import { useAppState, useDispatch } from '../state/store';
 import { methodsProgress, sessionsThisWeek, todaysTasks, upcomingTests } from '../state/selectors';
 import { countdownLabel, formatMinutes } from '../state/dates';
@@ -49,10 +51,19 @@ export function Home() {
       : [];
 
   const study = useStudyPresentation();
+  const running = timer.status === 'running';
+  const paused = timer.status === 'paused';
+  const onBreak = timer.phase !== 'focus';
+  // The button always says what is true now and does exactly that: a running session is
+  // still ticking, so it only takes you back; a paused one resumes; otherwise it starts.
+  const studyLabel = running ? (onBreak ? 'Break' : 'Focusing') : paused ? 'Resume' : 'Study';
+  const studyHint = running ? `Back to your ${onBreak ? 'break' : 'focus session'}, ${formatClock(remaining)} left`
+    : paused ? `Resume your ${onBreak ? 'break' : 'focus session'}, ${formatClock(remaining)} left` : 'Start a focus session';
   const startStudy = () => {
     unlockAudio();
     study.enterImmersive(); // full screen where the browser allows, from this click
-    if (!live) dispatch({ type: 'timer/start', now: Date.now() });
+    if (paused) dispatch({ type: 'timer/resume', now: Date.now() });
+    else if (!live) dispatch({ type: 'timer/start', now: Date.now() });
     navigate('/focus');
   };
 
@@ -65,9 +76,11 @@ export function Home() {
         <ArtImg name="environment/home-study-room" className="home-room" sizes="(min-width: 1100px) 100vw, 100vw" eager />
         <div className="home-player">
           <ArtImg name="vinyl/home-angled-turntable" className="home-tt" sizes="(min-width: 1100px) 40vw, 80vw" eager />
-          <button type="button" className="start-study cadence-study-button" onClick={startStudy}>
-            <Play className="start-icon" aria-hidden="true" fill="currentColor" strokeWidth={0} />
-            <span>{live ? `Resume · ${formatClock(remaining)}` : 'Study'}</span>
+          <button type="button" className={`start-study cadence-study-button${running ? ' is-live' : ''}`} onClick={startStudy} aria-label={studyHint} title={studyHint} data-sfx={running ? 'nav' : 'none'}>
+            {running
+              ? <span className="live-bars" aria-hidden="true"><i /><i /><i /></span>
+              : <Play className="start-icon" aria-hidden="true" fill="currentColor" strokeWidth={0} />}
+            <span>{studyLabel}{live && <span className="start-time"> · {formatClock(remaining)}</span>}</span>
           </button>
         </div>
 
@@ -111,7 +124,7 @@ export function Home() {
           <CardTitle icon={<ClipboardList />} aside={<span className="muted">{tasks.length} tasks · ~{formatMinutes(totalMin)}</span>}>Today’s Plan</CardTitle>
           <ul className="plan-list">
             {tasks.map((t) => (
-              <li key={t.id} className={t.done ? 'is-done' : ''}>
+              <li key={t.id} className={t.done ? 'is-done' : ''} style={{ '--tone': subjectColor(t.subject) } as CSSProperties}>
                 <CheckBox
                   shape="round"
                   checked={t.done}

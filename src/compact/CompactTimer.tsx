@@ -65,7 +65,7 @@ export function CompactTimer(p: CompactTimerProps) {
             <span className="cd-mini__phase">{paused && p.phaseLabel === 'Focus Session' ? 'Focus' : p.phaseLabel}{state}</span>
             <span className="cd-mini__time" role="timer" aria-live="off" aria-label={spokenTime(p.remainingMs)}>{time}</span>
             <div className="cd-mini__actions">
-              <button type="button" className="cd-mini__action cd-mini__action--primary" disabled={p.busy} aria-label={toggleLabel} title={running ? 'Pause' : paused ? 'Resume' : 'Start'} onClick={p.onToggle}>
+              <button type="button" className="cd-mini__action cd-mini__action--primary" data-sfx="none" disabled={p.busy} aria-label={toggleLabel} title={running ? 'Pause' : paused ? 'Resume' : 'Start'} onClick={p.onToggle}>
                 <Icon>{running ? <path d="M9 6v12M15 6v12" strokeWidth="3.5" /> : <path d="m9 5 11 7-11 7z" fill="currentColor" stroke="none" />}</Icon>
               </button>
               <button type="button" className="cd-mini__action" disabled={p.busy || !active} aria-label="End session" title="End session" onClick={p.onStop}>

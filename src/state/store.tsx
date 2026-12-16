@@ -18,11 +18,36 @@ function load(): AppState {
   }
 }
 
+/**
+ * Where a state came from: something done in this tab, another open tab's change adopted
+ * here, or outside (the account syncing, a reset). Sounds for outcomes such as coins or
+ * a finished task list play only for what the person did, never for data arriving.
+ */
+export type ChangeOrigin = 'here' | 'tab' | 'outside';
+const ORIGIN_OF: Partial<Record<Action['type'], ChangeOrigin>> = {
+  'state/replace': 'tab',
+  'cloud/hydrate': 'outside',
+  'cloud/signedOut': 'outside',
+  reset: 'outside',
+};
+const origins = new WeakMap<AppState, ChangeOrigin>();
+
+function trackedReducer(state: AppState, action: Action): AppState {
+  const next = reducer(state, action);
+  const origin = ORIGIN_OF[action.type];
+  if (origin && next !== state) origins.set(next, origin);
+  return next;
+}
+
+export function changeOrigin(state: AppState): ChangeOrigin {
+  return origins.get(state) ?? 'here';
+}
+
 const StateCtx = createContext<AppState | null>(null);
 const DispatchCtx = createContext<Dispatch<Action> | null>(null);
 
 export function AppStateProvider({ children }: { children: ReactNode }) {
-  const [state, dispatch] = useReducer(reducer, undefined, load);
+  const [state, dispatch] = useReducer(trackedReducer, undefined, load);
   const first = useRef(true);
   const lastJson = useRef('');
   useEffect(() => {

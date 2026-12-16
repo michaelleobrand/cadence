@@ -1,4 +1,5 @@
-import { ChartColumn, Disc3 } from 'lucide-react';
+import type { CSSProperties } from 'react';
+import { ChartColumn, Clock3, Disc3, Flame } from 'lucide-react';
 import { PageHeader } from '../components/PageHeader';
 import { ArtImg, Card, CardTitle, ProgressBar } from '../components/ui';
 import { useAppState } from '../state/store';
@@ -16,8 +17,8 @@ export function Progress() {
   return (
     <div className="page paper">
       <PageHeader title="Progress" />
-      <p className="placeholder-note">An early placeholder. Progress views will grow with the Methods course.</p>
-      <div className="grid-2">
+      <p className="placeholder-note">Your week at a glance. More detail arrives with the Methods course.</p>
+      <div className="grid-2 progress-grid">
         <Card>
           <CardTitle icon={<ChartColumn />} aside={<span className="muted">{sessionsThisWeek(state)} / {state.settings.weeklyGoal} sessions</span>}>This Week</CardTitle>
           <div className="bars" role="img" aria-label={`Minutes studied each day this week: ${mins.join(', ')}`}>
@@ -30,9 +31,9 @@ export function Progress() {
             ))}
           </div>
           <div className="stat-row">
-            <div><strong>{state.streak}</strong><span>day streak</span></div>
-            <div><strong>{state.sessionLog.length}</strong><span>sessions</span></div>
-            <div><strong>{Math.round(total / 60)}</strong><span>hours focused</span></div>
+            <div style={{ '--tone': '#b0522e' } as CSSProperties}><Flame aria-hidden="true" strokeWidth={1.8} /><strong>{state.streak}</strong><span>day streak</span></div>
+            <div style={{ '--tone': '#55678f' } as CSSProperties}><Disc3 aria-hidden="true" strokeWidth={1.8} /><strong>{state.sessionLog.length}</strong><span>{state.sessionLog.length === 1 ? 'session' : 'sessions'}</span></div>
+            <div style={{ '--tone': '#4a7c66' } as CSSProperties}><Clock3 aria-hidden="true" strokeWidth={1.8} /><strong>{Math.round(total / 60)}</strong><span>{Math.round(total / 60) === 1 ? 'hour focused' : 'hours focused'}</span></div>
           </div>
           <div className="progress-row"><span>Methods</span><span>{methodsProgress(state)}%</span></div>
           <ProgressBar value={methodsProgress(state)} label="Methods progress" />

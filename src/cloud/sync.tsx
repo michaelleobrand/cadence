@@ -52,7 +52,7 @@ export function saveImportState(uid: string, v: { decided: boolean; candidates: 
   try { localStorage.setItem(importKey(uid), JSON.stringify(v)); } catch { /* ignore */ }
 }
 
-const UI_KEYS = ['language', 'autoStart', 'sound', 'volume', 'demoDuration', 'reduceMotion', 'paperTexture', 'sidebarPinned', 'notifyReminders', 'notifyFriends', 'notifyTests'] as const;
+const UI_KEYS = ['language', 'autoStart', 'sound', 'volume', 'uiSounds', 'ambience', 'ambienceVolume', 'musicSource', 'musicLink', 'musicTitle', 'demoDuration', 'reduceMotion', 'paperTexture', 'sidebarPinned', 'notifyReminders', 'notifyFriends', 'notifyTests'] as const;
 
 function prefsFromSettings(s: Settings) {
   const ui: Record<string, unknown> = {};
