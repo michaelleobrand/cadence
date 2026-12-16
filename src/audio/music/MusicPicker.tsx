@@ -44,12 +44,12 @@ const SERVICE_NOTES: Record<MusicService, string> = {
  * Choose what plays while you focus: Cadence's own soundscapes, or music from Spotify,
  * YouTube or Apple Music. The tabs only look; picking an option is what changes it.
  */
-export function MusicPicker({ autoFocusTabs }: { autoFocusTabs?: boolean }) {
+export function MusicPicker({ autoFocusTabs, initialView }: { autoFocusTabs?: boolean; initialView?: MusicSource }) {
   const { settings } = useAppState();
   const dispatch = useDispatch();
   const music = useMusic();
   const set = (patch: Partial<Settings>) => dispatch({ type: 'settings/update', patch });
-  const [view, setView] = useState<MusicSource>(settings.musicSource);
+  const [view, setView] = useState<MusicSource>(initialView ?? settings.musicSource);
   const previewing = usePreviewing();
   const id = useId();
   useEffect(() => () => endPreview(), []);

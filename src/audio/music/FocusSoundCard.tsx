@@ -2,12 +2,20 @@ import { useState } from 'react';
 import { Headphones } from 'lucide-react';
 import { Modal } from '../../components/ui';
 import { useAppState, useDispatch } from '../../state/store';
+import type { CSSProperties } from 'react';
+import type { MusicSource } from '../../state/types';
 import { AMBIENCES, type Ambience } from '../ambience';
-import { serviceName } from './links';
+import { serviceName, type MusicService } from './links';
 import { useMusic } from './MusicDock';
 import { MusicPicker, musicSummary } from './MusicPicker';
 
 const SHORT: Record<Ambience, string> = { lofi: 'Lo-fi', rain: 'Rain', vinyl: 'Vinyl', brown: 'Brown', off: 'Off' };
+/** A dot in each service's own colour, so the names are easy to spot. */
+const SERVICES: { id: MusicService; dot: string }[] = [
+  { id: 'spotify', dot: '#1db954' },
+  { id: 'youtube', dot: '#e3261c' },
+  { id: 'apple', dot: '#f0405a' },
+];
 
 /**
  * The Study page's sound card: quick soundscape chips, or the Spotify / YouTube / Apple
@@ -17,7 +25,8 @@ export function FocusSoundCard() {
   const { settings, timer } = useAppState();
   const dispatch = useDispatch();
   const music = useMusic();
-  const [open, setOpen] = useState(false);
+  // Which tab the picker opens on: the one in use, or the service someone just tapped.
+  const [open, setOpen] = useState<MusicSource | null>(null);
   const builtin = settings.musicSource === 'builtin' || !music.available;
   const focusRunning = timer.phase === 'focus' && timer.status === 'running';
 
@@ -38,7 +47,7 @@ export function FocusSoundCard() {
       <div className="focus-card-title">
         <Headphones aria-hidden="true" strokeWidth={1.7} />
         <h2 id="sound-card-title">Sound</h2>
-        <button type="button" className="sound-change" onClick={() => setOpen(true)} aria-haspopup="dialog" title={musicSummary(settings)}>
+        <button type="button" className="sound-change" onClick={() => setOpen(settings.musicSource)} aria-haspopup="dialog" title={musicSummary(settings)}>
           Change
         </button>
       </div>
@@ -72,8 +81,21 @@ export function FocusSoundCard() {
         {!builtin && music.state === 'error' && <> <button type="button" className="sound-retry" onClick={music.retry}>Try again</button></>}
       </p>
 
-      <Modal open={open} title="Focus sound" onClose={() => setOpen(false)} wide footer={<button type="button" className="btn btn-primary" onClick={() => setOpen(false)}>Done</button>}>
-        <MusicPicker autoFocusTabs />
+      {builtin && music.available && (
+        <div className="sound-services">
+          <span className="sound-services-label" id="sound-services-label">Or play your own music</span>
+          <div className="service-chips" role="group" aria-labelledby="sound-services-label">
+            {SERVICES.map((s) => (
+              <button key={s.id} type="button" className="service-chip" style={{ '--dot': s.dot } as CSSProperties} aria-haspopup="dialog" onClick={() => setOpen(s.id)}>
+                {serviceName(s.id)}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <Modal open={open !== null} title="Focus sound" onClose={() => setOpen(null)} wide footer={<button type="button" className="btn btn-primary" onClick={() => setOpen(null)}>Done</button>}>
+        {open !== null && <MusicPicker autoFocusTabs initialView={open} />}
       </Modal>
     </section>
   );

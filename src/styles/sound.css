@@ -32,6 +32,20 @@
 .sound-status { margin-top: 0.6rem; font-size: 0.86rem; color: var(--ink-muted); line-height: 1.35; }
 .sound-status.is-hint { color: var(--terracotta-deep); font-weight: 520; }
 .sound-status.is-error { color: #9b3517; }
+/* Spotify, YouTube and Apple Music, named right on the card so nobody has to guess that
+   "Change" leads to them. Each opens the picker on its own list. */
+.sound-services { margin-top: 0.8rem; }
+.sound-services-label { display: block; margin-bottom: 0.4rem; font-size: 0.84rem; color: var(--ink-soft); }
+.service-chips { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.service-chip {
+  display: inline-flex; align-items: center; gap: 0.4rem; height: 1.95rem; padding: 0 0.75rem 0 0.6rem; border-radius: 1rem;
+  border: 1px solid rgba(120, 80, 55, 0.3); background: rgba(255, 249, 240, 0.85); color: var(--ink); font-size: 0.88rem;
+  box-shadow: 0 2px 0 rgba(120, 80, 55, 0.16);
+  transition: background 0.15s ease, transform 0.12s cubic-bezier(.3, 1.6, .5, 1), box-shadow 0.12s ease;
+}
+.service-chip::before { content: ''; flex: none; width: 0.55rem; height: 0.55rem; border-radius: 50%; background: var(--dot); }
+.service-chip:hover { background: #fffaf3; }
+.service-chip:active { transform: translateY(2px); box-shadow: 0 0 0 rgba(120, 80, 55, 0.16); }
 
 /* The slot reserves room for the service's player, which floats over it. */
 .music-slot { position: relative; width: 100%; border-radius: 12px; background: rgba(56, 37, 28, 0.08); }
