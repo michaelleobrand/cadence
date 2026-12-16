@@ -2,7 +2,7 @@
 // every preview. Noise-based scapes loop pre-built buffers; the lo-fi side is composed live
 // from a small chord loop, a bass line, soft drums and a kalimba melody that never quite
 // repeats.
-import { audioContext, bus, reverbSend, setBusLevel, whenRunning } from './engine';
+import { bus, existingContext, onAudioRunning, reverbSend, setBusLevel, whenRunning } from './engine';
 import { NOTE as N, pluck } from './synth';
 
 export type Ambience = 'off' | 'rain' | 'vinyl' | 'brown' | 'lofi';
@@ -272,17 +272,19 @@ export function previewingKind(): Exclude<Ambience, 'off'> | null {
   return previewKind;
 }
 
-/** Starts (or keeps) a soundscape, fading in. A different one cross-fades. */
+/**
+ * Starts (or keeps) a soundscape, fading in. A different one cross-fades. If audio isn't
+ * running yet, it starts with the person's first tap (see below).
+ */
 function playAmbience(kind: Ambience, volume: number): void {
   if (kind === 'off' || volume <= 0) { fadeOut(0.8); wanted = 'off'; return; }
   wanted = kind;
-  whenRunning(() => { if (wanted === kind) start(kind, volume); });
+  whenRunning((ac) => { if (wanted === kind) start(ac, kind, volume); });
 }
 
-function start(kind: Exclude<Ambience, 'off'>, volume: number): void {
-  const ac = audioContext();
+function start(ac: AudioContext, kind: Exclude<Ambience, 'off'>, volume: number): void {
   const out = bus('ambience');
-  if (!ac || !out) return;
+  if (!out) return;
   setBusLevel('ambience', volume * 0.9, 0.3);
   if (current?.kind === kind) return;
   fadeOut(1.2);
@@ -295,14 +297,23 @@ function start(kind: Exclude<Ambience, 'off'>, volume: number): void {
 }
 
 function fadeOut(fade: number): void {
-  const ac = audioContext();
+  const ac = existingContext();
   const c = current;
   current = null;
   if (!c || !ac) return;
-  c.gain.gain.cancelScheduledValues(ac.currentTime);
-  c.gain.gain.setTargetAtTime(0, ac.currentTime, fade / 4);
+  // Fade from wherever it is now, even halfway through fading in.
+  const g = c.gain.gain;
+  if (typeof g.cancelAndHoldAtTime === 'function') g.cancelAndHoldAtTime(ac.currentTime);
+  else { const v = g.value; g.cancelScheduledValues(ac.currentTime); g.setValueAtTime(v, ac.currentTime); }
+  g.setTargetAtTime(0, ac.currentTime, fade / 4);
   window.setTimeout(() => { c.scape.stop(0); c.gain.disconnect(); }, fade * 1000 + 300);
 }
+
+// A session that was already running when the page loaded (or before audio was allowed)
+// gets its soundscape as soon as the person's first tap lets audio start.
+onAudioRunning(() => {
+  if (!previewing && session) playAmbience(session.kind, session.volume);
+});
 
 /**
  * What the focus session wants to hear right now (null for silence). A preview that is

@@ -2,7 +2,7 @@
 // classical records play a few bars generated in the browser: the opening of Bach's
 // Prelude in C major (BWV 846) and a slow waltz after Satie's Gymnopédie No. 1 (both long
 // in the public domain). Each preview is a short taste that fades by itself.
-import { audioContext, bus, reverbSend, whenRunning } from './engine';
+import { bus, reverbSend, whenRunning } from './engine';
 import { pluck } from './synth';
 import { endPreview, previewAmbience } from './ambience';
 
@@ -71,10 +71,9 @@ export function previewRecord(id: string, volume: number, onEnd: () => void): vo
     stopCurrent = () => { window.clearTimeout(timer); endPreview(); };
     return;
   }
-  whenRunning(() => {
-    const ac = audioContext();
+  whenRunning((ac) => {
     const sfx = bus('chime');
-    if (!ac || !sfx) return;
+    if (!sfx) return;
     const out = ac.createGain();
     out.gain.value = Math.max(0.25, volume) * 1.4;
     out.connect(sfx);

@@ -13,11 +13,16 @@ export type Sfx =
 let enabled = true;
 let level = 0.6;
 
+// The bus and the reverb send follow the volume setting together. At the default volume
+// (60%) the bus sits near 1, the level the sounds were tuned at.
+const DRY = 1.6;
+const WET = 0.9;
+
 /** Called from the root when settings change. */
 export function configureSfx(on: boolean, volume: number): void {
   enabled = on;
   level = Math.max(0, Math.min(1, volume));
-  setBusLevel('sfx', level * 0.9);
+  setBusLevel('sfx', level * DRY);
 }
 
 const rnd = (spread: number) => (Math.random() * 2 - 1) * spread;
@@ -140,7 +145,7 @@ function play(ac: AudioContext, name: Sfx, opts: { force?: boolean; delay?: numb
   // The reverb send follows the same volume as the dry sound.
   const send = reverbSend();
   const wet = ac.createGain();
-  wet.gain.value = (opts.force ? 0.6 : level) * 0.9;
+  wet.gain.value = level * WET;
   if (send) wet.connect(send);
   SOUNDS[name](ac, v, ac.currentTime + 0.005 + (opts.delay ?? 0), wet);
   window.setTimeout(() => { v.disconnect(); wet.disconnect(); }, 3500 + (opts.delay ?? 0) * 1000);

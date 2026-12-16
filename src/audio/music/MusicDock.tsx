@@ -6,6 +6,7 @@ import type { Settings } from '../../state/types';
 import { IS_ARTIFACT } from '../../router';
 import { canonicalUrl, parseMusicLink, serviceName, type MusicRef, type MusicService } from './links';
 import { picksFor } from './catalog';
+import { useOwnsSessionAudio } from '../sessionAudio';
 import {
   createAppleEmbed, createAppleKitPlayer, createSpotifyPlayer, createYouTubePlayer, fetchAppleDeveloperToken,
   type AppleKitPlayer, type MusicPlayer, type NowPlaying, type PlayerState,
@@ -117,7 +118,9 @@ export function MusicProvider({ children }: { children: ReactNode }) {
   const stateRef = useRef<PlayerState | 'off'>('off');
 
   // Follow the timer: play while focus runs; pause for breaks, pauses, stops and completion.
-  const shouldPlay = timer.phase === 'focus' && timer.status === 'running';
+  // With Cadence open in several tabs, only the tab with the session's audio plays.
+  const ownsAudio = useOwnsSessionAudio();
+  const shouldPlay = ownsAudio && timer.phase === 'focus' && timer.status === 'running';
   const shouldPlayRef = useRef(shouldPlay);
   shouldPlayRef.current = shouldPlay;
   // "Stop and hide" on the floating player keeps music off until the Study page is opened
