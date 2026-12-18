@@ -111,7 +111,7 @@ export function RecordPage() {
           </Card>
           <Card>
             <h2 className="card-heading">What Cadence thinks you know</h2>
-            <SkillEvidence tracks={TRACKS} />
+            <SkillEvidence tracks={TRACKS} record={rec.id} />
           </Card>
           <Card className="demo-tools">
             <h2 className="card-heading"><CalendarClock aria-hidden="true" /> Demo tools</h2>

@@ -435,8 +435,8 @@
 /* Slip kind and cause: what sort of mistake, and which earlier skill it comes from. */
 .slip-cause { margin: 0.5rem 0 0; font-size: 0.92rem; }
 .slip-cause-kind { display: inline-block; font-size: 0.78rem; font-weight: 650; letter-spacing: 0.02em; padding: 0.1rem 0.5rem; border-radius: 999px; background: rgba(236, 208, 155, 0.35); color: var(--ink, #2b2118); }
-.slip-cause.is-prerequisite .slip-cause-kind { background: rgba(197, 106, 75, 0.16); }
-.slip-cause.is-notation .slip-cause-kind { background: rgba(120, 140, 120, 0.18); }
+.slip-cause.is-prerequisite .slip-cause-kind, .slip-cause-kind.is-prerequisite { background: rgba(197, 106, 75, 0.16); }
+.slip-cause.is-notation .slip-cause-kind, .slip-cause-kind.is-notation { background: rgba(120, 140, 120, 0.18); }
 .slip-cause-skill a { color: var(--terracotta); font-weight: 600; }
 
 /* Liner notes grouped by record. */
@@ -446,3 +446,10 @@
 /* Maths: log base e, cube roots. */
 .m-base { font-size: 0.7em; margin-right: 0.05em; }
 .m-index { font-size: 0.6em; margin-right: -0.35em; vertical-align: 0.9em; }
+
+/* What to work on: open slips, by kind, with the earlier skill to refresh. */
+.work-on { border-radius: 0.75rem; border: 1px solid rgba(131, 96, 45, 0.25); background: rgba(255, 244, 222, 0.6); padding: 0.7rem 0.9rem; margin: 0 0 1rem; }
+.work-on-title { font-size: 1rem; margin: 0 0 0.4rem; }
+.work-on-list { margin: 0 0 0.5rem; padding: 0; list-style: none; display: grid; gap: 0.35rem; }
+.work-on-list a { color: var(--terracotta); }
+.practice-target { margin: -0.3rem 0 0.6rem; }
