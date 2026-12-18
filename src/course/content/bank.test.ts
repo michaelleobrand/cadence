@@ -1,8 +1,6 @@
 // Every banked question carries metadata and a verification claim. With EXPORT_BANK set to
 // a path, the bank is also written there for scripts/verify_questions.py (npm run verify:maths).
 import { describe, expect, it } from 'vitest';
-import { mkdirSync, writeFileSync } from 'node:fs';
-import { dirname } from 'node:path';
 import { buildBank } from './bank';
 
 const SEEDS = Array.from({ length: 25 }, (_, i) => i * 37 + 1);
@@ -23,10 +21,12 @@ describe('question bank', () => {
     for (const d of [1, 2, 3, 4]) expect(levels.has(d as 1)).toBe(true);
   });
 
-  it('exports for independent verification when asked', () => {
-    const path = process.env.EXPORT_BANK;
+  it('exports for independent verification when asked', async () => {
+    // The app's type settings have no Node types, so reach Node through globalThis here.
+    const path = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.EXPORT_BANK;
     if (!path) return;
-    mkdirSync(dirname(path), { recursive: true });
-    writeFileSync(path, JSON.stringify(bank, null, 1));
+    const fs = (await import(/* @vite-ignore */ 'node:fs' as string)) as { mkdirSync: (p: string, o: object) => void; writeFileSync: (p: string, d: string) => void };
+    fs.mkdirSync(path.replace(/[^/]+$/, '') || '.', { recursive: true });
+    fs.writeFileSync(path, JSON.stringify(bank, null, 1));
   });
 });

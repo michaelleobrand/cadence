@@ -52,6 +52,10 @@ export function renderNode(n: Node): ReactNode {
       if (n.fn === 'abs') return <>|{renderNode(strip(arg))}|</>;
       if (n.fn === 'set') return <>{'{'}{n.args.map((it, i) => <Fragment key={i}>{i > 0 && ', '}{renderNode(it)}</Fragment>)}{'}'}</>;
       if (n.fn === 'f' || n.fn === 'g') return <><var>{n.fn}</var>({n.args.map((it, i) => <Fragment key={i}>{i > 0 && ', '}{renderNode(strip(it))}</Fragment>)})</>;
+      // VCE writes the natural logarithm as log base e.
+      if (n.fn === 'ln' || n.fn === 'log') return <><span className="m-fn">log</span><sub className="m-base">e</sub>({renderNode(strip(arg))})</>;
+      if (n.fn === 'exp') return <><var>e</var><sup>{renderNode(strip(arg))}</sup></>;
+      if (n.fn === 'cbrt') return <span className="m-sqrt"><sup className="m-index">3</sup><span className="m-rad" aria-hidden="true">√</span><span className="m-radicand">{renderNode(strip(arg))}</span></span>;
       return <><span className="m-fn">{n.fn}</span>({renderNode(strip(arg))})</>;
     }
     case 'bin': {
@@ -118,7 +122,7 @@ export function Rich({ text, as: Tag = 'span', className }: { text: string; as?:
 }
 
 /** Live preview of what a student is typing. Quietly shows nothing until it parses. */
-export function InputPreview({ value, kind }: { value: string; kind: 'rule' | 'expr' | 'display' }) {
+export function InputPreview({ value, kind, lhs }: { value: string; kind: 'rule' | 'expr' | 'display'; lhs?: string }) {
   if (!value.trim()) return null;
   let node: Node | null = null;
   try {
@@ -128,7 +132,7 @@ export function InputPreview({ value, kind }: { value: string; kind: 'rule' | 'e
   if (!node) return <span className="math-preview is-pending" aria-hidden="true">…</span>;
   return (
     <span className="math-preview" aria-hidden="true">
-      {kind === 'rule' && <><var>y</var><Op>=</Op></>}
+      {kind === 'rule' && <>{lhs ? <TexMath src={lhs} /> : <var>y</var>}<Op>=</Op></>}
       <MathView node={node} />
     </span>
   );

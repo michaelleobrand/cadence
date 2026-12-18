@@ -9,13 +9,14 @@ import { type AnswerInput, type LineVerdict, type Verdict, checkAnswer, checkRul
 import { type Step, compose, standardSteps } from '../engine/transform';
 import { describeSeq, imageOf, mappingText, pointText, ruleText, setTextFor } from '../content/gen';
 import { SLIPS } from '../content/slips';
+import { recordOfTrack } from '../content/ids';
 import { useAi } from '../ai/client';
 import { playSfx } from '../../audio/sfx';
 import { MathInput } from './MathInput';
 import { TransformBuilder } from './TransformBuilder';
 import { Graph } from './Graph';
 import { Rich, TexMath } from './MathView';
-import { AiNote, PartNote, SlipFix } from './Feedback';
+import { AiNote, PartNote, SlipCause, SlipFix } from './Feedback';
 
 export interface QuestionResult {
   correct: boolean;
@@ -33,13 +34,13 @@ export interface QuestionResult {
 export function answerText(q: Question): string {
   const a = q.answer;
   switch (a.kind) {
-    case 'rule': return ruleText(a.target);
+    case 'rule': return a.lhs ? `${a.lhs} = ${ruleText(a.target).slice(4)}` : ruleText(a.target);
     case 'point': return pointText(a.target);
     case 'range': return setTextFor(a.target);
     case 'mapping': return mappingText(a.target);
     case 'steps': return describeSeq(standardSteps(a.target));
     case 'choice': return a.options[a.correct];
-    case 'number': return String(a.target);
+    case 'number': return a.exact ?? String(a.target);
   }
 }
 
@@ -59,6 +60,19 @@ const PRAISE: Record<Question['answer']['kind'], string> = {
   choice: 'Right.',
   number: 'Right.',
 };
+
+const CALCULUS_KEYS = [
+  { label: 'eˣ', insert: 'e^()', back: 1, aria: 'e to the power' },
+  { label: 'logₑ', insert: 'ln()', back: 1, aria: 'natural log' },
+  { label: 'sin', insert: 'sin()', back: 1, aria: 'sine' },
+  { label: 'cos', insert: 'cos()', back: 1, aria: 'cosine' },
+  { label: 'π', insert: 'pi', aria: 'pi' },
+];
+const EXACT_KEYS = [
+  { label: '√', insert: 'sqrt()', back: 1, aria: 'square root' },
+  { label: 'logₑ', insert: 'ln()', back: 1, aria: 'natural log' },
+  { label: 'π', insert: 'pi', aria: 'pi' },
+];
 
 const STATUS_LABEL: Record<LineVerdict['status'], string> = {
   final: 'Correct',
@@ -82,6 +96,8 @@ export function QuestionCard({
 }) {
   const ai = useAi();
   const a = q.answer;
+  const lhs = a.kind === 'rule' ? a.lhs ?? 'y' : 'y';
+  const calculus = recordOfTrack(q.track) === 'differentiation';
   const [lines, setLines] = useState<{ text: string; v: LineVerdict }[]>(() => (q.given ?? []).map((g) => ({ text: g, v: a.kind === 'rule' ? checkRuleLine(a, g) : { status: 'stage' as const } })));
   const [draft, setDraft] = useState('');
   const [mapX, setMapX] = useState('');
@@ -209,7 +225,7 @@ export function QuestionCard({
           <ol className="working-lines">
             {lines.map((l, i) => (
               <li key={i} className={`working-line is-${l.v.status} ${i < (q.given?.length ?? 0) ? 'is-given' : ''}`}>
-                <span className="working-math"><TexMath src={l.text.trim().toLowerCase().startsWith('y') || l.text.trim().toLowerCase().startsWith('f(') ? l.text : `y = ${l.text}`} /></span>
+                <span className="working-math"><TexMath src={l.text.includes('=') ? l.text : `${(l.v.status === 'stage' && a.stages[l.v.stage ?? -1]?.lhs) || lhs} = ${l.text}`} /></span>
                 <span className="working-verdict">
                   {i < (q.given?.length ?? 0) ? 'Started for you' : <>{l.v.status === 'final' || l.v.status === 'stage' ? <Check aria-hidden="true" /> : <XIcon aria-hidden="true" />} {STATUS_LABEL[l.v.status]}{l.v.status === 'stage' && l.v.note ? ` ${l.v.note}` : ''}{l.v.status === 'slip' && l.v.slip ? `: ${SLIPS[l.v.slip].name.toLowerCase()}` : ''}</>}
                 </span>
@@ -221,19 +237,20 @@ export function QuestionCard({
           <MathInput
             kind="rule"
             label={learn ? 'Next line of working' : 'Your answer'}
-            prefix={<><var>y</var> =</>}
+            prefix={<><TexMath src={lhs} /> =</>}
+            previewLhs={lhs}
             value={draft}
             onChange={setDraft}
             onEnter={submit}
             autoFocus={false}
-            extraKeys={q.prompt.includes('f(x)') ? [{ label: 'f( )', insert: 'f()', back: 1, aria: 'f of' }] : []}
+            extraKeys={calculus ? CALCULUS_KEYS : q.prompt.includes('f(x)') ? [{ label: 'f( )', insert: 'f()', back: 1, aria: 'f of' }] : []}
           />
         )}
         {learn && !locked && <p className="fine working-help">Press Enter to check each line. Every correct step gets a tick; the first wrong one gets named.</p>}
       </div>
     );
   } else if (a.kind === 'point' || a.kind === 'range' || a.kind === 'number') {
-    answerArea = !locked ? <MathInput kind={a.kind} label="Your answer" value={draft} onChange={setDraft} onEnter={submit} /> : <p className="answer-locked"><TexMath src={draft} /></p>;
+    answerArea = !locked ? <MathInput kind={a.kind} label="Your answer" value={draft} onChange={setDraft} onEnter={submit} extraKeys={calculus && a.kind === 'number' ? EXACT_KEYS : []} /> : <p className="answer-locked"><TexMath src={draft} /></p>;
   } else if (a.kind === 'mapping') {
     answerArea = (
       <div className="mapping-input">
@@ -294,6 +311,10 @@ export function QuestionCard({
   ) : null;
 
   const slip = verdict && !verdict.ok && verdict.kind === 'slip' ? verdict.slip : null;
+  const praise = a.kind === 'rule' && a.lhs ? (a.lhs === 'y' ? 'Right equation.' : 'Right derivative.') : PRAISE[a.kind];
+  const notFollow = a.kind === 'rule' && a.lhs
+    ? (a.lhs === 'y' ? 'That is not the line. Check the point (from f) and the gradient (from f′ at the point).' : 'That is not the derivative. Check each term against the rules, or take a hint.')
+    : 'That line does not follow from the one before. Try tracking one point through the steps.';
 
   return (
     <article className={`qcard ${solved ? 'is-solved' : ''}`} aria-label={label ?? 'Question'}>
@@ -315,9 +336,10 @@ export function QuestionCard({
             <>
               <p className="part-lead">{SLIPS[slip].name}.{!verdict.ok && verdict.note ? ` ${verdict.note}` : ''}</p>
               <Rich as="p" text={SLIPS[slip].coach} />
+              <SlipCause slip={slip} />
             </>
           ) : (
-            <p>{!verdict.ok && verdict.note ? verdict.note : a.kind === 'rule' ? 'That line does not follow from the one before. Try tracking one point through the steps.' : 'Not quite. Check each part against the question, or take a hint.'}</p>
+            <p>{!verdict.ok && verdict.note ? verdict.note : a.kind === 'rule' ? notFollow : 'Not quite. Check each part against the question, or take a hint.'}</p>
           )}
           {stepsPreview && <p className="steps-preview">Your steps give <TexMath src={stepsPreview} />.</p>}
         </PartNote>
@@ -327,7 +349,7 @@ export function QuestionCard({
 
       {learn && solved && (
         <PartNote who="Coach" tone="good" context={q.prompt}>
-          <p className="part-lead"><Check aria-hidden="true" /> {PRAISE[a.kind]}{slips.length > 0 ? ` And you fixed the slip: ${SLIPS[slips[slips.length - 1]].name.toLowerCase()}.` : attempts === 1 && rung === 0 ? ' First try.' : ''}</p>
+          <p className="part-lead"><Check aria-hidden="true" /> {praise}{slips.length > 0 ? ` And you fixed the slip: ${SLIPS[slips[slips.length - 1]].name.toLowerCase()}.` : attempts === 1 && rung === 0 ? ' First try.' : ''}</p>
           {stepsPreview && <p className="steps-preview">Your steps give <TexMath src={stepsPreview} />.</p>}
         </PartNote>
       )}

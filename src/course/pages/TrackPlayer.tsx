@@ -3,14 +3,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Disc3, NotebookPen, Sparkles, Zap } from 'lucide-react';
-import { TRACK_BY_ID, TRACKS } from '../content/transformations';
-import type { TrackId } from '../content/types';
+import { RECORD_CONTENT, TRACK_CONTENT } from '../content/records';
+import { isTrackId, recordOfTrack, recordPath, trackPath } from '../content/ids';
 import { useCourseState } from '../state/CourseProvider';
 import { trackState } from '../state/progress';
 import { BeatBar, RecordDisc } from '../components/RecordDisc';
 import { Rich } from '../components/MathView';
 import { WarmupBeat, PractiseBeat } from '../beats/PractiseBeat';
 import { ExploreBeat } from '../beats/ExploreBeat';
+import { GradientExploreBeat } from '../beats/GradientExploreBeat';
 import { LearnBeat } from '../beats/LearnBeat';
 import { RivalBeat } from '../beats/RivalBeat';
 import { TeachBeat } from '../beats/TeachBeat';
@@ -20,8 +21,6 @@ import { useAppState, useDispatch } from '../../state/store';
 import { Toggle } from '../../components/ui';
 import { playSfx } from '../../audio/sfx';
 import { NotFound } from '../../pages/NotFound';
-
-export const RECORD_PATH = '/courses/methods/transformations';
 
 export function AiPill() {
   const { status } = useAi();
@@ -37,8 +36,10 @@ function formatDay(ms: number) {
 }
 
 export function TrackPlayer() {
-  const { trackId } = useParams();
-  const track = TRACK_BY_ID[trackId as TrackId] ?? null;
+  const { trackId, recordId } = useParams();
+  const track = isTrackId(trackId) && recordOfTrack(trackId) === recordId ? TRACK_CONTENT[trackId] : null;
+  const record = track ? RECORD_CONTENT[track.record] : null;
+  const RECORD_PATH = track ? recordPath(track.record) : '/courses/methods';
   const [params, setParams] = useSearchParams();
   const prove = params.get('prove') === '1';
   const navigate = useNavigate();
@@ -56,7 +57,8 @@ export function TrackPlayer() {
     window.scrollTo({ top: 0, behavior: 'auto' });
   }, [beat]);
 
-  if (!track || !prog) return <NotFound />;
+  if (!track || !prog || !record) return <NotFound />;
+  const TRACKS = record.tracks;
 
   // Moving between beats saves the place, except while proving it (a Prove it attempt
   // should not move a student's place in the track).
@@ -101,7 +103,7 @@ export function TrackPlayer() {
               <p><strong>Start the record player too</strong><span className="fine">A focus session starts with the track. One track fits one session.</span></p>
             </div>
           </div>
-          <RecordDisc title="Transformations" tracks={discTracks} />
+          <RecordDisc title={record.title} tracks={discTracks} />
         </div>
       </section>
     );
@@ -125,16 +127,16 @@ export function TrackPlayer() {
               </div>
             )}
             <div className="intro-actions">
-              {next ? <button type="button" className="btn btn-primary" onClick={() => { navigate(`${RECORD_PATH}/track/${next.id}`); setBeat(0); }}>Next: {next.title}</button> : <button type="button" className="btn btn-primary" onClick={() => navigate(`${RECORD_PATH}/checkpoint`)}>Take the Checkpoint</button>}
+              {next ? <button type="button" className="btn btn-primary" onClick={() => { navigate(trackPath(next.id)); setBeat(0); }}>Next: {next.title}</button> : <button type="button" className="btn btn-primary" onClick={() => navigate(`${RECORD_PATH}/checkpoint`)}>Take the Checkpoint</button>}
               <Link className="btn btn-outline" to={RECORD_PATH}>Back to the record</Link>
             </div>
           </div>
-          <RecordDisc title="Transformations" tracks={discTracks} />
+          <RecordDisc title={record.title} tracks={discTracks} />
         </div>
       </section>
     );
   } else if (beat === 1) body = <WarmupBeat templates={track.warmups} onNext={() => go(2)} />;
-  else if (beat === 2) body = <ExploreBeat key={track.id} spec={track.explore} onNext={() => go(3)} />;
+  else if (beat === 2) body = 'kind' in track.explore ? <GradientExploreBeat key={track.id} spec={track.explore} onNext={() => go(3)} /> : <ExploreBeat key={track.id} spec={track.explore} onNext={() => go(3)} />;
   else if (beat === 3) body = <LearnBeat track={track} onNext={() => go(4)} />;
   else if (beat === 4) body = <PractiseBeat key={track.id} track={track} onNext={() => go(5)} />;
   else if (beat === 5) body = <RivalBeat key={track.id} track={track} onNext={() => go(6)} />;
@@ -155,7 +157,7 @@ export function TrackPlayer() {
   return (
     <div className="page course-page track-player">
       <header className="course-head">
-        <Link className="back-link" to={RECORD_PATH}><ArrowLeft aria-hidden="true" /> Transformations</Link>
+        <Link className="back-link" to={RECORD_PATH}><ArrowLeft aria-hidden="true" /> {record.title}</Link>
         {beat >= 1 && beat <= 7 && <p className="course-head-title">A{track.number} · {track.title}</p>}
         <AiPill />
       </header>

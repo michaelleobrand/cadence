@@ -2,7 +2,10 @@ import { useState, type ReactNode } from 'react';
 import { Flag, Sparkles } from 'lucide-react';
 import { Rich } from './MathView';
 import { useAi } from '../ai/client';
-import { SLIPS } from '../content/slips';
+import { Link } from 'react-router-dom';
+import { KIND_WORDS, SLIPS, slipKind } from '../content/slips';
+import { SKILL_BY_ID } from '../content/curriculum';
+import { isTrackId, trackPath } from '../content/ids';
 import type { SlipId } from '../content/types';
 
 /** A message written by the AI: always labelled, always reportable. */
@@ -51,5 +54,24 @@ export function SlipFix({ slip }: { slip: SlipId }) {
       </div>
       <Rich as="p" className="slip-fix-note" text={s.fix.note} />
     </div>
+  );
+}
+
+/** Says what sort of slip it was and, when an earlier skill is the cause, names it. */
+export function SlipCause({ slip }: { slip: SlipId }) {
+  const kind = slipKind(slip);
+  const cause = SLIPS[slip].cause;
+  const skill = cause ? SKILL_BY_ID[cause] : undefined;
+  const track = skill?.track;
+  return (
+    <p className={`slip-cause is-${kind}`}>
+      <span className="slip-cause-kind">{KIND_WORDS[kind]}</span>
+      {skill && (
+        <span className="slip-cause-skill">
+          {' '}This comes from {track && isTrackId(track) ? <Link to={trackPath(track)}>{skill.title}</Link> : <strong>{skill.title}</strong>}
+          {skill.unit === '1/2' || !track ? ', usually met in Units 1 and 2.' : '.'}
+        </span>
+      )}
+    </p>
   );
 }
