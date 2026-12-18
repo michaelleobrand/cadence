@@ -38,7 +38,12 @@ export default defineConfig(({ mode }) => ({
   ],
   // The artifact build is served from a sub-path, so assets use relative URLs.
   base: mode === 'artifact' ? './' : '/',
-  build: mode === 'artifact' ? { outDir: 'dist-artifact' } : { sourcemap: uploadSourceMaps ? 'hidden' : false },
+  build: {
+    ...(mode === 'artifact' ? { outDir: 'dist-artifact' } : { sourcemap: uploadSourceMaps ? 'hidden' : false }),
+    // Sound files stay real files: the app fetch()es them, and the site's Content Security
+    // Policy (connect-src) does not allow data: URLs, so an inlined sound would be blocked.
+    assetsInlineLimit: (file: string) => (/\.(mp3|ogg|wav|m4a)$/i.test(file) ? false : undefined),
+  },
   server: { port: 5173, open: false },
   preview: { port: 4173 },
   // Unit tests: the app's own, and the server functions in api/ (plain JavaScript).
