@@ -1,7 +1,10 @@
-import { defineConfig, loadEnv } from 'vite';
+import { loadEnv } from 'vite';
+import { defineConfig } from 'vitest/config';
 
-// Runs against a real Supabase project (the development project), with test
-// identities whose credentials live in .env.test.local (never committed).
+// Runs against a Supabase stack: the local one by default (see
+// scripts/test-backend.sh), with test identities created by
+// scripts/ci/create-test-users.mjs. Credentials come from the environment or
+// from .env.test.local, which is never committed.
 export default defineConfig(({ mode }) => ({
   test: {
     include: ['tests/integration/**/*.test.ts'],

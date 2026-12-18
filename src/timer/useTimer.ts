@@ -1,7 +1,29 @@
 import { useEffect, useState } from 'react';
 import { useAppState, useDispatch } from '../state/store';
 import { elapsedMs, isDue, progress, remainingMs } from './timerCore';
-import { playChime } from './chime';
+import { cancelScheduledChime, chimeBooked, clearChime, playChime, scheduleChime } from './chime';
+import { useOwnsSessionAudio } from '../audio/sessionAudio';
+import { isReducedMotion } from '../state/selectors';
+
+/**
+ * The Focus turntable registers while mounted: there the completion chime waits until the
+ * arm has lifted and settled on its rest, so the sound lands at the end of the motion.
+ */
+let focusStage = 0;
+export function useFocusStageMarker(): void {
+  useEffect(() => { focusStage++; return () => { focusStage--; }; }, []);
+}
+/** True while the Focus turntable is on screen (its tonearm makes the start/pause sounds). */
+export function focusStageActive(): boolean {
+  return focusStage > 0;
+}
+/** Seconds from the countdown reaching zero to the arm settling on its rest (lift + swing + lower). */
+export const COMPLETION_SETTLE_SEC = 1.4;
+
+/** First record, and every tenth after it, are milestones worth a slightly fuller reveal. */
+export function isMilestoneRecord(count: number): boolean {
+  return count === 1 || (count > 0 && count % 10 === 0);
+}
 
 const TICK_EVENT = 'cadence:tick';
 /**
@@ -47,15 +69,30 @@ export function useTimerView() {
  * whichever page is open, including right after a reload.
  */
 export function TimerEngine() {
-  const { timer, settings } = useAppState();
+  const state = useAppState();
+  const { timer, settings } = state;
+  const reduce = isReducedMotion(state);
   const dispatch = useDispatch();
   const now = useNow(timer.status === 'running', 500);
+  // With Cadence open in several tabs, only one rings the chime.
+  const ownsAudio = useOwnsSessionAudio();
+  const chimes = ownsAudio && settings.sound;
+  // On the Focus screen the chime waits for the tonearm to settle on its rest.
+  const settleMs = focusStage > 0 && !reduce ? COMPLETION_SETTLE_SEC * 1000 : 0;
+  // Book the chime on the audio clock as soon as an interval runs, so it rings on time
+  // even if this tab is in the background and its timers are slowed down.
+  useEffect(() => {
+    if (timer.status === 'running' && timer.runStartedAt != null && chimes) {
+      scheduleChime(timer.sessionId, timer.runStartedAt + timer.durationMs - timer.accumulatedMs + settleMs, settings.volume);
+    } else cancelScheduledChime();
+  }, [now, timer.status, timer.sessionId, timer.runStartedAt, timer.durationMs, timer.accumulatedMs, chimes, settings.volume, settleMs]);
   useEffect(() => {
     if (isDue(timer, now)) {
-      if (settings.sound) playChime(settings.volume);
+      if (chimes && !chimeBooked(timer.sessionId)) playChime(settings.volume, settleMs / 1000);
+      clearChime(timer.sessionId);
       dispatch({ type: 'timer/complete', sessionId: timer.sessionId, now: Date.now() });
     }
-  }, [now, timer, settings.sound, settings.volume, dispatch]);
+  }, [now, timer, chimes, settings.volume, settleMs, dispatch]);
   useEffect(() => {
     const base = 'Cadence';
     if (timer.status === 'running' || timer.status === 'paused') {
