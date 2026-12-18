@@ -1,14 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ClipboardList, Maximize, Pause, Pencil, PictureInPicture2, Play, SkipForward, Square, Target, X } from 'lucide-react';
-import { IllustratedTurntable } from '../components/IllustratedTurntable';
+import { DIAL, DIAL_DEG_PER_STEP, IllustratedTurntable } from '../components/IllustratedTurntable';
+import { RecordReward } from '../components/RecordReward';
 import { OnlinePill } from '../components/TopBar';
 import { ArtImg, CheckBox, Modal } from '../components/ui';
 import { useAppState, useDispatch } from '../state/store';
 import { formatClock, phaseLabel } from '../timer/timerCore';
-import { useTimerView } from '../timer/useTimer';
+import { COMPLETION_SETTLE_SEC, isMilestoneRecord, useFocusStageMarker, useTimerView } from '../timer/useTimer';
 import { unlockAudio } from '../timer/chime';
-import { preloadSoundEffects, primeSoundEffects, setSoundEffectsEnabled, tonearmSound } from '../audio/sfx';
+import { playSfx, preloadSoundEffects, primeSoundEffects, setSoundEffectsEnabled, tonearmSound } from '../audio/sfx';
+import type { VinylRecord } from '../state/types';
 import { isReducedMotion } from '../state/selectors';
 import { RoomFocusCard } from '../cloud/ui/RoomFocusCard';
 import { useStudyPresentation } from '../compact/StudyPresentation';
@@ -45,6 +47,88 @@ export function Focus() {
   }, [timer.phase, timer.status, remaining]);
 
   useEffect(() => { preloadSoundEffects(); }, []);
+  useFocusStageMarker();
+
+  // Completion: watch for this focus interval finishing while the page is open. The
+  // record was already awarded by the reducer; this only stages the presentation.
+  const [ceremony, setCeremony] = useState<{ record: VinylRecord | null; milestone: boolean; showReward: boolean } | null>(null);
+  const prevTimer = useRef(timer);
+  useEffect(() => {
+    const prevT = prevTimer.current;
+    prevTimer.current = timer;
+    if (prevT.phase !== 'focus' || prevT.status !== 'running' || timer.sessionId === prevT.sessionId || timer.lastOutcome !== 'completed') return;
+    const record = state.records.find((r) => r.sessionId === prevT.sessionId) ?? null;
+    const idx = record ? state.records.indexOf(record) + 1 : 0;
+    setCeremony({ record, milestone: !!record && isMilestoneRecord(idx), showReward: !!record && reduce });
+  }, [timer, state.records, reduce]);
+  useEffect(() => {
+    if (!ceremony || ceremony.showReward) return;
+    // Let the arm lift, return and the platter coast before the record is presented.
+    const id = window.setTimeout(() => {
+      if (ceremony.record) setCeremony({ ...ceremony, showReward: true });
+      else setCeremony(null);
+    }, (COMPLETION_SETTLE_SEC + 0.35) * 1000);
+    return () => clearTimeout(id);
+  }, [ceremony]);
+  const endCeremony = () => setCeremony(null);
+
+  // The brass dial sets the focus length while nothing is playing.
+  const dialEnabled = timer.status === 'idle' && isFocus && !state.settings.demoDuration && !ceremony;
+  const minutes = state.settings.focusMinutes;
+  const [dialDrag, setDialDrag] = useState(0);
+  const setMinutes = (m: number) => {
+    const next = Math.max(5, Math.min(180, Math.round(m / 5) * 5));
+    if (next === minutes) return false;
+    dispatch({ type: 'settings/update', patch: { focusMinutes: next } });
+    playSfx('detent');
+    return true;
+  };
+  const dialRef = useRef<HTMLDivElement>(null);
+  const drag = useRef<{ last: number; acc: number; minutes: number } | null>(null);
+  const pointerAngle = (e: React.PointerEvent) => {
+    const r = dialRef.current!.getBoundingClientRect();
+    return Math.atan2(e.clientY - (r.top + r.height / 2), e.clientX - (r.left + r.width / 2)) * 180 / Math.PI;
+  };
+  const onDialDown = (e: React.PointerEvent) => {
+    if (!dialEnabled) return;
+    e.preventDefault();
+    primeSoundEffects();
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    drag.current = { last: pointerAngle(e), acc: 0, minutes };
+  };
+  const onDialMove = (e: React.PointerEvent) => {
+    const d = drag.current;
+    if (!d) return;
+    const a = pointerAngle(e);
+    let delta = a - d.last;
+    if (delta > 180) delta -= 360;
+    if (delta < -180) delta += 360;
+    d.last = a;
+    d.acc += delta;
+    // Detents: the mark follows the finger, and the value clicks over every 12°.
+    const steps = Math.trunc(d.acc / DIAL_DEG_PER_STEP);
+    if (steps !== 0) {
+      const target = d.minutes + steps * 5;
+      const clamped = Math.max(5, Math.min(180, target));
+      setMinutes(clamped);
+      if (clamped === target) { d.acc -= steps * DIAL_DEG_PER_STEP; d.minutes = clamped; }
+      else d.acc = 0; // resting against an end stop
+    }
+    setDialDrag(d.acc);
+  };
+  const onDialUp = () => { drag.current = null; setDialDrag(0); };
+  const onDialKey = (e: React.KeyboardEvent) => {
+    if (!dialEnabled) return;
+    const step = { ArrowUp: 5, ArrowRight: 5, ArrowDown: -5, ArrowLeft: -5, PageUp: 15, PageDown: -15 }[e.key];
+    if (step) { e.preventDefault(); primeSoundEffects(); setMinutes(minutes + step); }
+    else if (e.key === 'Home') { e.preventDefault(); setMinutes(5); }
+    else if (e.key === 'End') { e.preventDefault(); setMinutes(180); }
+  };
+  const onDialWheel = (e: React.WheelEvent) => {
+    if (!dialEnabled || Math.abs(e.deltaY) < 4) return;
+    setMinutes(minutes + (e.deltaY < 0 ? 5 : -5));
+  };
+  const dialDeg = (minutes / 5) * DIAL_DEG_PER_STEP + dialDrag;
   useEffect(() => { setSoundEffectsEnabled(state.settings.soundEffects); }, [state.settings.soundEffects]);
 
   const onPrimary = () => {
@@ -66,7 +150,7 @@ export function Focus() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement).tagName;
-      if (e.code !== 'Space' || ['INPUT', 'TEXTAREA', 'BUTTON', 'SELECT'].includes(tag) || confirmStop) return;
+      if (e.code !== 'Space' || ['INPUT', 'TEXTAREA', 'BUTTON', 'SELECT'].includes(tag) || (e.target as HTMLElement).getAttribute?.('role') === 'slider' || confirmStop) return;
       e.preventDefault();
       onPrimary();
     };
@@ -93,11 +177,31 @@ export function Focus() {
         <ArtImg name="environment/focus-notebooks" className="focus-notebooks" sizes="13rem" eager />
       </div>
       <div className="focus-stage">
-        <IllustratedTurntable spinning={running} reduceMotion={reduce} onArmState={tonearmSound} onRecord={timer.status !== 'idle'} progress={progress}>
+        <IllustratedTurntable spinning={running && !ceremony} reduceMotion={reduce} onArmState={tonearmSound} onRecord={timer.status !== 'idle' && !ceremony} progress={progress} dialDeg={dialDeg}>
           <div className="focus-readout">
             <div className="focus-label"><span>{phaseLabel[timer.phase]}{paused ? ' · Paused' : ''}</span></div>
             <div className="focus-clock" role="timer" aria-live="off" aria-label={`${formatClock(remaining)} remaining`}>{formatClock(remaining)}</div>
           </div>
+          <div
+            ref={dialRef}
+            className={`itt-dial${dialEnabled ? '' : ' is-locked'}`}
+            style={{ left: `${(DIAL.x / 1254) * 100}%`, top: `${(DIAL.y / 1254) * 100}%` }}
+            role="slider"
+            tabIndex={0}
+            aria-label="Focus length"
+            aria-valuemin={5}
+            aria-valuemax={180}
+            aria-valuenow={minutes}
+            aria-valuetext={`${minutes} minutes`}
+            aria-disabled={!dialEnabled}
+            title={dialEnabled ? 'Turn to set the focus length' : state.settings.demoDuration ? 'Demo length is on (Settings)' : 'Set the length before you start'}
+            onPointerDown={onDialDown}
+            onPointerMove={onDialMove}
+            onPointerUp={onDialUp}
+            onPointerCancel={onDialUp}
+            onKeyDown={onDialKey}
+            onWheel={onDialWheel}
+          />
           <div className="focus-controls">
             <button type="button" className="ctl" onClick={onSkip} disabled={timer.status === 'idle' && isFocus} aria-label={isFocus ? 'Skip to break' : 'Skip break'} title={isFocus ? 'Skip to break (no record)' : 'Skip break'}>
               <SkipForward aria-hidden="true" fill="currentColor" strokeWidth={1.5} />
@@ -132,6 +236,9 @@ export function Focus() {
         )}
       </div>
 
+      {ceremony?.showReward && ceremony.record && (
+        <RecordReward record={ceremony.record} milestone={ceremony.milestone} reduceMotion={reduce} onDone={endCeremony} />
+      )}
       <aside className="focus-side" aria-label="Session details">
         <OnlinePill />
         <RoomFocusCard />

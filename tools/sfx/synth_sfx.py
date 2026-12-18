@@ -1,4 +1,4 @@
-"""Original mechanical sound effects for the Cadence tonearm, synthesised from scratch.
+"""Original sound effects for Cadence (tonearm, dial, rewards, desk), synthesised from scratch.
 
 Physical (modal) synthesis: each sound is a small set of damped resonances excited
 by shaped noise/impulse transients, passed through a short body response, the way a
@@ -6,7 +6,7 @@ brass lever, a weighted arm and a wooden plinth actually ring. No samples or thi
 party recordings are used, so the output is wholly original (see LICENSE note in
 src/assets/sfx/README.md).
 
-Run:  python3 tools/sfx/synth_tonearm_sfx.py   (needs numpy and ffmpeg on PATH)
+Run:  python3 tools/sfx/synth_sfx.py   (needs numpy and ffmpeg on PATH)
 Writes 48 kHz mono MP3s to src/assets/sfx/.
 """
 import os
@@ -166,6 +166,80 @@ def stylus_touchdown():
     return fade(norm(body(y, 0.01, 3500, 0.3), -9), 0.3, 120)
 
 
+def dial_detent():
+    """One detent of the brass duration dial: a tiny ball-spring tick, felt more than heard."""
+    sec = 0.07
+    y = modes(sec, [(4100, 0.5, 0.004), (6300, 0.3, 0.003), (2300, 0.35, 0.006), (820, 0.25, 0.008)], 0.001, jitter=0.01)
+    y += transient(sec, 0.001, 0.0005, 10000, 1500, 0.35)
+    return fade(norm(body(y, 0.004, 6000, 0.25), -12), 0.2, 10)
+
+
+def rin(sec, f0, amp, start, damp=1.0):
+    """A small Japanese rin (bowl bell), struck softly with a felt mallet."""
+    ratios = [(1.0, 1.0, 1.9), (2.76, 0.42, 0.95), (5.40, 0.16, 0.42), (8.9, 0.05, 0.2)]
+    spec = []
+    for r, a, d in ratios:
+        # each bowl mode is a slightly split pair, giving the slow, warm beating of a real rin
+        spec += [(f0 * r, a * 0.55, d * damp), (f0 * r * 1.0021, a * 0.45, d * damp)]
+    y = amp * modes(sec, spec, start)
+    y += amp * 0.25 * transient(sec, start, 0.002, 1400, 80, 1.0)  # felt contact
+    return y
+
+
+def session_complete():
+    """Warm, brief accomplishment: two soft rin strikes a fifth apart, no alarm-like repetition."""
+    sec = 2.6
+    y = rin(sec, 392.0, 1.0, 0.004) + rin(sec, 587.3, 0.55, 0.16, 0.85)
+    y += 0.1 * modes(sec, [(98, 1.0, 0.5)], 0.004)  # a little body underneath
+    return fade(norm(y, -8), 0.3, 300)
+
+
+def milestone_flourish():
+    """For genuinely significant records: the completion rin opened into a gentle triad."""
+    sec = 3.4
+    y = rin(sec, 392.0, 1.0, 0.004) + rin(sec, 493.9, 0.6, 0.22, 0.9) + rin(sec, 587.3, 0.55, 0.44, 0.9) + rin(sec, 784.0, 0.32, 0.7, 0.8)
+    return fade(norm(y, -8), 0.3, 400)
+
+
+def sleeve_slide():
+    """Vinyl sliding into a paper inner sleeve: soft friction with the faint paper fibre texture."""
+    sec = 0.62
+    t = t_axis(sec)
+    n = rng.standard_normal(len(t))
+    fric = bandpass(n, 900, 6500)
+    rough = 1 + 0.5 * onepole_lp(rng.standard_normal(len(t)), 35) * 6
+    env = np.sin(np.pi * np.clip(t / 0.56, 0, 1)) ** 1.6
+    y = fric * np.clip(rough, 0.2, None) * env
+    y += 0.4 * bandpass(rng.standard_normal(len(t)), 150, 700) * env
+    return fade(norm(y, -18), 10, 40)
+
+
+def sleeve_seat():
+    """The record coming to rest at the bottom of the sleeve: a soft, papery tap."""
+    sec = 0.18
+    y = modes(sec, [(160, 0.8, 0.02), (290, 0.5, 0.014), (610, 0.2, 0.01)], 0.002) + transient(sec, 0.002, 0.004, 3000, 120, 0.7)
+    return fade(norm(body(y, 0.008, 3000, 0.4), -12), 0.3, 20)
+
+
+def lamp_switch():
+    """A vintage bakelite rotary lamp switch: a firm two-stage snap."""
+    sec = 0.2
+    y = modes(sec, [(2240, 0.5, 0.008), (3610, 0.35, 0.006), (5200, 0.15, 0.004), (980, 0.4, 0.014)], 0.002)
+    y += 0.8 * modes(sec, [(2380, 0.5, 0.009), (3790, 0.3, 0.006), (1040, 0.35, 0.016)], 0.019)
+    y += transient(sec, 0.002, 0.0007, 9000, 800, 0.4) + transient(sec, 0.019, 0.0008, 8000, 600, 0.5)
+    y += 0.5 * modes(sec, [(140, 1.0, 0.02)], 0.019)
+    return fade(norm(body(y, 0.008, 4000, 0.35), -10), 0.3, 20)
+
+
+def page_turn():
+    """A notebook page turning: a short paper sweep with a light flutter at the end."""
+    sec = 0.42
+    t = t_axis(sec)
+    sweep = bandpass(rng.standard_normal(len(t)), 1200, 8000) * np.sin(np.pi * np.clip(t / 0.34, 0, 1)) ** 2
+    flutter = bandpass(rng.standard_normal(len(t)), 400, 3000) * np.exp(-np.clip(t - 0.3, 0, None) / 0.03) * (t > 0.3) * (1 + np.sin(2 * np.pi * 40 * t))
+    return fade(norm(sweep + 0.6 * flutter, -20), 5, 30)
+
+
 def write_mp3(name, x):
     os.makedirs(OUT, exist_ok=True)
     pcm = (np.clip(x, -1, 1) * 32767).astype('<i2')
@@ -182,5 +256,8 @@ def write_mp3(name, x):
 if __name__ == '__main__':
     for name, fn in [('tonearm-cue-lift', cue_lift), ('tonearm-cue-release', cue_release),
                      ('tonearm-swing', swing_texture), ('tonearm-rest-settle', rest_settle),
-                     ('stylus-touchdown', stylus_touchdown)]:
+                     ('stylus-touchdown', stylus_touchdown), ('dial-detent', dial_detent),
+                     ('session-complete', session_complete), ('milestone-flourish', milestone_flourish),
+                     ('sleeve-slide', sleeve_slide), ('sleeve-seat', sleeve_seat), ('lamp-switch', lamp_switch),
+                     ('page-turn', page_turn)]:
         print(write_mp3(name, fn()))

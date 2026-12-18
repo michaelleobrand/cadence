@@ -1,6 +1,10 @@
 // A soft, locally synthesised three-note chime. No audio files or streaming.
 let ctx: AudioContext | null = null;
 
+/** Set by the sound-effects module once it can play the recorded completion sound. */
+let completionSample: ((volume: number, rare: boolean, delaySec: number) => boolean) | null = null;
+export function registerCompletionSample(fn: typeof completionSample): void { completionSample = fn; }
+
 /** The app's single AudioContext (created lazily, resumed on use). */
 export function audio(): AudioContext | null {
   try {
@@ -14,7 +18,9 @@ export function audio(): AudioContext | null {
   }
 }
 
-export function playChime(volume = 0.6): void {
+/** Plays the warm completion sound; falls back to a synthesised chime if the sample isn't loaded. */
+export function playChime(volume = 0.6, opts: { rare?: boolean; delaySec?: number } = {}): void {
+  if (completionSample?.(volume, opts.rare ?? false, opts.delaySec ?? 0)) return;
   const ac = audio();
   if (!ac) return;
   const out = ac.createGain();

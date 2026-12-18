@@ -143,7 +143,8 @@
 .ctl { width: 7.4cqw; height: 7.4cqw; border-radius: 50%; border: 0.2cqw solid rgba(246, 230, 207, 0.85); background: rgba(30, 20, 14, 0.25); color: #f6e6cf; display: inline-flex; align-items: center; justify-content: center; transition: background 0.15s, transform 0.1s; }
 .ctl svg { width: 2.6cqw; height: 2.6cqw; }
 .ctl:hover:not(:disabled) { background: rgba(246, 230, 207, 0.12); }
-.ctl:active:not(:disabled) { transform: scale(0.96); }
+.ctl:active:not(:disabled) { transform: var(--press-depth); transition-duration: var(--dur-instant); }
+.ctl-main:active:not(:disabled) { box-shadow: 0 0.3cqw 0.7cqw rgba(0,0,0,0.42); }
 .ctl:disabled { opacity: 0.4; cursor: default; }
 .ctl-main { width: 9.4cqw; height: 9.4cqw; background: #fbefdc; color: #4a3226; border: 0; box-shadow: 0 0.6cqw 1.4cqw rgba(0,0,0,0.4); }
 .ctl-main svg { width: 3.4cqw; height: 3.4cqw; }
@@ -426,3 +427,49 @@
 
 /* Truly full screen on the Focus screen during a session: the scene alone. */
 .shell.is-immersive .sidebar-slot { display: none; }
+
+/* Brass duration dial: an invisible, generous hit area over the illustrated knob. */
+.itt-dial { position: absolute; width: 9.5cqw; height: 9.5cqw; transform: translate(-50%, -50%); border-radius: 50%; cursor: grab; touch-action: none; outline: none; }
+.itt-dial:active { cursor: grabbing; }
+.itt-dial.is-locked { cursor: default; }
+.itt-dial:focus-visible { box-shadow: 0 0 0 0.35cqw rgba(255, 240, 214, 0.85), 0 0 0 0.6cqw rgba(56, 37, 28, 0.55); }
+.itt-dial:not(.is-locked):hover { box-shadow: 0 0 1.4cqw 0.2cqw rgba(255, 226, 170, 0.28); transition: box-shadow var(--dur-ui) var(--ease-standard); }
+
+/* Record reward: lift, slide into the paper inner sleeve, present. */
+.reward { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; align-content: center; gap: 1.6rem; padding: 1.5rem;
+  background: radial-gradient(ellipse at 50% 42%, rgba(48, 30, 20, 0.55), rgba(26, 16, 10, 0.78)); animation: reward-fade var(--dur-panel) var(--ease-out) both; }
+.reward-stage { position: relative; width: min(34rem, 86vw); aspect-ratio: 1.75; }
+.reward-sleeve { position: absolute; top: 0; right: 4%; width: 57%; aspect-ratio: 1; border-radius: 0.35rem;
+  background: var(--paper-fibre), linear-gradient(160deg, #f4e7cf, #e8d4b2 70%, #dcc39c); }
+.reward-sleeve-back { filter: brightness(0.82); box-shadow: 0 1.2rem 2.4rem rgba(0, 0, 0, 0.35); }
+.reward-sleeve-front { z-index: 2; overflow: hidden;
+  /* only the lower two thirds: the record goes in at the open top edge */
+  clip-path: inset(9% 0 0 0 round 0.35rem); box-shadow: inset 0 0.15rem 0 rgba(255, 255, 255, 0.35), inset 0 -0.3rem 0.8rem rgba(120, 80, 40, 0.18); }
+.reward-sleeve-hole { position: absolute; left: 50%; top: 50%; width: 34%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%;
+  box-shadow: 0 0 0 100vmax transparent, inset 0 0.2rem 0.5rem rgba(60, 35, 20, 0.35); background: transparent; }
+.reward-sleeve-front { -webkit-mask: radial-gradient(circle at 50% 50%, transparent 16.6%, #000 17%); mask: radial-gradient(circle at 50% 50%, transparent 16.6%, #000 17%); }
+.reward-sleeve-print { position: absolute; left: 7%; right: 7%; bottom: 6%; font-family: var(--serif); font-size: clamp(0.7rem, 1.9vw, 0.95rem); letter-spacing: 0.04em; color: rgba(90, 58, 38, 0.82); text-align: center; }
+.reward-disc { position: absolute; z-index: 1; top: 50%; left: 4%; width: 53%; aspect-ratio: 1; transform: translate(0, -50%) scale(0.94);
+  filter: drop-shadow(0 0.4rem 0.5rem rgba(0, 0, 0, 0.35)); transition: transform 720ms var(--ease-weight), filter 720ms var(--ease-weight); }
+.reward-disc-art { width: 100%; height: 100%; object-fit: contain; display: block; }
+.reward-disc-tint { position: absolute; left: 50%; top: 50%; width: 33%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; mix-blend-mode: multiply; opacity: 0.55; }
+.reward-lift .reward-disc { animation: reward-lift 520ms var(--ease-out) both; }
+.reward-slide .reward-disc, .reward-shown .reward-disc { transform: translate(70%, -50%) scale(0.98); filter: drop-shadow(0 0.15rem 0.2rem rgba(0, 0, 0, 0.3)); }
+.reward-shown .reward-sleeve { transition: transform var(--dur-panel) var(--ease-out); transform: translateY(-0.4rem); }
+.reward-shown .reward-disc { transition: transform var(--dur-panel) var(--ease-out); transform: translate(70%, calc(-50% - 0.4rem)) scale(0.98); }
+.reward-card { text-align: center; color: var(--cream); max-width: 30rem; opacity: 0; transform: translateY(0.4rem); }
+.reward-shown .reward-card { opacity: 1; transform: none; transition: opacity var(--dur-panel) var(--ease-out), transform var(--dur-panel) var(--ease-out); }
+.reward-kicker { margin: 0; font-size: 0.82rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold); }
+.reward-title { margin: 0.35rem 0 0.2rem; font-family: var(--serif); font-weight: 500; font-size: clamp(1.4rem, 3.6vw, 2rem); }
+.reward-meta { margin: 0 0 1.1rem; color: rgba(255, 240, 214, 0.78); }
+.reward-actions { display: flex; gap: 0.7rem; justify-content: center; flex-wrap: wrap; }
+.reward-actions .btn-outline { color: var(--cream); border-color: rgba(255, 240, 214, 0.5); background: transparent; }
+.reward-skip { position: absolute; right: 1.2rem; bottom: 1.2rem; background: none; border: 0; color: rgba(255, 240, 214, 0.75); font: inherit; text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; }
+/* Milestones: a slower reveal with one warm pass of light across the sleeve. */
+.reward-milestone .reward-disc { transition-duration: 900ms; }
+.reward-sheen { position: absolute; inset: -20%; background: linear-gradient(105deg, transparent 40%, rgba(255, 228, 170, 0.45) 50%, transparent 60%); transform: translateX(-80%); }
+.reward-milestone.reward-shown .reward-sheen { animation: reward-sheen 1600ms var(--ease-standard) 150ms both; }
+@keyframes reward-fade { from { opacity: 0; } }
+@keyframes reward-lift { from { transform: translate(0, -50%) scale(0.86); filter: drop-shadow(0 0.05rem 0.1rem rgba(0,0,0,0.3)); } }
+@keyframes reward-sheen { to { transform: translateX(80%); } }
+.reduce-motion :is(.reward, .reward-disc, .reward-card, .reward-sheen) { animation: none !important; transition: none !important; }

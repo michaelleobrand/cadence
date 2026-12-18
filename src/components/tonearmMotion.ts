@@ -44,7 +44,7 @@ export function swingDuration(deltaDeg: number): number {
 }
 
 /** Above this gap the arm is cued up and carried rather than dragged across the grooves. */
-const CARRY_THRESHOLD_DEG = 0.75;
+const CARRY_THRESHOLD_DEG = 4;
 
 export class TonearmMotion {
   pose: ArmPose;
@@ -96,7 +96,7 @@ export class TonearmMotion {
       // Settled on the record: follow the groove as the session advances.
       const gap = recordAngle - this.pose.angle;
       if (Math.abs(gap) > CARRY_THRESHOLD_DEG) this.plan(now, recordAngle);
-      else this.pose.angle = Math.abs(gap) < 0.005 ? recordAngle : this.pose.angle + gap * Math.min(1, dtSec * 4);
+      else this.pose.angle = Math.abs(gap) < 0.005 ? recordAngle : this.pose.angle + gap * Math.min(1, dtSec * 6);
     }
     return this.pose;
   }

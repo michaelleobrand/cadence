@@ -24,11 +24,14 @@ export const RIG = {
   innerDeg: 16.742128,
 };
 /**
- * Arm angle when no session is playing: the approved reference pose (0°). With the
- * record also at 0° this shows the master illustration exactly, using the
- * reference-pose disc texture.
+ * Brass dial (bottom-left) in rig pixels: centre of its turned top face and the radii
+ * of the engraved index mark drawn on it. The knob artwork itself never moves (its
+ * spun finish is rotationally symmetric and its highlights are fixed to the light);
+ * only the index mark turns.
  */
-const IDLE_DEG = 0;
+export const DIAL = { x: 185.0, y: 1032.4, faceR: 36, markInner: 13.5, markOuter: 30 };
+/** Degrees of dial rotation per five minutes (one detent). */
+export const DIAL_DEG_PER_STEP = 12;
 /** One revolution every 5 seconds: calm enough to study beside. */
 const RECORD_DEG_PER_SEC = 72;
 /** Platter run-up and coast-down, in seconds from stop to full speed and back. */
@@ -101,6 +104,8 @@ interface Props {
   onRecord: boolean;
   progress: number;
   reduceMotion: boolean;
+  /** Dial rotation in degrees (clockwise); its index mark is drawn at this angle. */
+  dialDeg?: number;
   /** Called as the tonearm enters each mechanical phase (for sound). */
   onArmState?: (state: ArmState, durationMs: number) => void;
   children?: ReactNode;
@@ -110,16 +115,16 @@ interface Props {
  * The supplied illustrated turntable, composited on a canvas exactly as Integration.md
  * describes. Timer text and controls stay as live HTML laid over it (children).
  */
-export function IllustratedTurntable({ spinning, onRecord, progress, reduceMotion, onArmState, children }: Props) {
+export function IllustratedTurntable({ spinning, onRecord, progress, reduceMotion, dialDeg = 0, onArmState, children }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const paused = onRecord && !spinning;
-  // Where the stylus belongs on the record: the groove for the preserved progress,
-  // or the reference pose when no session is loaded. Paused sends the arm to its rest.
-  const groove = onRecord ? armAngleFor(progress) : IDLE_DEG;
-  const goal: ArmGoal = paused ? 'rest' : 'record';
-  const live = useRef({ spinning, groove, goal, reduceMotion, paused, onArmState });
-  live.current = { spinning, groove, goal, reduceMotion, paused, onArmState };
-  const motion = useRef<{ record: number; speed: number; arm: TonearmMotion; kick: () => void }>(null!);
+  // The stylus plays the groove for the session's progress; whenever nothing is
+  // playing (idle, paused, a finished session) the arm waits on its rest.
+  const groove = armAngleFor(onRecord ? progress : 0);
+  const goal: ArmGoal = spinning ? 'record' : 'rest';
+  const live = useRef({ spinning, groove, goal, reduceMotion, paused, onArmState, dialDeg });
+  live.current = { spinning, groove, goal, reduceMotion, paused, onArmState, dialDeg };
+  const motion = useRef<{ record: number; speed: number; arm: TonearmMotion; kick: () => void; redraw?: () => void }>(null!);
   // A paused session restored on load starts with the arm already on its rest.
   motion.current ??= {
     record: 0,
@@ -164,6 +169,20 @@ export function IllustratedTurntable({ spinning, onRecord, progress, reduceMotio
       const sc = softShadow.getContext('2d')!;
       sc.imageSmoothingQuality = 'high';
       sc.drawImage(tiny, 0, 0, softShadow.width, softShadow.height);
+    };
+    /** Engraved index line on the dial's turned face: a dark cut with a lit lower lip. */
+    const drawDialMark = (angleDeg: number) => {
+      const k = canvas.width / RIG.size;
+      ctx.setTransform(k, 0, 0, k, 0, 0);
+      ctx.translate(DIAL.x, DIAL.y);
+      ctx.rotate(rad(angleDeg));
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = 'rgba(255, 236, 200, 0.45)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(0.9, -DIAL.markInner + 0.9); ctx.lineTo(0.9, -DIAL.markOuter + 0.9); ctx.stroke();
+      ctx.strokeStyle = 'rgba(46, 28, 16, 0.72)';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.moveTo(0, -DIAL.markInner); ctx.lineTo(0, -DIAL.markOuter); ctx.stroke();
     };
     const armShadowAt = (pivotX: number, pivotY: number, angle: number, lift: number) => {
       const L = layers!, k = canvas.width / RIG.size;
@@ -219,6 +238,7 @@ export function IllustratedTurntable({ spinning, onRecord, progress, reduceMotio
       ctx.drawImage(group, 0, 0);
       ctx.setTransform(k, 0, 0, k, 0, 0);
       ctx.drawImage(L.spindle, 0, 0);
+      drawDialMark(live.current.dialDeg);
       // The arm and its shadow turn rigidly about the fixed bearing; the plate stays put.
       armShadowAt(RIG.pivot.x, RIG.pivot.y, angle, lift);
       ctx.setTransform(k, 0, 0, k, 0, 0);
@@ -234,41 +254,26 @@ export function IllustratedTurntable({ spinning, onRecord, progress, reduceMotio
     };
     const frame = (t: number) => {
       raf = 0;
-      const { spinning: spin, groove, goal, reduceMotion: still, paused: isPaused } = live.current;
+      const { spinning: spin, groove, goal, reduceMotion: still } = live.current;
       const m = motion.current;
       const dt = last ? Math.min(0.1, (t - last) / 1000) : 0;
       last = t;
-      // Platter: a gentle run-up when playing, a coast-down when paused, and when the
-      // session is cleared it turns on to the reference orientation and stops there.
-      if (still) {
-        m.speed = spin ? 1 : 0;
-        if (!spin && !isPaused) m.record = 0;
-      } else if (spin) {
-        m.speed = Math.min(1, m.speed + dt / SPIN_UP_SEC);
-      } else if (isPaused || m.record === 0) {
-        m.speed = Math.max(0, m.speed - dt / SPIN_DOWN_SEC);
-      } else {
-        // Idle: accelerate if needed, then brake so the platter stops exactly at 0°.
-        const decel = RECORD_DEG_PER_SEC / SPIN_DOWN_SEC;
-        const remaining = 360 - m.record;
-        const vMax = Math.sqrt(2 * decel * remaining) / RECORD_DEG_PER_SEC;
-        m.speed = Math.max(0.04, Math.min(m.speed + dt / SPIN_UP_SEC, vMax));
-      }
-      if (!still && m.speed > 0) {
-        const next = m.record + RECORD_DEG_PER_SEC * m.speed * dt;
-        if (!spin && !isPaused && next >= 360) { m.record = 0; m.speed = 0; }
-        else m.record = (next % 360) || 1e-3;
-      }
+      // Platter: a gentle run-up when playing, and a coast-down whenever it stops.
+      if (still) m.speed = spin ? 1 : 0;
+      else if (spin) m.speed = Math.min(1, m.speed + dt / SPIN_UP_SEC);
+      else m.speed = Math.max(0, m.speed - dt / SPIN_DOWN_SEC);
+      if (!still && m.speed > 0) m.record = ((m.record + RECORD_DEG_PER_SEC * m.speed * dt) % 360) || 1e-3;
       // Tonearm: the mechanical model carries it between groove and rest.
       const now = performance.now();
       if (still) m.arm.snap(goal, groove);
       else { m.arm.setGoal(goal, now, groove); m.arm.update(now, groove, dt); }
       draw();
-      const platterMoving = !still && (m.speed > 0 || (!spin && !isPaused && m.record !== 0));
+      const platterMoving = !still && m.speed > 0;
       const armMoving = m.arm.animating || (goal === 'record' && Math.abs(m.arm.pose.angle - groove) > 0.005);
       if (platterMoving || armMoving) raf = requestAnimationFrame(frame);
       else last = 0;
     };
+    motion.current.redraw = () => { if (!raf) draw(); };
     motion.current.kick = () => { if (!raf && layers) raf = requestAnimationFrame(frame); };
 
     loadLayers().then((l) => {
@@ -291,6 +296,8 @@ export function IllustratedTurntable({ spinning, onRecord, progress, reduceMotio
   }, []);
   // Wake the render loop whenever playback state or progress changes.
   useEffect(() => { motion.current.kick(); }, [spinning, onRecord, progress, reduceMotion]);
+  // The dial mark is static artwork: one redraw is enough.
+  useEffect(() => { motion.current.redraw?.(); }, [dialDeg]);
 
   return (
     <div className="itt">

@@ -39,6 +39,17 @@
   --page-texture: url('../assets/cvp/textures/web/page-parchment.webp');
   --card-texture: url('../assets/cvp/textures/web/card-parchment.webp');
   --button-texture: url('../assets/cvp/textures/web/terracotta-paper.webp');
+  /* Motion tokens: one vocabulary of timings for the whole app. */
+  --dur-instant: 110ms;   /* press, hover, toggle thumb */
+  --dur-ui: 200ms;        /* ordinary transitions */
+  --dur-panel: 320ms;     /* panels, dialogs, page turns */
+  --dur-mech: 1250ms;     /* turntable mechanics (mirrors tonearmMotion.ts) */
+  --dur-reward: 2400ms;   /* record reward sequence */
+  --ease-standard: cubic-bezier(0.3, 0, 0.2, 1);     /* calm in and out */
+  --ease-out: cubic-bezier(0.2, 0, 0, 1);            /* arrives softly */
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);             /* leaves cleanly */
+  --ease-weight: cubic-bezier(0.45, 0, 0.15, 1);     /* heavy objects: slow start, gentle stop */
+  --press-depth: translateY(1px) scale(0.975);
   color-scheme: light;
 }
 @media (min-resolution: 1.5dppx) {
@@ -92,3 +103,9 @@ p { margin: 0; }
    classes; the app keeps its own viewport-scaled rem type scale. */
 .shell.cadence-theme { font-size: inherit; line-height: inherit; font-family: var(--serif); --cadence-serif: var(--serif); }
 .no-texture .cadence-study-button { background-image: none; }
+
+/* Reduced motion: keep state changes, drop the travel. */
+@media (prefers-reduced-motion: reduce) {
+  :root { --dur-ui: 1ms; --dur-panel: 1ms; --press-depth: none; }
+}
+.reduce-motion { --dur-ui: 1ms; --dur-panel: 1ms; --press-depth: none; }

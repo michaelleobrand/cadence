@@ -2,19 +2,35 @@
 // One shared AudioContext with the chime, its own fixed-level bus (independent of
 // the chime volume, music or ambience), and every call wrapped so an audio failure
 // can never reach the timer or the UI.
-import { audio } from '../timer/chime';
+import { audio, registerCompletionSample } from '../timer/chime';
 import type { ArmState } from '../components/tonearmMotion';
 import liftUrl from '../assets/sfx/tonearm-cue-lift.mp3';
 import releaseUrl from '../assets/sfx/tonearm-cue-release.mp3';
 import swingUrl from '../assets/sfx/tonearm-swing.mp3';
 import settleUrl from '../assets/sfx/tonearm-rest-settle.mp3';
 import touchdownUrl from '../assets/sfx/stylus-touchdown.mp3';
+import detentUrl from '../assets/sfx/dial-detent.mp3';
+import completeUrl from '../assets/sfx/session-complete.mp3';
+import flourishUrl from '../assets/sfx/milestone-flourish.mp3';
+import slideUrl from '../assets/sfx/sleeve-slide.mp3';
+import seatUrl from '../assets/sfx/sleeve-seat.mp3';
+import lampUrl from '../assets/sfx/lamp-switch.mp3';
+import pageUrl from '../assets/sfx/page-turn.mp3';
 
-const SOURCES = { lift: liftUrl, release: releaseUrl, swing: swingUrl, settle: settleUrl, touchdown: touchdownUrl };
-type SfxName = keyof typeof SOURCES;
+const SOURCES = {
+  lift: liftUrl, release: releaseUrl, swing: swingUrl, settle: settleUrl, touchdown: touchdownUrl,
+  detent: detentUrl, complete: completeUrl, flourish: flourishUrl, slide: slideUrl, seat: seatUrl, lamp: lampUrl, page: pageUrl,
+};
+export type SfxName = keyof typeof SOURCES;
 
-/** Per-effect levels, balanced by ear against each other; the bus sets the overall level. */
-const LEVEL: Record<SfxName, number> = { lift: 0.55, release: 0.5, swing: 0.6, settle: 0.62, touchdown: 0.5 };
+/** Per-effect levels for an even perceived loudness; the bus sets the overall level. */
+const LEVEL: Record<SfxName, number> = {
+  lift: 0.55, release: 0.5, swing: 0.6, settle: 0.62, touchdown: 0.5,
+  detent: 0.35, complete: 0.7, flourish: 0.7, slide: 0.55, seat: 0.5, lamp: 0.5, page: 0.45,
+};
+/** Shortest gap between two plays of the same one-shot (stops fast dial spins from buzzing). */
+const MIN_GAP_MS: Partial<Record<SfxName, number>> = { detent: 38, page: 150, lamp: 120 };
+const lastPlayed: Partial<Record<SfxName, number>> = {};
 const BUS_LEVEL = 0.7;
 
 let enabled = true;
@@ -70,8 +86,8 @@ function outBus(ac: AudioContext): GainNode {
   return bus;
 }
 
-function play(name: SfxName, delaySec = 0, opts: { gainCurve?: Float32Array; durationSec?: number } = {}): void {
-  if (!enabled) return;
+function play(name: SfxName, delaySec = 0, opts: { gainCurve?: Float32Array; durationSec?: number; level?: number; force?: boolean; track?: boolean } = {}): void {
+  if (!enabled && !opts.force) return;
   const ac = audio();
   const buf = buffers[name];
   if (!ac || !buf || ac.state !== 'running') return;
@@ -82,13 +98,36 @@ function play(name: SfxName, delaySec = 0, opts: { gainCurve?: Float32Array; dur
   if (opts.gainCurve && opts.durationSec) {
     gain.gain.value = 0;
     gain.gain.setValueCurveAtTime(opts.gainCurve, startAt, opts.durationSec);
-  } else gain.gain.value = LEVEL[name];
+  } else gain.gain.value = opts.level ?? LEVEL[name];
   src.connect(gain).connect(outBus(ac));
   src.start(startAt);
   if (opts.durationSec) src.stop(startAt + opts.durationSec + 0.02);
   const voice: Voice = { name, src, gain, startAt };
-  armVoices.push(voice);
+  if (opts.track !== false) armVoices.push(voice);
   src.onended = () => { armVoices = armVoices.filter((v) => v !== voice); try { gain.disconnect(); } catch { /* already gone */ } };
+}
+
+/** A one-shot tactile sound (dial detent, sleeve, lamp, page). Silent when sound effects are off. */
+export function playSfx(name: SfxName, delaySec = 0): void {
+  try {
+    const now = performance.now();
+    if (now - (lastPlayed[name] ?? -1e9) < (MIN_GAP_MS[name] ?? 0)) return;
+    lastPlayed[name] = now;
+    play(name, delaySec, { track: false });
+  } catch { /* optional */ }
+}
+
+/**
+ * The completion sound belongs to the Completion chime setting and its volume, not to
+ * sound effects. Returns false if the sample is not ready, so the caller can fall back.
+ */
+export function playCompletionSample(volume: number, rare = false, delaySec = 0): boolean {
+  try {
+    const name: SfxName = rare ? 'flourish' : 'complete';
+    if (!buffers[name] || audio()?.state !== 'running') return false;
+    play(name, delaySec, { force: true, track: false, level: LEVEL[name] * Math.max(0.05, Math.min(1, volume)) / BUS_LEVEL * 0.9 });
+    return true;
+  } catch { return false; }
 }
 
 /** Stop anything not yet heard, and quickly fade a whirr that is still running. Clicks already sounding ring out. */
@@ -167,3 +206,5 @@ function schedule(state: ArmState, durationMs: number, lateMs: number): void {
     }
   } catch { /* never let sound affect the session */ }
 }
+
+registerCompletionSample(playCompletionSample);

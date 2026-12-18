@@ -2,6 +2,24 @@ import { useEffect, useState } from 'react';
 import { useAppState, useDispatch } from '../state/store';
 import { elapsedMs, isDue, progress, remainingMs } from './timerCore';
 import { playChime } from './chime';
+import { preloadSoundEffects } from '../audio/sfx';
+import { isReducedMotion } from '../state/selectors';
+
+/**
+ * The Focus turntable registers while mounted: there the completion sound waits until the
+ * arm has lifted and settled on its rest, so the sound lands at the end of the motion.
+ */
+let focusStage = 0;
+export function useFocusStageMarker(): void {
+  useEffect(() => { focusStage++; return () => { focusStage--; }; }, []);
+}
+/** Seconds from the countdown reaching zero to the arm settling on its rest (lift + swing + lower). */
+export const COMPLETION_SETTLE_SEC = 1.4;
+
+/** First record, and every tenth after it, are milestones worth a slightly fuller reveal. */
+export function isMilestoneRecord(count: number): boolean {
+  return count === 1 || (count > 0 && count % 10 === 0);
+}
 
 const TICK_EVENT = 'cadence:tick';
 /**
@@ -47,15 +65,22 @@ export function useTimerView() {
  * whichever page is open, including right after a reload.
  */
 export function TimerEngine() {
-  const { timer, settings } = useAppState();
+  const state = useAppState();
+  const { timer, settings, records, awardedSessionIds } = state;
+  const reduce = isReducedMotion(state);
   const dispatch = useDispatch();
   const now = useNow(timer.status === 'running', 500);
+  useEffect(() => { preloadSoundEffects(); }, []);
   useEffect(() => {
     if (isDue(timer, now)) {
-      if (settings.sound) playChime(settings.volume);
+      if (settings.sound) {
+        const earns = timer.phase === 'focus' && !awardedSessionIds.includes(timer.sessionId);
+        const rare = earns && isMilestoneRecord(records.length + 1);
+        playChime(settings.volume, { rare, delaySec: focusStage > 0 && !reduce ? COMPLETION_SETTLE_SEC : 0 });
+      }
       dispatch({ type: 'timer/complete', sessionId: timer.sessionId, now: Date.now() });
     }
-  }, [now, timer, settings.sound, settings.volume, dispatch]);
+  }, [now, timer, settings.sound, settings.volume, records.length, awardedSessionIds, reduce, dispatch]);
   useEffect(() => {
     const base = 'Cadence';
     if (timer.status === 'running' || timer.status === 'paused') {
