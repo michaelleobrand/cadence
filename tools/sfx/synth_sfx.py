@@ -1,4 +1,4 @@
-"""Original sound effects for Cadence (tonearm, dial, rewards, desk), synthesised from scratch.
+"""Original sound effects for Cadence (tonearm, dial, rewards), synthesised from scratch.
 
 Physical (modal) synthesis: each sound is a small set of damped resonances excited
 by shaped noise/impulse transients, passed through a short body response, the way a
@@ -221,25 +221,6 @@ def sleeve_seat():
     return fade(norm(body(y, 0.008, 3000, 0.4), -12), 0.3, 20)
 
 
-def lamp_switch():
-    """A vintage bakelite rotary lamp switch: a firm two-stage snap."""
-    sec = 0.2
-    y = modes(sec, [(2240, 0.5, 0.008), (3610, 0.35, 0.006), (5200, 0.15, 0.004), (980, 0.4, 0.014)], 0.002)
-    y += 0.8 * modes(sec, [(2380, 0.5, 0.009), (3790, 0.3, 0.006), (1040, 0.35, 0.016)], 0.019)
-    y += transient(sec, 0.002, 0.0007, 9000, 800, 0.4) + transient(sec, 0.019, 0.0008, 8000, 600, 0.5)
-    y += 0.5 * modes(sec, [(140, 1.0, 0.02)], 0.019)
-    return fade(norm(body(y, 0.008, 4000, 0.35), -10), 0.3, 20)
-
-
-def page_turn():
-    """A notebook page turning: a short paper sweep with a light flutter at the end."""
-    sec = 0.42
-    t = t_axis(sec)
-    sweep = bandpass(rng.standard_normal(len(t)), 1200, 8000) * np.sin(np.pi * np.clip(t / 0.34, 0, 1)) ** 2
-    flutter = bandpass(rng.standard_normal(len(t)), 400, 3000) * np.exp(-np.clip(t - 0.3, 0, None) / 0.03) * (t > 0.3) * (1 + np.sin(2 * np.pi * 40 * t))
-    return fade(norm(sweep + 0.6 * flutter, -20), 5, 30)
-
-
 def write_mp3(name, x):
     os.makedirs(OUT, exist_ok=True)
     pcm = (np.clip(x, -1, 1) * 32767).astype('<i2')
@@ -258,6 +239,5 @@ if __name__ == '__main__':
                      ('tonearm-swing', swing_texture), ('tonearm-rest-settle', rest_settle),
                      ('stylus-touchdown', stylus_touchdown), ('dial-detent', dial_detent),
                      ('session-complete', session_complete), ('milestone-flourish', milestone_flourish),
-                     ('sleeve-slide', sleeve_slide), ('sleeve-seat', sleeve_seat), ('lamp-switch', lamp_switch),
-                     ('page-turn', page_turn)]:
+                     ('sleeve-slide', sleeve_slide), ('sleeve-seat', sleeve_seat)]:
         print(write_mp3(name, fn()))

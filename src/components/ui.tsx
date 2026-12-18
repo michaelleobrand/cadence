@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, type ReactNode, type KeyboardEvent, type HTMLAttributes, type CSSProperties } from 'react';
-import { Check, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import type { Presence } from '../state/types';
 import { art, type ArtName } from '../assets/cvpArt';
 
@@ -29,7 +29,10 @@ export function ProgressBar({ value, label, className = '' }: { value: number; l
 
 export function PresenceDot({ presence }: { presence: Presence }) {
   const label = { online: 'Online', studying: 'Studying', break: 'On a break', offline: 'Offline' }[presence];
-  return <span className={`presence presence-${presence}`} role="img" aria-label={label} title={label} />;
+  // A real status change (never the first paint) gets one calm ring, then settles.
+  const first = useRef(presence);
+  const changed = first.current !== presence;
+  return <span key={changed ? presence : 'initial'} className={`presence presence-${presence}${changed ? ' presence-changed' : ''}`} role="img" aria-label={label} title={label} />;
 }
 
 export function Avatar({ name, src, srcSet, size = 'md' }: { name: string; src?: string; srcSet?: string; size?: 'sm' | 'md' | 'lg' }) {
@@ -93,11 +96,21 @@ export function Toggle({ checked, onChange, label }: { checked: boolean; onChang
   );
 }
 
+/** A pen-drawn tick. It draws itself only when ticked by the student, not on page load. */
+function HandTick({ animate }: { animate: boolean }) {
+  return (
+    <svg className={`hand-tick${animate ? ' is-drawing' : ''}`} viewBox="0 0 24 24" width="0.95em" height="0.95em">
+      <path d="M4.2 12.9c1.6 1.2 3 2.7 4.3 4.6.3.4.8.4 1-.1 2.3-4.9 5.5-8.6 10.3-11.6" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" pathLength={1} />
+    </svg>
+  );
+}
+
 export function CheckBox({ checked, onChange, label, shape = 'square', hideLabel }: { checked: boolean; onChange: () => void; label: ReactNode; shape?: 'square' | 'round'; hideLabel?: boolean }) {
+  const ticked = useRef(checked);
   return (
     <label className={`check check-${shape} ${checked ? 'is-checked' : ''}`}>
       <input type="checkbox" checked={checked} onChange={onChange} />
-      <span className="check-box" aria-hidden="true">{checked && <Check size="0.85em" strokeWidth={3} />}</span>
+      <span className="check-box" aria-hidden="true">{checked && <HandTick animate={ticked.current !== checked} />}</span>
       <span className={hideLabel ? 'sr-only' : 'check-label'}>{label}</span>
     </label>
   );

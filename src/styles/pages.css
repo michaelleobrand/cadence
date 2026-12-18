@@ -494,3 +494,10 @@
 @media (max-width: 40rem) { .inspect-card { grid-template-columns: 1fr; justify-items: center; text-align: center; } .inspect-art { width: 12rem; } }
 .reduce-motion .inspect, .reduce-motion .inspect-disc { animation: none; }
 .reduce-motion .inspect-disc { transform: translateY(-24%); }
+
+/* Calendar: months turn like pages, quickly enough for rapid navigation. */
+.cal-turn-next { animation: cal-turn-next var(--dur-ui) var(--ease-out) both; }
+.cal-turn-prev { animation: cal-turn-prev var(--dur-ui) var(--ease-out) both; }
+@keyframes cal-turn-next { from { opacity: 0.25; transform: translateX(0.9rem); } }
+@keyframes cal-turn-prev { from { opacity: 0.25; transform: translateX(-0.9rem); } }
+.reduce-motion :is(.cal-turn-next, .cal-turn-prev) { animation: none; }

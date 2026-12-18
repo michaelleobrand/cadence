@@ -34,7 +34,8 @@ export function Calendar() {
   const dayPct = totalMin ? Math.round((doneMin / totalMin) * 100) : 0;
   const upcoming = upcomingTests(state, today).slice(0, 3);
 
-  const shiftMonth = (n: number) => setCursor(({ y, m }) => { const d = new Date(y, m + n, 1); return { y: d.getFullYear(), m: d.getMonth() }; });
+  const [turn, setTurn] = useState<'next' | 'prev' | null>(null);
+  const shiftMonth = (n: number) => { setTurn(n > 0 ? 'next' : 'prev'); setCursor(({ y, m }) => { const d = new Date(y, m + n, 1); return { y: d.getFullYear(), m: d.getMonth() }; }); };
   const pick = (d: ISODate) => { setSelected(d); const dt = fromISO(d); setCursor({ y: dt.getFullYear(), m: dt.getMonth() }); };
   const goToday = () => pick(today);
   const openNew = () => setDraft({ date: selected, title: '', subject: 'Methods', minutes: 30, kind: 'task' });
@@ -93,7 +94,7 @@ export function Calendar() {
                 <h2 aria-live="polite">{monthName(cursor.m)} {cursor.y}</h2>
                 <button type="button" className="icon-btn" onClick={() => shiftMonth(1)} aria-label="Next month"><ChevronRight size="1.6rem" strokeWidth={1.5} /></button>
               </div>
-              <table className="cal-grid" role="grid" aria-label={`${monthName(cursor.m)} ${cursor.y}`}>
+              <table key={`${cursor.y}-${cursor.m}`} className={`cal-grid${turn ? ` cal-turn-${turn}` : ''}`} role="grid" aria-label={`${monthName(cursor.m)} ${cursor.y}`}>
                 <thead><tr>{weekdayLabels(weekStart).map((d) => <th key={d} scope="col">{d}</th>)}</tr></thead>
                 <tbody>
                   {weeks.map((w, i) => (

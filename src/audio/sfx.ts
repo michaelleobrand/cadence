@@ -14,22 +14,20 @@ import completeUrl from '../assets/sfx/session-complete.mp3';
 import flourishUrl from '../assets/sfx/milestone-flourish.mp3';
 import slideUrl from '../assets/sfx/sleeve-slide.mp3';
 import seatUrl from '../assets/sfx/sleeve-seat.mp3';
-import lampUrl from '../assets/sfx/lamp-switch.mp3';
-import pageUrl from '../assets/sfx/page-turn.mp3';
 
 const SOURCES = {
   lift: liftUrl, release: releaseUrl, swing: swingUrl, settle: settleUrl, touchdown: touchdownUrl,
-  detent: detentUrl, complete: completeUrl, flourish: flourishUrl, slide: slideUrl, seat: seatUrl, lamp: lampUrl, page: pageUrl,
+  detent: detentUrl, complete: completeUrl, flourish: flourishUrl, slide: slideUrl, seat: seatUrl,
 };
 export type SfxName = keyof typeof SOURCES;
 
 /** Per-effect levels for an even perceived loudness; the bus sets the overall level. */
 const LEVEL: Record<SfxName, number> = {
   lift: 0.55, release: 0.5, swing: 0.6, settle: 0.62, touchdown: 0.5,
-  detent: 0.35, complete: 0.7, flourish: 0.7, slide: 0.55, seat: 0.5, lamp: 0.5, page: 0.45,
+  detent: 0.35, complete: 0.7, flourish: 0.7, slide: 0.55, seat: 0.5,
 };
 /** Shortest gap between two plays of the same one-shot (stops fast dial spins from buzzing). */
-const MIN_GAP_MS: Partial<Record<SfxName, number>> = { detent: 38, page: 150, lamp: 120 };
+const MIN_GAP_MS: Partial<Record<SfxName, number>> = { detent: 38 };
 const lastPlayed: Partial<Record<SfxName, number>> = {};
 const BUS_LEVEL = 0.7;
 
@@ -107,7 +105,7 @@ function play(name: SfxName, delaySec = 0, opts: { gainCurve?: Float32Array; dur
   src.onended = () => { armVoices = armVoices.filter((v) => v !== voice); try { gain.disconnect(); } catch { /* already gone */ } };
 }
 
-/** A one-shot tactile sound (dial detent, sleeve, lamp, page). Silent when sound effects are off. */
+/** A one-shot tactile sound (dial detent, sleeve). Silent when sound effects are off. */
 export function playSfx(name: SfxName, delaySec = 0): void {
   try {
     const now = performance.now();

@@ -209,3 +209,34 @@
 .select-box svg { position: absolute; right: 1rem; top: 50%; transform: translateY(-50%); pointer-events: none; }
 .range { accent-color: var(--terracotta); width: 12rem; }
 
+
+/* ---- Micro-interaction language (motion tokens in base.css) ---- */
+.btn { transition: background var(--dur-ui) var(--ease-standard), box-shadow var(--dur-ui) var(--ease-standard), transform var(--dur-instant) var(--ease-out), border-color var(--dur-ui); }
+.btn:active:not(:disabled), .btn-primary:active:not(:disabled) { transform: var(--press-depth); }
+.btn-outline:hover:not(:disabled) { box-shadow: 0 2px 5px rgba(90, 55, 30, 0.12); }
+.icon-btn:active:not(:disabled) { transform: var(--press-depth); transition: transform var(--dur-instant) var(--ease-out); }
+.toggle { transition: background var(--dur-ui) var(--ease-standard), border-color var(--dur-ui); }
+.toggle-knob { transition: transform var(--dur-ui) var(--ease-weight), width var(--dur-instant) var(--ease-out); }
+.toggle:active .toggle-knob { width: 1.65rem; }
+.toggle.is-on:active .toggle-knob { transform: translateX(1.25rem); }
+.progress-fill { transition: width var(--dur-panel) var(--ease-weight); }
+.check-box { transition: background var(--dur-ui) var(--ease-standard), border-color var(--dur-ui), transform var(--dur-instant) var(--ease-out); }
+.check:active .check-box { transform: scale(0.92); }
+/* Pen tick: drawn in one stroke when the student ticks it. */
+.hand-tick path { stroke-dasharray: 1; stroke-dashoffset: 0; }
+.hand-tick.is-drawing path { animation: hand-tick 260ms var(--ease-out) both; }
+@keyframes hand-tick { from { stroke-dashoffset: 1; } }
+.check.is-checked .check-label { color: var(--ink-muted); transition: color var(--dur-panel) var(--ease-standard); }
+/* Pop-ups rise a few pixels and settle; they leave as quickly as they came. */
+.modal { animation: modal-rise var(--dur-panel) var(--ease-out) both; }
+@keyframes modal-rise { from { opacity: 0; transform: translateY(0.5rem) scale(0.985); } }
+/* Presence: one calm ring when a friend's real status changes. */
+.presence-changed { animation: presence-ring 1200ms var(--ease-out) 1; }
+@keyframes presence-ring { 0% { box-shadow: 0 0 0 0 rgba(111, 154, 87, 0.6); } 100% { box-shadow: 0 0 0 0.45rem transparent; } }
+/* Odometer for the streak. */
+.odometer { display: inline-flex; }
+.odometer-wheel { display: inline-block; height: 1.15em; line-height: 1.15em; overflow: hidden; vertical-align: bottom; }
+.odometer-strip { display: flex; flex-direction: column; transition: transform 700ms var(--ease-weight); }
+.odometer.is-rolled .odometer-strip { transform: translateY(-50%); }
+.odometer.is-milestone.is-rolled { text-shadow: 0 0 0.6em rgba(236, 180, 100, 0.55); transition: text-shadow 900ms var(--ease-standard) 700ms; }
+.reduce-motion :is(.hand-tick path, .modal, .presence-changed, .odometer-strip) { animation: none !important; transition: none !important; }

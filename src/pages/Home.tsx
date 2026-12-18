@@ -1,3 +1,4 @@
+import { RollingNumber } from '../components/RollingNumber';
 import { Link, useNavigate } from 'react-router-dom';
 import { CalendarDays, ChartColumn, ChevronRight, ClipboardList, Play, Target, Users } from 'lucide-react';
 import flameArt from '../assets/cvp/ui/flame.svg';
@@ -5,7 +6,7 @@ import { OnlinePill, ProfileMenu } from '../components/TopBar';
 import { ArtImg, Avatar, Card, CardTitle, CheckBox, PresenceDot, ProgressBar } from '../components/ui';
 import { avatarFor } from '../state/avatars';
 import { useAppState, useDispatch } from '../state/store';
-import { methodsProgress, sessionsThisWeek, todaysTasks, upcomingTests } from '../state/selectors';
+import { isReducedMotion, methodsProgress, sessionsThisWeek, todaysTasks, upcomingTests } from '../state/selectors';
 import { countdownLabel, formatMinutes } from '../state/dates';
 import { formatClock } from '../timer/timerCore';
 import { useTimerView } from '../timer/useTimer';
@@ -80,7 +81,7 @@ export function Home() {
       <div className="streak-card cadence-streak" aria-label={`${state.streak} day streak`}>
         <img src={flameArt} alt="" aria-hidden="true" className="streak-flame" width={64} height={80} />
         <div>
-          <strong>{state.streak}</strong>
+          <strong><RollingNumber value={state.streak} reduceMotion={isReducedMotion(state)} milestone={[7, 14, 30, 50, 100, 365].includes(state.streak)} /></strong>
           <span>day streak</span>
         </div>
       </div>
