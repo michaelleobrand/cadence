@@ -1,13 +1,15 @@
 // Course progress, kept apart from the rest of the app so the two never interfere.
 // Pure functions only: the provider persists this to the device.
-import type { SlipId, TrackId } from '../content/types';
+import type { RecordId, SlipId, TrackId } from '../content/types';
+import { RECORD_IDS, TRACK_ORDER, recordOfTrack } from '../content/ids';
+
+export { TRACK_ORDER };
 
 export const DAY = 24 * 60 * 60 * 1000;
 /** Replays come back after about two days, a week, then three weeks. */
 export const REVIEW_DAYS = [2, 7, 21] as const;
 /** A track turns gold when it survives an AI-off replay at least this long after pressing. */
 export const GOLD_AFTER_DAYS = 7;
-export const TRACK_ORDER: TrackId[] = ['translations', 'dilations', 'combining', 'backwards'];
 
 export type Mode = 'warmup' | 'practice' | 'exam' | 'prove' | 'replay' | 'soundcheck' | 'checkpoint';
 
@@ -39,11 +41,16 @@ export interface TrackProgress {
 
 export interface SetResult { at: number; got: number; of: number; perTrack: Partial<Record<TrackId, { got: number; of: number }>> }
 
+export interface RecordSets {
+  soundcheck?: SetResult;
+  checkpoint?: SetResult & { passed: boolean; best: number };
+}
+
 export interface CourseState {
   v: 1;
   tracks: Record<TrackId, TrackProgress>;
-  soundcheck?: SetResult;
-  checkpoint?: SetResult & { passed: boolean; best: number };
+  /** Each record's Soundcheck and Checkpoint. */
+  sets: Partial<Record<RecordId, RecordSets>>;
   attempts: Attempt[];
   slips: Partial<Record<SlipId, { seen: number; lastAt: number; track: TrackId }>>;
   /** Demo tool: days added to the clock, to see dust and replays. */
@@ -57,7 +64,8 @@ export const emptyTrack = (): TrackProgress => ({ beat: 0, level: 1 });
 export function initialCourse(): CourseState {
   return {
     v: 1,
-    tracks: { translations: emptyTrack(), dilations: emptyTrack(), combining: emptyTrack(), backwards: emptyTrack() },
+    tracks: Object.fromEntries(TRACK_ORDER.map((id) => [id, emptyTrack()])) as Record<TrackId, TrackProgress>,
+    sets: {},
     attempts: [],
     slips: {},
     offsetDays: 0,
@@ -71,8 +79,8 @@ export type CourseAction =
   | { type: 'note'; track: TrackId; note: string }
   | { type: 'attempt'; attempt: Attempt }
   | { type: 'exam'; track: TrackId; got: number; of: number; confidence: number; now: number; prove: boolean }
-  | { type: 'soundcheck'; result: SetResult }
-  | { type: 'checkpoint'; result: SetResult; pass: number }
+  | { type: 'soundcheck'; record: RecordId; result: SetResult }
+  | { type: 'checkpoint'; record: RecordId; result: SetResult; pass: number }
   | { type: 'replay'; results: { track: TrackId; passed: boolean }[]; now: number }
   | { type: 'jump'; days: number }
   | { type: 'withFocus'; on: boolean }
@@ -117,11 +125,12 @@ export function courseReducer(s: CourseState, a: CourseAction): CourseState {
       });
     }
     case 'soundcheck':
-      return { ...s, soundcheck: a.result };
+      return { ...s, sets: { ...s.sets, [a.record]: { ...s.sets[a.record], soundcheck: a.result } } };
     case 'checkpoint': {
+      const prev = s.sets[a.record]?.checkpoint;
       const passed = a.result.got >= a.result.of * a.pass;
-      const best = Math.max(s.checkpoint?.best ?? 0, a.result.got);
-      return { ...s, checkpoint: { ...a.result, passed: passed || !!s.checkpoint?.passed, best } };
+      const best = Math.max(prev?.best ?? 0, a.result.got);
+      return { ...s, sets: { ...s.sets, [a.record]: { ...s.sets[a.record], checkpoint: { ...a.result, passed: passed || !!prev?.passed, best } } } };
     }
     case 'replay': {
       let next = s;
@@ -161,8 +170,8 @@ export function trackState(t: TrackProgress, now: number): TrackState {
 
 export const isDue = (t: TrackProgress, now: number) => !!t.pressedAt && !!t.review && now >= t.review.dueAt;
 
-export function dueTracks(s: CourseState, now: number): TrackId[] {
-  return TRACK_ORDER.filter((id) => isDue(s.tracks[id], now));
+export function dueTracks(s: CourseState, now: number, record?: RecordId): TrackId[] {
+  return TRACK_ORDER.filter((id) => (!record || recordOfTrack(id) === record) && isDue(s.tracks[id], now));
 }
 
 export type SkillLevel = 'not-seen' | 'learning' | 'secure' | 'gold';
@@ -200,15 +209,22 @@ export function skillEvidence(s: CourseState, track: TrackId): SkillEvidence {
 export function parseSaved(raw: string | null): CourseState {
   if (!raw) return initialCourse();
   try {
-    const data = JSON.parse(raw) as Partial<CourseState>;
+    const data = JSON.parse(raw) as Partial<CourseState> & { soundcheck?: SetResult; checkpoint?: RecordSets['checkpoint'] };
     if (data.v !== 1 || !data.tracks) return initialCourse();
     const base = initialCourse();
     const tracks = { ...base.tracks };
     for (const id of TRACK_ORDER) tracks[id] = { ...emptyTrack(), ...(data.tracks[id] ?? {}) };
+    // Saves from before there was more than one record kept one Soundcheck and Checkpoint,
+    // both for Transformations.
+    const { soundcheck, checkpoint, ...rest } = data;
+    const sets: CourseState['sets'] = {};
+    for (const r of RECORD_IDS) if (data.sets?.[r]) sets[r] = data.sets[r];
+    if ((soundcheck || checkpoint) && !sets.transformations) sets.transformations = { soundcheck, checkpoint };
     return {
       ...base,
-      ...data,
+      ...rest,
       tracks,
+      sets,
       attempts: Array.isArray(data.attempts) ? data.attempts : [],
       slips: data.slips ?? {},
       offsetDays: Number.isFinite(data.offsetDays) ? Number(data.offsetDays) : 0,
