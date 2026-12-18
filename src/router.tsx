@@ -12,6 +12,12 @@ const PATH_TO_HASH: Record<string, string> = {
   '/friends': 'friends',
   '/courses': 'courses',
   '/courses/methods/lesson': 'lesson',
+  '/courses/methods': 'methods',
+  '/courses/methods/transformations': 'transformations',
+  '/courses/methods/transformations/soundcheck': 'soundcheck',
+  '/courses/methods/transformations/checkpoint': 'checkpoint',
+  '/courses/methods/replay': 'replay',
+  '/courses/methods/notes': 'liner-notes',
   '/calendar': 'calendar',
   '/store': 'store',
   '/settings': 'preferences', // "settings" is reserved by the viewer
@@ -19,16 +25,29 @@ const PATH_TO_HASH: Record<string, string> = {
 };
 const HASH_TO_PATH = Object.fromEntries(Object.entries(PATH_TO_HASH).map(([p, h]) => [h, p]));
 
+// Course tracks have their own pages: /courses/methods/transformations/track/<id> ↔ #track-<id>.
+const TRACK_PATH = /^\/courses\/methods\/transformations\/track\/([a-z-]+)$/;
+const TRACK_HASH = /^track-([a-z-]+)$/;
+
+function hashFor(pathname: string): string {
+  const fixed = PATH_TO_HASH[pathname];
+  if (fixed) return fixed;
+  const m = TRACK_PATH.exec(pathname);
+  return m ? `track-${m[1]}` : 'home';
+}
+
 function pathFromHash(): string {
   const h = window.location.hash.replace(/^#/, '');
-  return HASH_TO_PATH[h] ?? '/';
+  if (HASH_TO_PATH[h]) return HASH_TO_PATH[h];
+  const m = TRACK_HASH.exec(h);
+  return m ? `/courses/methods/transformations/track/${m[1]}` : '/';
 }
 
 function HashSync() {
   const location = useLocation();
   const navigate = useNavigate();
   useEffect(() => {
-    const want = PATH_TO_HASH[location.pathname] ?? 'home';
+    const want = hashFor(location.pathname);
     if (window.location.hash.replace(/^#/, '') !== want) {
       try { window.history.replaceState(null, '', `#${want}`); } catch { window.location.hash = want; }
     }

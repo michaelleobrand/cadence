@@ -5,6 +5,8 @@ import { art } from '../assets/cvpArt';
 import { PageHeader } from '../components/PageHeader';
 import { Card, DemoBadge, Modal, ProgressBar, Tabs } from '../components/ui';
 import { useAppState } from '../state/store';
+import { useCourseState } from '../course/state/CourseProvider';
+import { TOTAL_TRACKS } from '../course/content/courseMap';
 
 type Tab = 'mine' | 'all';
 
@@ -32,12 +34,15 @@ const RECS = [
 
 export function Courses() {
   const { courses } = useAppState();
+  const course = useCourseState();
+  const pressed = Object.values(course.state.tracks).filter((t) => t.pressedAt).length;
+  const methodsPct = Math.round((pressed / TOTAL_TRACKS) * 100);
   const navigate = useNavigate();
   const [tab, setTab] = useState<Tab>('mine');
   const [future, setFuture] = useState<string | null>(null);
 
   const mine = [
-    { id: 'methods', name: 'VCE Mathematical Methods', topic: 'Topic 3: Differentiation', pct: courses.methods, art: methodsArt, live: true },
+    { id: 'methods', name: 'VCE Mathematical Methods', topic: `Record 2: Transformations · ${pressed} of 4 tracks pressed`, pct: methodsPct, art: methodsArt, live: true },
     { id: 'english', name: 'VCE English', topic: 'Area of Study 2: Creating Responses', pct: courses.english, art: englishArt, live: false },
     { id: 'chemistry', name: 'VCE Chemistry', topic: 'Unit 4: Organic Chemistry', pct: courses.chemistry, art: chemArt, live: false },
   ];
@@ -64,7 +69,7 @@ export function Courses() {
                         <span>{c.pct}%</span>
                       </div>
                     </div>
-                    <button type="button" className={`btn ${c.live ? 'btn-primary' : 'btn-outline'} btn-continue`} onClick={() => (c.live ? navigate('/courses/methods/lesson') : setFuture(c.name))}>Continue</button>
+                    <button type="button" className={`btn ${c.live ? 'btn-primary' : 'btn-outline'} btn-continue`} onClick={() => (c.live ? navigate('/courses/methods') : setFuture(c.name))}>Continue</button>
                   </li>
                 ))}
               </ul>
@@ -80,7 +85,7 @@ export function Courses() {
                       <h3>{c.name}</h3>
                       <span className={`status-chip ${c.live ? 'is-live' : ''}`}>{c.status}</span>
                     </div>
-                    <button type="button" className={`btn ${c.live ? 'btn-primary' : 'btn-outline'} btn-sm`} onClick={() => (c.live ? navigate('/courses/methods/lesson') : setFuture(c.name))}>{c.live ? 'Open' : 'Details'}</button>
+                    <button type="button" className={`btn ${c.live ? 'btn-primary' : 'btn-outline'} btn-sm`} onClick={() => (c.live ? navigate('/courses/methods') : setFuture(c.name))}>{c.live ? 'Open' : 'Details'}</button>
                   </li>
                 ))}
               </ul>
@@ -98,14 +103,14 @@ export function Courses() {
                   <h3>{r.title}</h3>
                   <p className="muted-strong">{r.tags}</p>
                 </div>
-                <button type="button" className="round-btn" aria-label={`Open ${r.title}`} onClick={() => (r.live ? navigate('/courses/methods/lesson') : setFuture(r.title))}><ChevronRight aria-hidden="true" strokeWidth={1.6} /></button>
+                <button type="button" className="round-btn" aria-label={`Open ${r.title}`} onClick={() => (r.live ? navigate('/courses/methods') : setFuture(r.title))}><ChevronRight aria-hidden="true" strokeWidth={1.6} /></button>
               </li>
             ))}
           </ul>
         </Card>
       </div>
       <Modal open={!!future} title={future ?? ''} onClose={() => setFuture(null)} footer={<button type="button" className="btn btn-primary" onClick={() => setFuture(null)}>OK</button>}>
-        <p>This subject is a future idea shown for layout. Only VCE Mathematical Methods is planned for the first release, and its sample lesson is the only one in this prototype.</p>
+        <p>This subject is a future idea shown for layout. Only VCE Mathematical Methods is planned for the first release, and its Transformations record is the only playable one in this prototype.</p>
       </Modal>
     </div>
   );
