@@ -8,8 +8,6 @@
 | `tonearm-rest-settle.mp3` | Arm settling into its rest: muted knock, damped ring, latch tick | Original, synthesised |
 | `stylus-touchdown.mp3` | Stylus contact with a brief run-in crackle | Original, synthesised |
 | `dial-detent.mp3` | Each 5-minute detent of the brass duration dial | Original, synthesised |
-| `session-complete.mp3` | Completed session: two soft rin strikes a fifth apart (Completion chime setting) | Original, synthesised |
-| `milestone-flourish.mp3` | First and every tenth record: the rin opened into a gentle triad | Original, synthesised |
 | `sleeve-slide.mp3` | Record sliding into its paper sleeve (reward, collection) | Original, synthesised |
 | `sleeve-seat.mp3` | Record settling at the bottom of the sleeve | Original, synthesised |
 
@@ -18,3 +16,7 @@ damped resonances excited by shaped noise, through a short body response). No re
 samples or third-party material are included. They are original works of this project and
 carry no third-party licence obligations. Re-run the script to regenerate them (needs numpy
 and ffmpeg). 48 kHz mono MP3, VBR quality 2.
+
+They play through the shared audio engine's sound-effects bus (`src/audio/mechanical.ts`),
+so the "Button sounds" setting and the volume slider govern them. The completion sound is
+the synthesised chime in `src/timer/chime.ts`.

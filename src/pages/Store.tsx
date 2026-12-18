@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Check, ChevronRight, Image, Music, Play, Square, Star } from 'lucide-react';
 import { PageHeader } from '../components/PageHeader';
 import { ArtImg, Card, CardTitle, CoinStack, DemoBadge, Modal, Tabs } from '../components/ui';
@@ -8,6 +8,7 @@ import { CATALOG, type StoreCategory, type StoreItem } from './storeCatalog';
 import { useAuth } from '../cloud/auth';
 import { api } from '../cloud/api';
 import { friendlyError } from '../cloud/errors';
+import { previewRecord, stopRecordPreview } from '../audio/records';
 
 type Tab = 'all' | StoreCategory | 'boosts';
 const slotFor = (c: StoreCategory) => (c === 'themes' ? 'theme' : c === 'records' ? 'record' : 'profile') as 'theme' | 'record' | 'profile';
@@ -17,12 +18,18 @@ function Price({ n }: { n: number }) {
 }
 
 export function Store() {
-  const { store } = useAppState();
+  const { store, settings } = useAppState();
   const dispatch = useDispatch();
   const toast = useToast();
   const [tab, setTab] = useState<Tab>('all');
   const [preview, setPreview] = useState<StoreItem | null>(null);
   const [playing, setPlaying] = useState<string | null>(null);
+  useEffect(() => () => stopRecordPreview(), []);
+  const togglePreview = (it: StoreItem) => {
+    if (playing === it.id) { stopRecordPreview(); setPlaying(null); return; }
+    setPlaying(it.id);
+    previewRecord(it.id, settings.volume, () => setPlaying((p) => (p === it.id ? null : p)));
+  };
   const owned = (id: string) => store.owned.includes(id);
   const equipped = (it: StoreItem) => store.equipped[slotFor(it.category)] === it.id;
   const items = (c: StoreCategory) => CATALOG.filter((i) => i.category === c);
@@ -110,8 +117,8 @@ export function Store() {
                       <h3>{it.name}</h3>
                       <div className="tile-foot">
                         {owned(it.id) ? <span className="owned">{equipped(it) ? 'In use' : 'Owned'}</span> : <Price n={it.price} />}
-                        <button type="button" className="round-btn sm" aria-label={playing === it.id ? `Stop ${it.name} preview` : `Preview ${it.name} (silent demo)`} title="Sound preview (silent demo)"
-                          onClick={() => { const next = playing === it.id ? null : it.id; setPlaying(next); if (next) toast('Audio previews aren’t included in the prototype. Imagine something calm.'); }}>
+                        <button type="button" className={`round-btn sm${playing === it.id ? ' is-playing' : ''}`} data-sfx="none" aria-label={playing === it.id ? `Stop the ${it.name} preview` : `Hear ${it.name}`} title={playing === it.id ? 'Stop' : 'Hear a preview'}
+                          onClick={() => togglePreview(it)}>
                           {playing === it.id ? <Square size="0.8rem" fill="currentColor" aria-hidden="true" /> : <Play size="0.9rem" aria-hidden="true" />}
                         </button>
                       </div>
@@ -138,7 +145,7 @@ export function Store() {
         </div>
       )}
 
-      <Modal open={!!preview} title={preview?.name ?? ''} onClose={() => setPreview(null)} footer={preview && (
+      <Modal open={!!preview} title={preview?.name ?? ''} onClose={() => { stopRecordPreview(); setPreview(null); }} footer={preview && (
         <>
           <button type="button" className="btn btn-ghost" onClick={() => setPreview(null)}>Close</button>
           {owned(preview.id)
@@ -150,6 +157,11 @@ export function Store() {
           <div className="preview">
             <img src={preview.art} srcSet={preview.srcSet} sizes="28rem" alt={`${preview.name} artwork`} />
             <p>{preview.blurb}</p>
+            {preview.category === 'records' && (
+              <button type="button" className="btn btn-outline btn-sm preview-listen" data-sfx="none" onClick={() => togglePreview(preview)}>
+                {playing === preview.id ? <><Square size="0.8rem" fill="currentColor" aria-hidden="true" /> Stop</> : <><Play size="0.9rem" aria-hidden="true" /> Hear it</>}
+              </button>
+            )}
             {preview.category === 'records' && <p className="fine">Equipping a record marks it as your current record. The turntable keeps its painted label in this prototype.</p>}
             <p className="fine">Demo coins only. No real purchases, payments or music licensing.</p>
           </div>

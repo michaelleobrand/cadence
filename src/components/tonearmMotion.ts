@@ -104,8 +104,11 @@ export class TonearmMotion {
   /** Choose the next step from the arm's actual physical pose toward the goal. */
   private plan(now: number, recordAngle: number): void {
     const target = this.goal === 'rest' ? this.restAngle : recordAngle;
-    const atAngle = Math.abs(target - this.pose.angle) < 0.05;
     const toRest = this.goal === 'rest';
+    // With the stylus (partly) down on the record, a groove that crept on during the
+    // lowering is simply followed, as in play; only a real jump is worth another carry.
+    const tolerance = !toRest && this.pose.lift < 0.999 ? CARRY_THRESHOLD_DEG : 0.05;
+    const atAngle = Math.abs(target - this.pose.angle) < tolerance;
     if (!atAngle && this.pose.lift < 0.999) {
       // Never swing with the stylus down: cue up first, from wherever it is.
       const dur = ARM_TIMING.lift * (1 - this.pose.lift);

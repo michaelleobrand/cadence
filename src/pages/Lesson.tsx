@@ -4,6 +4,7 @@ import { ArrowLeft, Check, X } from 'lucide-react';
 import { ArtImg, Card, ProgressBar } from '../components/ui';
 import { useAppState, useDispatch } from '../state/store';
 import { unlockAudio } from '../timer/chime';
+import { playSfx } from '../audio/sfx';
 
 // Deterministic sample practice for Topic 3: Differentiation.
 const QUESTIONS = [
@@ -57,7 +58,7 @@ export function Lesson() {
                   </label>
                 )}
                 <div className="q-foot">
-                  <button type="button" className="btn btn-outline btn-sm" disabled={!answers[q.id]} onClick={() => setChecked({ ...checked, [q.id]: true })}>Check</button>
+                  <button type="button" className="btn btn-outline btn-sm" data-sfx="none" disabled={!answers[q.id]} onClick={() => { playSfx(correct(q) ? 'correct' : 'wrong'); setChecked({ ...checked, [q.id]: true }); }}>Check</button>
                   {isChecked && (
                     <p className="q-feedback" role="status">
                       {ok ? <Check size="1rem" aria-hidden="true" /> : <X size="1rem" aria-hidden="true" />}

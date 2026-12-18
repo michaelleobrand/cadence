@@ -1,18 +1,20 @@
-# Cadence — desktop web prototype (parchment direction)
+# Cadence
 
-A runnable, desktop-first prototype of Cadence built from the approved Japanese hand-drawn, warm-parchment references (01–08). React + TypeScript + Vite, no backend.
+Cadence's website. React + TypeScript + Vite, with Supabase in Sydney for accounts, data and live presence, hosted on Vercel with server functions in Sydney. It grew from the desktop-first prototype built from the approved Japanese hand-drawn, warm-parchment references (01–08). Without Supabase settings it still runs in guest mode, with everything kept on the device.
+
+- [docs/SETUP.md](docs/SETUP.md): environment, database migrations, Supabase settings, Google sign-in, tests
+- [docs/DEPLOY.md](docs/DEPLOY.md): how changes are checked and deployed, and the one-time account steps
 
 ## Run it
 
-Requires Node 20 or newer.
+Requires Node 22.
 
 ```bash
-cd cadence-prototype
-npm install
+npm ci
 npm run dev          # http://localhost:5173
 ```
 
-Other scripts: `npm run build` (type check + production build), `npm run preview` (serve the build on http://localhost:4173), `npm test` (timer and session unit tests), `npm run typecheck`.
+Other scripts: `npm run build` (type check + production build), `npm run preview` (serve the build on http://localhost:4173), `npm test` (unit tests), `npm run typecheck`, `npm run test:backend` (database and API tests against a local Supabase, needs Docker) and `npm run test:e2e` (browser tests). GitHub Actions runs all of them on every push; see [docs/DEPLOY.md](docs/DEPLOY.md).
 
 ## Routes
 
@@ -50,7 +52,7 @@ Known limits: the Home turntable is a single painted image, so it does not spin 
 
 ## Deliberately mock or out of scope
 
-No backend, accounts, payments, AI, real messaging, camera or audio streaming. Friends, activity, online counts, coins, store items, prices, course titles and notifications are synthetic. Messaging/video buttons, rooms, store sound previews and Boosts are labelled demos. Only VCE Mathematical Methods is treated as a planned course; other subjects are marked as demo/future. The time zone preference is saved but dates use the device clock.
+With Supabase configured, accounts and the social backend are real: profiles, friends, blocking, reports, shared study rooms, presence, and server-timed sessions, records and coins (status in docs/LIMITATIONS_AND_READINESS.md). In guest mode everything stays on the device and the Friends page shows a labelled sample. Not built yet: payments, AI, real messaging, camera or audio streaming. Store items, prices, course titles and notifications are still synthetic. Messaging/video buttons, store sound previews and Boosts are labelled demos. Only VCE Mathematical Methods is treated as a planned course; other subjects are marked as demo/future. The time zone preference is saved but dates use the device clock.
 
 ## Claude artifact build
 

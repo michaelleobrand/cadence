@@ -6,3 +6,8 @@ dist-artifact
 .env.*.local
 test-results
 .env.test.local
+
+# Playwright
+playwright-report
+blob-report
+.vercel

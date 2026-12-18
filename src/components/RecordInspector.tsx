@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef } from 'react';
 import type { VinylRecord } from '../state/types';
 import { ArtImg } from './ui';
-import { playSfx } from '../audio/sfx';
+import { playMechanical } from '../audio/mechanical';
 
 /**
  * Inspecting a record from the collection: the sleeve rises from its place in the crate,
@@ -32,7 +32,7 @@ export function RecordInspector({ record, from, reduceMotion, onClose }: {
     const t = flipFrom();
     if (t && !reduceMotion) {
       card.current!.animate([{ transform: t, opacity: 0.4 }, { transform: 'none', opacity: 1 }], { duration: 380, easing: 'cubic-bezier(0.2, 0, 0, 1)' });
-      playSfx('slide');
+      playMechanical('slide');
     }
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); close(); } };
     document.addEventListener('keydown', onKey);

@@ -30,7 +30,7 @@ Status as of 6 December 2026. Environment: Supabase `cadence-dev` (free plan). T
 | End-to-end API and Realtime tests (`npm run test:integration`) | **Written, not run** | The build container can't reach supabase.co. Run on any machine with network access and `.env.test.local` |
 | Signed-in UI walkthrough with three real browsers | **Not done** | Same network limit. Needs a local run or a hosted preview |
 | Realtime revocation after a block | **Partial by platform design** | Data access stops immediately. An already-open room presence channel can stay connected until the next token refresh (≤ 1 hour). Mitigation: shorter token lifetime |
-| Email sending | **Dev only** | The built-in Supabase mailer is rate limited. Custom SMTP is needed before real users |
+| Email sending | **Dev only** | The built-in Supabase mailer only sends to members of the Supabase organization, at most 2 emails an hour. Custom SMTP is needed before anyone else can create an account |
 | Moderation | **Data model only** | Reports are stored and protected, but there is no moderator console yet. Review happens in the Supabase dashboard |
 | Leaked-password protection | **Off** | A Supabase Auth setting, which may need a paid plan. Decide at production setup |
 | In-Claude preview | **Guest mode only** | The preview sandbox blocks network calls, so it shows the labelled sample Friends page |
@@ -106,7 +106,9 @@ Two checks failed on the first run and were fixed **in the tests, not the backen
 - **Ambient movement (not built).** Optional; skipped so nothing moves continuously during focus.
 - **Friends' completed-session indicator (not built).** Presence data carries status (online, studying, break) but no "just finished a session" event, and the brief forbids inferring one. Real status changes get a single calm ring on the presence dot.
 - **Shared sessions.** A shared start runs through the same turntable start sequence as a solo start (release, carry, touchdown), timed by the room's server start; there is no extra coordinated animation.
-- **Milestones.** There is no rarity system. The first record and every tenth get a slower reveal and the flourish sound; streaks of 7, 14, 30, 50, 100 and 365 days get a warm glow on the odometer. No reward rules changed.
+- **Milestones.** There is no rarity system. The first record and every tenth get a slower reveal with a pass of light across the sleeve; streaks of 7, 14, 30, 50, 100 and 365 days get a warm glow on the odometer. No reward rules changed.
 - **Pop-up exits.** Dialogs rise in on open; the shared `Modal` still unmounts instantly on close.
 - **Turntable artwork under the arm** was rebuilt (see `tools/repair_tonearm_underlay.py`). At very large sizes, the brass plate's ring texture under the arm's path is slightly smoother than the untouched plate.
 - **Sounds** are original syntheses (`tools/sfx/synth_sfx.py`, `src/assets/sfx/README.md`). They were tuned by measurement in a headless environment and need a listening pass on real speakers and headphones.
+
+**One audio system.** The turntable work was merged onto the music and sound branch. The tonearm, dial and sleeve samples (`src/audio/mechanical.ts`) play through the shared engine's sound-effects bus, so "Button sounds" and the volume slider govern them. On the Study page the tonearm's own sounds replace the generic start/pause/resume sounds. The completion chime is the shared synthesised chime; on the Study page it is booked 1.4 s after the countdown ends so it lands as the arm settles on its rest.

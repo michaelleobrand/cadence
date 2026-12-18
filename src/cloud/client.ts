@@ -17,3 +17,33 @@ export const supabase: SupabaseClient | null = CLOUD_ENABLED
       realtime: { params: { eventsPerSecond: 5 } },
     })
   : null;
+
+/** The public part of the project's Auth settings (GET /auth/v1/settings). */
+export interface AuthSettings {
+  /** Sign-in methods that are turned on, such as `email` and `google`. */
+  external?: Record<string, boolean>;
+  disable_signup?: boolean;
+  mailer_autoconfirm?: boolean;
+}
+
+export type AuthSettingsResult = { ok: true; settings: AuthSettings } | { ok: false; status: number };
+
+/**
+ * Reads which sign-in methods the project has turned on. Used before sending a student to Google,
+ * so a method that isn't set up shows a message here instead of a raw error page from the server.
+ * `status` is 0 when no reply arrived.
+ */
+export async function fetchAuthSettings(timeoutMs = 8000): Promise<AuthSettingsResult> {
+  if (!CLOUD_ENABLED) return { ok: false, status: 0 };
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    const res = await fetch(`${url}/auth/v1/settings`, { headers: { apikey: key! }, signal: ctrl.signal });
+    if (!res.ok) return { ok: false, status: res.status };
+    return { ok: true, settings: (await res.json()) as AuthSettings };
+  } catch {
+    return { ok: false, status: 0 };
+  } finally {
+    clearTimeout(timer);
+  }
+}

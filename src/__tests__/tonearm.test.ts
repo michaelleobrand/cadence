@@ -82,4 +82,15 @@ describe('tonearm motion', () => {
     }
     expect(arm.pose.angle).toBeCloseTo(0, 3);
   });
+  it('a fast session (demo length) settles once and then follows the groove', () => {
+    const groove = (t: number) => armAngleFor(Math.min(1, t / 10000));
+    const arm = new TonearmMotion(REST, 'rest', groove(0));
+    const states: string[] = [];
+    arm.onState = (st) => states.push(st);
+    arm.setGoal('record', 0, groove(0));
+    for (let t = 0; t <= 9000; t += 16) arm.update(t, groove(t), 0.016);
+    expect(states.filter((st) => st === 'lifting' || st === 'liftingFromRest')).toHaveLength(1);
+    expect(arm.state).toBe('playing');
+    expect(Math.abs(arm.pose.angle - groove(9000))).toBeLessThan(1);
+  });
 });

@@ -238,6 +238,5 @@ if __name__ == '__main__':
     for name, fn in [('tonearm-cue-lift', cue_lift), ('tonearm-cue-release', cue_release),
                      ('tonearm-swing', swing_texture), ('tonearm-rest-settle', rest_settle),
                      ('stylus-touchdown', stylus_touchdown), ('dial-detent', dial_detent),
-                     ('session-complete', session_complete), ('milestone-flourish', milestone_flourish),
                      ('sleeve-slide', sleeve_slide), ('sleeve-seat', sleeve_seat)]:
         print(write_mp3(name, fn()))

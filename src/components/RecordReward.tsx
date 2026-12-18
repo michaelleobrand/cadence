@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { VinylRecord } from '../state/types';
 import { ArtImg } from './ui';
-import { playSfx } from '../audio/sfx';
+import { playMechanical } from '../audio/mechanical';
 
 /**
  * The signature reward: the finished record is lifted, slid into its paper inner
@@ -26,8 +26,8 @@ export function RecordReward({ record, milestone, reduceMotion, onDone }: {
     if (reduceMotion) return;
     const slow = milestone ? 1.25 : 1;
     const timers = [
-      window.setTimeout(() => { setStage('slide'); playSfx('slide'); }, 520 * slow),
-      window.setTimeout(() => playSfx('seat'), 1240 * slow),
+      window.setTimeout(() => { setStage('slide'); playMechanical('slide'); }, 520 * slow),
+      window.setTimeout(() => playMechanical('seat'), 1240 * slow),
       window.setTimeout(() => setStage('shown'), 1300 * slow),
     ];
     return () => timers.forEach(clearTimeout);

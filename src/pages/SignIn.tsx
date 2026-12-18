@@ -20,7 +20,6 @@ function GoogleMark() {
 export function SignIn() {
   const auth = useAuth();
   const navigate = useNavigate();
-  const toast = useToast();
   const [mode, setMode] = useState<Mode>('signin');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -29,6 +28,9 @@ export function SignIn() {
   const [sent, setSent] = useState('');
 
   useEffect(() => { if (auth.status === 'ready' || auth.status === 'needs-profile') navigate('/', { replace: true }); }, [auth.status, navigate]);
+  // A note about the email link or Google sign-in the student came back from lasts until they act or leave.
+  const { clearNotice } = auth;
+  useEffect(() => clearNotice, [clearNotice]);
 
   if (auth.status === 'disabled') {
     return (
@@ -42,26 +44,28 @@ export function SignIn() {
     );
   }
 
+  // The auth calls throw errors already worded for students (cloud/authErrors.ts).
+  const say = (e: unknown) => setError(e instanceof Error && e.message ? e.message : 'Something went wrong. Please try again.');
+
   const submit = async () => {
-    setError(''); setSent(''); setBusy(true);
+    setError(''); setSent(''); auth.clearNotice(); setBusy(true);
     try {
       if (mode === 'signin') await auth.signInWithPassword(email, password);
       else if (mode === 'signup') {
         const r = await auth.signUp(email, password);
-        if (r.needsConfirmation) setSent('Check your email for a link to confirm your account, then sign in.');
+        if (r.needsConfirmation) setSent('Check your email for a link to confirm your account. Open it in this browser to sign straight in.');
       } else {
         await auth.sendPasswordReset(email);
         setSent('If that email has an account, a reset link is on its way.');
       }
     } catch (e) {
-      const m = e instanceof Error ? e.message : String(e);
-      setError(/invalid login/i.test(m) ? 'That email and password don’t match.' : /rate limit/i.test(m) ? 'Too many attempts. Please wait a few minutes.' : m);
+      say(e);
     } finally { setBusy(false); }
   };
 
   const google = async () => {
-    setError('');
-    try { await auth.signInWithGoogle(); } catch (e) { setError(e instanceof Error ? e.message : 'Google sign-in is not available yet.'); toast('Google sign-in needs to be enabled for this project.'); }
+    setError(''); setSent(''); auth.clearNotice(); setBusy(true);
+    try { await auth.signInWithGoogle(); } catch (e) { say(e); setBusy(false); }
   };
 
   return (
@@ -70,9 +74,10 @@ export function SignIn() {
       <Card className="auth-card">
         <ArtImg name="branding/vertical-logo-dark" className="auth-logo" sizes="9rem" eager alt="Cadence" />
         {mode !== 'reset' && (
-          <Tabs label="Account" value={mode} onChange={(m) => { setMode(m); setError(''); setSent(''); }} tabs={[{ id: 'signin', label: 'Sign in' }, { id: 'signup', label: 'Create account' }]} />
+          <Tabs label="Account" value={mode} onChange={(m) => { setMode(m); setError(''); setSent(''); auth.clearNotice(); }} tabs={[{ id: 'signin', label: 'Sign in' }, { id: 'signup', label: 'Create account' }]} />
         )}
         {mode === 'reset' && <h1 className="auth-title">Reset your password</h1>}
+        {auth.notice && <p className={auth.notice.tone === 'error' ? 'form-error' : 'form-ok'} role={auth.notice.tone === 'error' ? 'alert' : 'status'}>{auth.notice.text}</p>}
         <form className="form-stack" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
           <label className="field"><span>Email</span>
             <input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
@@ -92,12 +97,12 @@ export function SignIn() {
         {mode !== 'reset' && (
           <>
             <div className="auth-or" aria-hidden="true"><span>or</span></div>
-            <button type="button" className="btn btn-outline btn-wide" onClick={() => void google()}><GoogleMark /> Continue with Google</button>
+            <button type="button" className="btn btn-outline btn-wide" disabled={busy} onClick={() => void google()}><GoogleMark /> Continue with Google</button>
           </>
         )}
         <div className="auth-links">
-          {mode === 'signin' && <button type="button" className="link-quiet" onClick={() => setMode('reset')}>Forgot password?</button>}
-          {mode === 'reset' && <button type="button" className="link-quiet" onClick={() => setMode('signin')}>Back to sign in</button>}
+          {mode === 'signin' && <button type="button" className="link-quiet" onClick={() => { setMode('reset'); setError(''); setSent(''); auth.clearNotice(); }}>Forgot password?</button>}
+          {mode === 'reset' && <button type="button" className="link-quiet" onClick={() => { setMode('signin'); setError(''); setSent(''); }}>Back to sign in</button>}
           <Link to="/" className="link-quiet">Continue as a guest</Link>
         </div>
         <p className="fine">Guests can use the focus timer on this device. An account adds sync across devices, friends and studying together. We never show your email to other students.</p>
