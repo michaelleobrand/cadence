@@ -250,7 +250,7 @@
 .gradient-values dt { font-size: 0.8rem; color: var(--ink-muted); text-transform: uppercase; letter-spacing: 0.04em; }
 .gradient-values dd { margin: 0; font-variant-numeric: tabular-nums; min-width: 3.5ch; }
 .gradient-values dd.is-flat { color: var(--sage-deep, var(--sage)); font-weight: 600; }
-@media (min-width: 900px) { .gradient-lab .gradient-graphs { grid-template-columns: 1fr; max-width: 40rem; } }
+@media (min-width: 900px) { .gradient-lab .gradient-graphs, .gradient-lab .gradient-readout { max-width: 40rem; margin-inline: auto; } .gradient-lab .lab-task { max-width: 40rem; margin-inline: auto; } }
 
 .predict { display: flex; flex-direction: column; gap: 0.7rem; }
 .predict-q { font-size: 1.15rem; margin: 0; }

@@ -48,7 +48,7 @@ const PLACEHOLDER: Record<InputKind, string> = {
 };
 
 export function MathInput({
-  value, onChange, onEnter, label, kind, prefix, disabled, autoFocus, extraKeys = [], showKeys = true, previewLhs,
+  value, onChange, onEnter, label, kind, prefix, disabled, autoFocus, extraKeys = [], showKeys = true, previewLhs, placeholder,
 }: {
   value: string;
   onChange: (v: string) => void;
@@ -62,6 +62,7 @@ export function MathInput({
   showKeys?: boolean;
   /** What the preview shows before "=" in a rule, like f'(x). Defaults to y. */
   previewLhs?: string;
+  placeholder?: string;
 }) {
   const ref = useRef<HTMLInputElement>(null);
   const insert = (text: string, back = 0) => {
@@ -89,7 +90,7 @@ export function MathInput({
           value={value}
           disabled={disabled}
           autoFocus={autoFocus}
-          placeholder={PLACEHOLDER[kind]}
+          placeholder={placeholder ?? PLACEHOLDER[kind]}
           spellCheck={false}
           autoCapitalize="none"
           autoComplete="off"

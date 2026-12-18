@@ -51,7 +51,7 @@ export function renderNode(n: Node): ReactNode {
       if (n.fn === 'sqrt') return <span className="m-sqrt"><span className="m-rad" aria-hidden="true">√</span><span className="m-radicand">{renderNode(strip(arg))}</span></span>;
       if (n.fn === 'abs') return <>|{renderNode(strip(arg))}|</>;
       if (n.fn === 'set') return <>{'{'}{n.args.map((it, i) => <Fragment key={i}>{i > 0 && ', '}{renderNode(it)}</Fragment>)}{'}'}</>;
-      if (n.fn === 'f' || n.fn === 'g') return <><var>{n.fn}</var>({n.args.map((it, i) => <Fragment key={i}>{i > 0 && ', '}{renderNode(strip(it))}</Fragment>)})</>;
+      if (/^[fg]'*$/.test(n.fn)) return <><var>{n.fn.replace(/'/g, '′')}</var>({n.args.map((it, i) => <Fragment key={i}>{i > 0 && ', '}{renderNode(strip(it))}</Fragment>)})</>;
       // VCE writes the natural logarithm as log base e.
       if (n.fn === 'ln' || n.fn === 'log') return <><span className="m-fn">log</span><sub className="m-base">e</sub>({renderNode(strip(arg))})</>;
       if (n.fn === 'exp') return <><var>e</var><sup>{renderNode(strip(arg))}</sup></>;

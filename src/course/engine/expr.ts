@@ -191,12 +191,14 @@ class Parser {
     // identifiers
     const name = t.v;
     if (name === 'pi' || name === 'inf') return { t: 'sym', name };
-    const isFn = (KNOWN_FUNCTIONS as readonly string[]).includes(name) || GENERIC_FUNCTIONS.includes(name);
+    // In course text (display only), f′(a) and g′(x) are derivatives evaluated at a point.
+    const generic = GENERIC_FUNCTIONS.includes(name) || (this.display && /^[fg]'+$/.test(name));
+    const isFn = (KNOWN_FUNCTIONS as readonly string[]).includes(name) || generic;
     if (isFn && this.isOp('(')) {
       this.i++;
       const args = this.parseList();
       this.expect(')');
-      if (name !== 'f' && name !== 'g' && args.length !== 1) throw new ParseError(`${name} takes one input`, t.p);
+      if (!generic && args.length !== 1) throw new ParseError(`${name} takes one input`, t.p);
       return { t: 'call', fn: name, args };
     }
     if ((KNOWN_FUNCTIONS as readonly string[]).includes(name)) {

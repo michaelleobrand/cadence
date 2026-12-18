@@ -74,7 +74,7 @@ export function WorkOn({ record, tracks }: { record: RecordId; tracks: TrackCont
         if (!skill) return null;
         return (
           <p key={r.skill} className="fine">
-            Refresh <strong>{skill.title}</strong>{skill.track && isTrackId(skill.track) ? <> (<Link to={trackPath(skill.track)}>play it</Link>)</> : skill.unit === '1/2' ? ', from Units 1 and 2' : ''}: it sits behind {r.slips.map((id) => SLIPS[id].name.toLowerCase()).join(' and ')}.
+            Refresh <strong>{skill.title}</strong>{skill.track && isTrackId(skill.track) ? <> (<Link to={trackPath(skill.track)}>play it</Link>)</> : skill.unit === '1/2' ? ', from Units 1 and 2' : ''}. It is behind {r.slips.length === 1 ? 'this slip' : 'these slips'}: {r.slips.map((id) => SLIPS[id].name.toLowerCase()).join('; ')}.
           </p>
         );
       })}

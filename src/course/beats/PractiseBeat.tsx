@@ -110,7 +110,7 @@ export function PractiseBeat({ track, onNext }: { track: TrackContent; onNext: (
     <section className="beat-panel">
       <h2 className="beat-title">Practise</h2>
       <p className="beat-sub muted">
-        {done === 0 ? 'The first one is half done for you. Each line you enter is checked.' : enough ? 'That is enough to move on, or keep going.' : `Question ${done + 1}. Four to six questions, adjusting to how you go.`}
+        {done === 0 ? (q.given?.length ? 'The first one is half done for you. Each line you enter is checked.' : 'Each line you enter is checked, so you can show working one line at a time.') : enough ? 'That is enough to move on, or keep going.' : `Question ${done + 1}. Four to six questions, adjusting to how you go.`}
         {trend === 'up' && <span className="trend is-up"><TrendingUp aria-hidden="true" /> Getting harder</span>}
         {trend === 'down' && <span className="trend is-down"><TrendingDown aria-hidden="true" /> Easing off</span>}
       </p>

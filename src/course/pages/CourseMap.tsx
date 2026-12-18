@@ -59,7 +59,7 @@ export function CourseMap() {
                 </div>
                 <p className="fine">{r.tracks.length} tracks · Cambridge {r.cambridge} · Jacaranda {r.jacaranda}</p>
                 {r.playable ? (
-                  <Link className="btn btn-primary btn-sm" to={isRecordId(r.id) ? recordPath(r.id) : '/courses/methods'}>Open the record</Link>
+                  <Link className="btn btn-primary btn-sm" aria-label={`Open the record: ${r.title}`} to={isRecordId(r.id) ? recordPath(r.id) : '/courses/methods'}>Open the record</Link>
                 ) : (
                   <details className="sleeve-details">
                     <summary><Lock aria-hidden="true" /> Planned tracks</summary>

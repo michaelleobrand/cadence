@@ -239,6 +239,7 @@ export function QuestionCard({
             label={learn ? 'Next line of working' : 'Your answer'}
             prefix={<><TexMath src={lhs} /> =</>}
             previewLhs={lhs}
+            placeholder={calculus ? (lhs === 'y' ? 'e.g. 3x - 2' : 'e.g. 6x(x^2 + 1)^2') : undefined}
             value={draft}
             onChange={setDraft}
             onEnter={submit}

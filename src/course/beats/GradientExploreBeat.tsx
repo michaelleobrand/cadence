@@ -77,9 +77,9 @@ export function GradientExploreBeat({ spec, onNext }: { spec: GradientExploreSpe
     const b = bucketOf(clamped);
     if (visited.has(b)) return;
     const next = new Set(visited);
-    // Fill buckets skipped by a fast drag, so the trace has no holes.
+    // Fill buckets skipped by a fast drag or a Page Up/Down key press, so the trace has no holes.
     const from = bucketOf(x);
-    if (Math.abs(from - b) <= 4) for (let i = Math.min(from, b); i <= Math.max(from, b); i++) next.add(i);
+    if (Math.abs(from - b) <= 6) for (let i = Math.min(from, b); i <= Math.max(from, b); i++) next.add(i);
     next.add(b);
     setVisited(next);
     if (!done && next.size >= BUCKETS * COVER) { setDone(true); playSfx('correct'); }
@@ -163,7 +163,7 @@ export function GradientExploreBeat({ spec, onNext }: { spec: GradientExploreSpe
           <div className="gradient-readout">
             <label className="gradient-slider">
               <span className="stepper-label">Move the point</span>
-              <input type="range" min={vx[0]} max={vx[1]} step={(vx[1] - vx[0]) / 400} value={x} onChange={(e) => moveTo(Number(e.target.value))} aria-valuetext={`x = ${fmt(x)}, gradient ${fmt(m)}`} />
+              <input type="range" min={vx[0]} max={vx[1]} step={(vx[1] - vx[0]) / (BUCKETS * 2)} value={x} onChange={(e) => moveTo(Number(e.target.value))} aria-valuetext={`x = ${fmt(x)}, gradient ${fmt(m)}`} />
             </label>
             <dl className="gradient-values" aria-live="polite">
               <div><dt>x</dt><dd>{fmt(x)}</dd></div>
