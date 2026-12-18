@@ -78,7 +78,7 @@ export function Settings() {
       <Row label="Auto-Start Next Session"><Toggle label="Auto-start next session" checked={settings.autoStart} onChange={(v) => set({ autoStart: v })} /></Row>
       <button type="button" className="set-row set-row-btn" aria-expanded={soundOpen} onClick={() => setSoundOpen((o) => !o)}>
         <span className="set-label">Sound</span>
-        <span className="set-control muted">{settings.sound ? 'Chime on' : 'Off'} <ChevronRight size="1.2rem" className={soundOpen ? 'rot-90' : ''} aria-hidden="true" /></span>
+        <span className="set-control muted">{[settings.sound && 'Chime', settings.soundEffects && 'Effects'].filter(Boolean).join(' · ') || 'Off'} <ChevronRight size="1.2rem" className={soundOpen ? 'rot-90' : ''} aria-hidden="true" /></span>
       </button>
       {soundOpen && (
         <div className="set-sub">
@@ -87,7 +87,8 @@ export function Settings() {
             <input id="vol" type="range" min={0} max={1} step={0.05} value={settings.volume} onChange={(e) => set({ volume: Number(e.target.value) })} className="range" />
             <button type="button" className="btn btn-outline btn-sm" onClick={() => playChime(settings.volume)}>Test</button>
           </Row>
-          <p className="fine">The chime is generated in the browser. No music is streamed in this prototype.</p>
+          <Row label="Sound effects"><Toggle label="Sound effects" checked={settings.soundEffects} onChange={(v) => set({ soundEffects: v })} /></Row>
+          <p className="fine">Sound effects are the turntable's quiet mechanical sounds, at a fixed gentle level. The chime is generated in the browser. No music is streamed in this prototype.</p>
         </div>
       )}
     </Card>

@@ -1,7 +1,8 @@
 // A soft, locally synthesised three-note chime. No audio files or streaming.
 let ctx: AudioContext | null = null;
 
-function audio(): AudioContext | null {
+/** The app's single AudioContext (created lazily, resumed on use). */
+export function audio(): AudioContext | null {
   try {
     const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!AC) return null;

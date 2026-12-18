@@ -15,6 +15,7 @@ export const defaultSettings: Settings = {
   autoStart: true,
   sound: true,
   volume: 0.6,
+  soundEffects: true,
   weeklyGoal: 5,
   demoDuration: false,
   reduceMotion: 'system',

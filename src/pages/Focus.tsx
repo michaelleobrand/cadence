@@ -8,6 +8,7 @@ import { useAppState, useDispatch } from '../state/store';
 import { formatClock, phaseLabel } from '../timer/timerCore';
 import { useTimerView } from '../timer/useTimer';
 import { unlockAudio } from '../timer/chime';
+import { preloadSoundEffects, primeSoundEffects, setSoundEffectsEnabled, tonearmSound } from '../audio/sfx';
 import { isReducedMotion } from '../state/selectors';
 import { RoomFocusCard } from '../cloud/ui/RoomFocusCard';
 import { useStudyPresentation } from '../compact/StudyPresentation';
@@ -43,8 +44,12 @@ export function Focus() {
     else if (timer.status === 'idle') setAnnounce(`${label} ready.`);
   }, [timer.phase, timer.status, remaining]);
 
+  useEffect(() => { preloadSoundEffects(); }, []);
+  useEffect(() => { setSoundEffectsEnabled(state.settings.soundEffects); }, [state.settings.soundEffects]);
+
   const onPrimary = () => {
     unlockAudio();
+    primeSoundEffects();
     if (running) { dispatch({ type: 'timer/pause', now: Date.now() }); return; }
     study.enterImmersive(); // full screen where the browser allows, from this same click
     if (paused) dispatch({ type: 'timer/resume', now: Date.now() });
@@ -88,7 +93,7 @@ export function Focus() {
         <ArtImg name="environment/focus-notebooks" className="focus-notebooks" sizes="13rem" eager />
       </div>
       <div className="focus-stage">
-        <IllustratedTurntable spinning={running} reduceMotion={reduce} onRecord={timer.status !== 'idle'} progress={progress}>
+        <IllustratedTurntable spinning={running} reduceMotion={reduce} onArmState={tonearmSound} onRecord={timer.status !== 'idle'} progress={progress}>
           <div className="focus-readout">
             <div className="focus-label"><span>{phaseLabel[timer.phase]}{paused ? ' · Paused' : ''}</span></div>
             <div className="focus-clock" role="timer" aria-live="off" aria-label={`${formatClock(remaining)} remaining`}>{formatClock(remaining)}</div>

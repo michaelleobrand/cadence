@@ -35,6 +35,8 @@ export interface Settings {
   autoStart: boolean;
   sound: boolean;
   volume: number;
+  /** Mechanical sound effects (tonearm, controls). Independent of the chime volume. */
+  soundEffects: boolean;
   weeklyGoal: number;
   /** Development-only 10 second focus length for testing completion. */
   demoDuration: boolean;
