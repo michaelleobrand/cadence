@@ -1,6 +1,6 @@
 // Checking what a student enters. The engine decides what is right; feedback text and
 // the AI only ever build on these verdicts.
-import { ParseError, equivalent, evaluate, mentions, parse, parseRule, symbols } from './expr';
+import { type Node, ParseError, equivalent, evaluate, mentions, parse, parseRule, solveLinearInY, symbols } from './expr';
 import { compareSets, readPoint, readSet } from './answers';
 import { type Affine, type Step, compose, sameImage, sameMap, validStep } from './transform';
 import type { Answer, Question, SlipId } from '../content/types';
@@ -20,6 +20,11 @@ type RuleAnswer = Extract<Answer, { kind: 'rule' }>;
 
 function readRule(text: string): { node: ReturnType<typeof parse> } | { error: string } {
   try {
+    // An equation such as y − 3 = 2(x − 1): solve it for y.
+    if ((text.match(/=/g) ?? []).length === 1 && !/^\s*(y'?|[fg]\s*['′]?\s*\(\s*x\s*\)|dy\s*\/\s*dx)\s*=/i.test(text)) {
+      const solved = solveLinearInY(text);
+      if (solved) return { node: solved };
+    }
     const node = parseRule(text);
     const extra = [...symbols(node)].filter((s) => s !== 'x');
     if (extra.length) return { error: `Use x as the only letter${extra.includes('y') ? ' (write the rule as y = …)' : ''}.` };
@@ -33,6 +38,12 @@ function readRule(text: string): { node: ReturnType<typeof parse> } | { error: s
 export function checkRuleLine(a: RuleAnswer, text: string): LineVerdict {
   const r = readRule(text);
   if ('error' in r) return { status: 'unreadable', note: r.error };
+  return checkRuleNode(a, r.node);
+}
+
+/** Check an already-parsed line of working. */
+export function checkRuleNode(a: RuleAnswer, node: Node): LineVerdict {
+  const r = { node };
   if (equivalent(r.node, a.target)) return { status: 'final' };
   for (let i = a.stages.length - 1; i >= 0; i--) {
     if (equivalent(r.node, a.stages[i].node)) return { status: 'stage', stage: i, note: a.stages[i].note };
@@ -85,7 +96,12 @@ export function checkAnswer(q: Question, input: AnswerInput): Verdict {
         const val = evaluate(parse(String(input)));
         if (near(val, a.target)) return { ok: true };
         const s = a.slips.find((x) => near(x.value, val));
-        return s ? { ok: false, kind: 'slip', slip: s.slip } : { ok: false, kind: 'wrong' };
+        if (s) return { ok: false, kind: 'slip', slip: s.slip };
+        // A rounded decimal of the right value: say so, because Exam 1 wants exact answers.
+        if (/\d\.\d/.test(String(input)) && Math.abs(val - a.target) < 0.006 * Math.max(1, Math.abs(a.target))) {
+          return { ok: false, kind: 'wrong', note: 'That looks like a rounded decimal. Give the exact value, such as sqrt(3)/2 or ln(2).' };
+        }
+        return { ok: false, kind: 'wrong' };
       } catch (e) {
         return { ok: false, kind: 'unreadable', note: e instanceof ParseError ? e.message : 'Type a number.' };
       }

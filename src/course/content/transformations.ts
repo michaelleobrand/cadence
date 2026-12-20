@@ -446,7 +446,7 @@ const t4Exam2: Template = (seed) => {
 
 export const TRACKS: TrackContent[] = [
   {
-    id: 'translations', number: 1, title: 'Translations', minutes: 18,
+    id: 'translations', record: 'transformations', number: 1, title: 'Translations', minutes: 18,
     idea: 'y = f(x − h) + k moves the graph h right and k up',
     canDo: 'Apply translations to the graph of a function, find the image rule, and use mapping notation.',
     skill: 'Translations of graphs: y = f(x − h) + k',
@@ -497,7 +497,7 @@ export const TRACKS: TrackContent[] = [
     exam: [t1Exam1, t1Exam2],
   },
   {
-    id: 'dilations', number: 2, title: 'Dilations and reflections', minutes: 18,
+    id: 'dilations', record: 'transformations', number: 2, title: 'Dilations and reflections', minutes: 18,
     idea: 'y = a f(x) and y = f(x/b); reflections y = −f(x) and y = f(−x)',
     canDo: 'Apply dilations from either axis and reflections in either axis, and find image rules and image points.',
     skill: 'Dilations from the axes and reflections in the axes',
@@ -547,7 +547,7 @@ export const TRACKS: TrackContent[] = [
     exam: [t2Exam1, t2Exam2],
   },
   {
-    id: 'combining', number: 3, title: 'Combining transformations', minutes: 20,
+    id: 'combining', record: 'transformations', number: 3, title: 'Combining transformations', minutes: 20,
     idea: 'Order matters; mapping notation (x, y) → (bx + h, ay + k) gives the image rule',
     canDo: 'Apply a sequence of transformations in order, and find the image rule from mapping notation.',
     skill: 'Sequences of transformations and mapping notation',
@@ -598,7 +598,7 @@ export const TRACKS: TrackContent[] = [
     exam: [t3Exam1, t3Exam2],
   },
   {
-    id: 'backwards', number: 4, title: 'Reading a rule backwards', minutes: 20,
+    id: 'backwards', record: 'transformations', number: 4, title: 'Reading a rule backwards', minutes: 20,
     idea: 'Factor inside first: f(3x − 6) = f(3(x − 2)); ranges of transformed functions',
     canDo: 'Identify a sequence of transformations from a rule, and find the range of a transformed function.',
     skill: 'From y = f(x) to y = A f(n(x − h)) + k, with domain and range',
@@ -662,7 +662,7 @@ export const CHECKPOINT_MINUTES = 15;
 export const CHECKPOINT_PASS = 0.75;
 
 /** Replay pools: harder practice plus exam-style questions, per track. */
-export const REPLAY_POOL: Record<TrackId, Template[]> = {
+export const REPLAY_POOL: Partial<Record<TrackId, Template[]>> = {
   translations: [t1Rule, t1Point, t1Range, t1Generic, t1Exam1],
   dilations: [t2Rule, t2Mapping, t2Generic, t2Exam1],
   combining: [t3FromMapping, t3Point, t3Generic, t3Exam1],

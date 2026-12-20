@@ -126,3 +126,16 @@ describe('transformations', () => {
     expect(imageRange('recip2', { p: 1, q: 2, r: 2, s: -1 })).toEqual({ lo: -1, hi: Infinity, loClosed: false, hiClosed: false });
   });
 });
+
+describe('calculus notation students write', () => {
+  it('reads cos^2(3x) and cos²(3x) as (cos(3x))^2', () => {
+    expect(equivalent(parse('3/cos^2(3x)'), parse('3/(cos(3x))^2'))).toBe(true);
+    expect(equivalent(parse('3/cos²(3x)'), parse('3/(cos(3x))^2'))).toBe(true);
+    expect(equivalent(parse('sin^2(x) + cos^2(x)'), parse('1'))).toBe(true);
+  });
+  it('reads log_e and loge as the natural log', () => {
+    expect(equivalent(parse('log_e(2)/2'), parse('ln(2)/2'))).toBe(true);
+    expect(equivalent(parse('1/2 log_e(2)'), parse('ln(2)/2'))).toBe(true);
+    expect(equivalent(parse('ln(sqrt(2))'), parse('ln(2)/2'))).toBe(true);
+  });
+});

@@ -2,29 +2,31 @@
 // slips with the fix. Editable, and printable as an Exam 2 bound reference.
 import { Link } from 'react-router-dom';
 import { ArrowLeft, Printer } from 'lucide-react';
-import { TRACKS } from '../content/transformations';
+import { RECORD_CONTENT } from '../content/records';
 import { SLIPS } from '../content/slips';
 import type { SlipId } from '../content/types';
 import { useCourseState } from '../state/CourseProvider';
 import { Rich } from '../components/MathView';
-import { RECORD_PATH } from './TrackPlayer';
 
 export function LinerNotes() {
   const { state, dispatch } = useCourseState();
   return (
     <div className="page course-page liner-notes">
       <header className="course-head no-print">
-        <Link className="back-link" to={RECORD_PATH}><ArrowLeft aria-hidden="true" /> Transformations</Link>
+        <Link className="back-link" to="/courses/methods"><ArrowLeft aria-hidden="true" /> Mathematical Methods</Link>
         <button type="button" className="btn btn-outline btn-sm" onClick={() => window.print()}><Printer aria-hidden="true" /> Print my bound reference</button>
       </header>
       <h1 className="page-title">Liner notes</h1>
-      <p className="record-sub">Record 2 · Transformations. Your words, the key rules and your own slips, ready for the bound reference you can take into Exam 2. Edit anything.</p>
-      {TRACKS.map((t) => {
+      <p className="record-sub">Your words, the key rules and your own slips, record by record, ready for the bound reference you can take into Exam 2. Edit anything.</p>
+      {Object.values(RECORD_CONTENT).map((rec) => (
+      <section key={rec.id} className="liner-record">
+      <h2 className="liner-record-title">Record {rec.number} · {rec.title}</h2>
+      {rec.tracks.map((t) => {
         const p = state.tracks[t.id];
         const mine = [...new Set(state.attempts.filter((a) => a.track === t.id && a.slip).map((a) => a.slip as SlipId))];
         return (
           <section key={t.id} className="liner">
-            <h2 className="liner-title">A{t.number} · {t.title}</h2>
+            <h3 className="liner-title">A{t.number} · {t.title}</h3>
             <div className="liner-rule"><span className="hint-tag">Key rule</span> <Rich text={t.learn.rule} /></div>
             <div className="liner-words">
               <span className="hint-tag">In my words</span>
@@ -49,6 +51,8 @@ export function LinerNotes() {
           </section>
         );
       })}
+      </section>
+      ))}
       <p className="fine no-print">VCAA allows one bound reference in Mathematical Methods Exam 2. Check your school's rules on what it may contain.</p>
     </div>
   );

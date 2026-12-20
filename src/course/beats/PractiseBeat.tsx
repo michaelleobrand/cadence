@@ -1,9 +1,12 @@
 // Beats 1 and 4. Warm-up: two quick retrieval questions from earlier work. Practise: four
 // to six questions, the first half done, getting harder after quick successes and easier
-// after misses, with Remix for a fresh version of any question.
+// after misses, with Remix for a fresh version of any question. An open slip on this track
+// steers the next pick towards a question that could catch it again.
 import { useMemo, useState } from 'react';
 import { TrendingDown, TrendingUp } from 'lucide-react';
-import type { PracticeTemplate, Template, TrackContent } from '../content/types';
+import type { PracticeTemplate, SlipId, Template, TrackContent } from '../content/types';
+import { SLIPS } from '../content/slips';
+import { openSlips, pickPractice } from '../state/diagnosis';
 import { QuestionCard, type QuestionResult } from '../components/QuestionCard';
 import { useCourseState } from '../state/CourseProvider';
 import type { Mode } from '../state/progress';
@@ -40,23 +43,23 @@ export function WarmupBeat({ templates, onNext }: { templates: Template[]; onNex
 const MIN_Q = 4;
 const MAX_Q = 6;
 
-function pickTemplate(pool: PracticeTemplate[], level: number, avoid: string | null, seed: number): PracticeTemplate {
-  for (let d = 0; d <= 2; d++) {
-    const options = pool.filter((p) => Math.abs(p.level - level) === d);
-    const fresh = options.filter((p) => p.make(1).template !== avoid);
-    const list = fresh.length ? fresh : options;
-    if (list.length) return list[seed % list.length];
-  }
-  return pool[0];
-}
-
 export function PractiseBeat({ track, onNext }: { track: TrackContent; onNext: () => void }) {
   const { state, dispatch } = useCourseState();
   const record = useRecord();
   const startLevel = state.tracks[track.id].level;
   const [level, setLevel] = useState(startLevel);
   const [trend, setTrend] = useState<'up' | 'down' | null>(null);
-  const [current, setCurrent] = useState<{ t: PracticeTemplate; seed: number }>(() => ({ t: track.practice[0], seed: newSeed() }));
+  const [current, setCurrent] = useState<{ t: PracticeTemplate; seed: number; target?: SlipId | null }>(() => ({ t: track.practice[0], seed: newSeed() }));
+  // Slips still open on this track, including any made earlier in this session.
+  const openHere = (extra?: SlipId) => {
+    const open = openSlips(state, { track: track.id }).map((o) => o.slip);
+    return extra && !open.includes(extra) ? [extra, ...open] : open;
+  };
+  const pick = (lvl: number, avoid: string | null, extra?: SlipId) => {
+    const seed = newSeed();
+    const { option, target } = pickPractice(track.practice, lvl, avoid, seed, openHere(extra));
+    return { t: option, seed, target };
+  };
   const [results, setResults] = useState<boolean[]>([]);
   const [remixes, setRemixes] = useState<PracticeTemplate[]>([]);
   const [finished, setFinished] = useState(false);
@@ -86,8 +89,7 @@ export function PractiseBeat({ track, onNext }: { track: TrackContent; onNext: (
       return;
     }
     setRemixes(queue);
-    const seed = newSeed();
-    setCurrent({ t: pickTemplate(track.practice, nextLevel, q.template, seed), seed });
+    setCurrent(pick(nextLevel, q.template, r.slips[0]));
   };
 
   if (finished) {
@@ -97,7 +99,7 @@ export function PractiseBeat({ track, onNext }: { track: TrackContent; onNext: (
         <h2 className="beat-title">Practice done</h2>
         <p className="practice-summary"><strong>{right} of {results.length}</strong> right{level > startLevel ? ', and the questions got harder as you went.' : level < startLevel ? '. The questions eased off a little; the next ones start there.' : '.'}</p>
         <div className="beat-actions">
-          <button type="button" className="btn btn-outline" onClick={() => { setFinished(false); const seed = newSeed(); setCurrent({ t: pickTemplate(track.practice, level, q.template, seed), seed }); }}>Remix one more</button>
+          <button type="button" className="btn btn-outline" onClick={() => { setFinished(false); setCurrent(pick(level, q.template)); }}>Remix one more</button>
           <button type="button" className="btn btn-primary" onClick={onNext}>Next: catch the slip</button>
         </div>
       </section>
@@ -108,10 +110,11 @@ export function PractiseBeat({ track, onNext }: { track: TrackContent; onNext: (
     <section className="beat-panel">
       <h2 className="beat-title">Practise</h2>
       <p className="beat-sub muted">
-        {done === 0 ? 'The first one is half done for you. Each line you enter is checked.' : enough ? 'That is enough to move on, or keep going.' : `Question ${done + 1}. Four to six questions, adjusting to how you go.`}
+        {done === 0 ? (q.given?.length ? 'The first one is half done for you. Each line you enter is checked.' : 'Each line you enter is checked, so you can show working one line at a time.') : enough ? 'That is enough to move on, or keep going.' : `Question ${done + 1}. Four to six questions, adjusting to how you go.`}
         {trend === 'up' && <span className="trend is-up"><TrendingUp aria-hidden="true" /> Getting harder</span>}
         {trend === 'down' && <span className="trend is-down"><TrendingDown aria-hidden="true" /> Easing off</span>}
       </p>
+      {current.target && <p className="fine practice-target">Chosen to check one slip from earlier: {SLIPS[current.target].name.toLowerCase()}.</p>}
       <QuestionCard
         key={q.id}
         q={q}

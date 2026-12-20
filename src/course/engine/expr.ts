@@ -50,7 +50,9 @@ export function normalise(input: string): string {
     .replace(/!=/g, '≠')
     .replace(/\*\*/g, '^')
     .replace(/′/g, "'")
-    .replace(/ℝ/g, 'R');
+    .replace(/ℝ/g, 'R')
+    // VCE writes the natural log as log_e; students type loge or log_e.
+    .replace(/log_?e(?=[\s(]|$)/g, 'ln');
 }
 
 function tokenize(src: string): Tok[] {
@@ -189,12 +191,22 @@ class Parser {
     // identifiers
     const name = t.v;
     if (name === 'pi' || name === 'inf') return { t: 'sym', name };
-    const isFn = (KNOWN_FUNCTIONS as readonly string[]).includes(name) || GENERIC_FUNCTIONS.includes(name);
+    // In course text (display only), f′(a) and g′(x) are derivatives evaluated at a point.
+    const generic = GENERIC_FUNCTIONS.includes(name) || (this.display && /^[fg]'+$/.test(name));
+    const isFn = (KNOWN_FUNCTIONS as readonly string[]).includes(name) || generic;
+    // cos^2(3x) means (cos(3x))^2, as students and textbooks write it.
+    const pw = this.toks[this.i + 1];
+    if (['sin', 'cos', 'tan'].includes(name) && this.isOp('^') && pw?.k === 'num' && this.isOp('(', this.toks[this.i + 2])) {
+      this.i += 3;
+      const arg = this.parseExpr(0);
+      this.expect(')');
+      return { t: 'bin', op: '^', a: { t: 'call', fn: name, args: [arg] }, b: { t: 'num', v: pw.v } };
+    }
     if (isFn && this.isOp('(')) {
       this.i++;
       const args = this.parseList();
       this.expect(')');
-      if (name !== 'f' && name !== 'g' && args.length !== 1) throw new ParseError(`${name} takes one input`, t.p);
+      if (!generic && args.length !== 1) throw new ParseError(`${name} takes one input`, t.p);
       return { t: 'call', fn: name, args };
     }
     if ((KNOWN_FUNCTIONS as readonly string[]).includes(name)) {
@@ -247,13 +259,48 @@ export function tryParse(input: string): Node | null {
   try { return parse(input); } catch { return null; }
 }
 
-/** Strip a leading "y =" or "f(x) =" from an answer and return the right-hand side. */
+/** Strip a leading "y =", "f(x) =", "f′(x) =" or "dy/dx =" from an answer and return the right-hand side. */
 export function parseRule(input: string): Node {
   const trimmed = normalise(input).trim();
-  const m = /^(y|f\s*\(\s*x\s*\)|g\s*\(\s*x\s*\))\s*=(.*)$/i.exec(trimmed);
+  const m = /^(y'?|[fg]\s*'?\s*\(\s*x\s*\)|dy\s*\/\s*dx)\s*=(.*)$/i.exec(trimmed);
   const body = m ? m[2] : trimmed;
   if (/=/.test(body)) throw new ParseError('Write it as y = …, with one equals sign', trimmed.indexOf('='));
   return parse(body);
+}
+
+/** Replace a symbol by an expression. */
+export function substitute(n: Node, name: string, by: Node): Node {
+  switch (n.t) {
+    case 'sym': return n.name === name ? { t: 'group', open: '(', close: ')', items: [by] } : n;
+    case 'neg': return { ...n, a: substitute(n.a, name, by) };
+    case 'bin': return { ...n, a: substitute(n.a, name, by), b: substitute(n.b, name, by) };
+    case 'call': return { ...n, args: n.args.map((a) => substitute(a, name, by)) };
+    case 'group': return { ...n, items: n.items.map((a) => substitute(a, name, by)) };
+    case 'rel': return { ...n, a: substitute(n.a, name, by), b: substitute(n.b, name, by) };
+    default: return n;
+  }
+}
+
+/**
+ * A line or curve written as any equation linear in y, such as y − 3 = 2(x − 1) or
+ * 2y + x = 4, rewritten as y = …. Returns null if the equation is not linear in y.
+ */
+export function solveLinearInY(input: string): Node | null {
+  let rel: Node;
+  try { rel = parseDisplay(input); } catch { return null; }
+  if (rel.t !== 'rel' || rel.op !== '=' || !mentions(rel, 'y')) return null;
+  const g: Node = { t: 'bin', op: '-', a: rel.a, b: { t: 'group', open: '(', close: ')', items: [rel.b] } };
+  const at = (yv: number): Node => substitute(g, 'y', { t: 'num', v: yv });
+  const g0 = at(0);
+  const slope: Node = { t: 'bin', op: '-', a: at(1), b: { t: 'group', open: '(', close: ')', items: [g0] } };
+  for (const x of [-2.3, 0.4, 1.7, 3.9]) {
+    const v0 = evaluate(g0, { x });
+    const v1 = evaluate(at(1), { x });
+    const v2 = evaluate(at(2), { x });
+    if (![v0, v1, v2].every(Number.isFinite) || Math.abs(v1 - v0) < 1e-12) return null;
+    if (Math.abs(v2 - v0 - 2 * (v1 - v0)) > 1e-9 * Math.max(1, Math.abs(v2))) return null;
+  }
+  return { t: 'neg', a: { t: 'group', open: '(', close: ')', items: [{ t: 'bin', op: '/', a: g0, b: slope }] } };
 }
 
 // ---------------------------------------------------------------- evaluation

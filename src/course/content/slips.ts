@@ -1,7 +1,7 @@
 // The slips VCAA examiner reports keep naming for transformations, written once. Each one
 // carries the preset Coach feedback (shown instantly, and whenever live AI is off), the
 // Examiner's note on what it costs, and a two-line fix used when hints are not working.
-import type { SlipId } from './types';
+import type { SlipId, SlipKind } from './types';
 
 export interface Slip {
   /** Short name, used on Catch the slip and in liner notes. */
@@ -12,6 +12,12 @@ export interface Slip {
   examiner: string;
   /** A tiny worked contrast, wrong then right. */
   fix: { wrong: string; right: string; note: string };
+  /** Conceptual, procedural, notation or prerequisite: decides what kind of help comes next. */
+  kind?: SlipKind;
+  /** The matching misconception id in curriculum.ts. */
+  misconception?: string;
+  /** For prerequisite slips: the earlier skill (curriculum.ts id) worth revisiting. */
+  cause?: string;
 }
 
 export const SLIPS: Record<SlipId, Slip> = {
@@ -123,6 +129,128 @@ export const SLIPS: Record<SlipId, Slip> = {
     examiner: 'The answer mark goes.',
     fix: { wrong: '2 right, 5 up: $y = (x - 5)^2 + 2$', right: '2 right, 5 up: $y = (x - 2)^2 + 5$', note: 'Inside is sideways, outside is up and down.' },
   },
+  // ------------------------------------------------------------ differentiation
+  'power-up': {
+    name: 'Raised the power instead of lowering it',
+    coach: 'The power rule always lowers the index by one: $x^n$ becomes $n x^(n - 1)$. With a negative index that means further from zero: $x^(-2)$ becomes $-2x^(-3)$.',
+    examiner: 'The answer mark goes. Reports note this most with negative and fractional powers.',
+    fix: { wrong: 'd/dx of $x^(-2)$: $-2x^(-1)$', right: 'd/dx of $x^(-2)$: $-2x^(-3)$', note: '$-2 - 1 = -3$: subtracting one moves a negative index further down.' },
+    kind: 'prerequisite', misconception: 'dt-root-form', cause: 'index-laws',
+  },
+  'power-coefficient': {
+    name: 'Lowered the power but lost the coefficient',
+    coach: 'The old index comes down in front as a multiplier: $x^n$ becomes $n x^(n - 1)$, not just $x^(n - 1)$.',
+    examiner: 'The answer mark goes.',
+    fix: { wrong: 'd/dx of $x^5$: $x^4$', right: 'd/dx of $x^5$: $5x^4$', note: 'Bring the 5 down, then lower the power.' },
+    kind: 'procedural', misconception: 'dt-root-form',
+  },
+  'trig-sign': {
+    name: 'Wrong sign on a sine or cosine derivative',
+    coach: 'Sine differentiates to plus cosine; cosine differentiates to minus sine. Picture $y = cos(x)$ just after $x = 0$: it is going down, so its gradient is negative there.',
+    examiner: 'The answer mark goes, and every later step that uses the derivative is affected.',
+    fix: { wrong: 'd/dx of $cos(x)$: $sin(x)$', right: 'd/dx of $cos(x)$: $-sin(x)$', note: 'At $x = pi/2$ cosine is falling at its steepest, and $-sin(pi/2) = -1$ agrees.' },
+    kind: 'procedural', misconception: 'dt-cos-sign',
+  },
+  'log-k': {
+    name: 'Kept the k in the derivative of log_e(kx)',
+    coach: 'By the chain rule, $log_e(kx)$ differentiates to $k/(kx) = 1/x$. The k cancels, because $log_e(kx) = log_e(k) + log_e(x)$ is just $log_e(x)$ shifted up.',
+    examiner: 'The answer mark goes.',
+    fix: { wrong: 'd/dx of $ln(3x)$: $3/x$', right: 'd/dx of $ln(3x)$: $1/x$', note: '$ln(3x) = ln(3) + ln(x)$, and the constant $ln(3)$ differentiates to 0.' },
+    kind: 'conceptual', misconception: 'dt-log-k',
+  },
+  'exp-power': {
+    name: 'Treated e^(kx) like a power of x',
+    coach: 'The power rule is for $x^n$, where the base varies. In $e^(kx)$ the base is fixed and the index varies, so $e^(kx)$ differentiates to $k e^(kx)$.',
+    examiner: 'No marks for the derivative: this is a different rule, not a slip in the right one.',
+    fix: { wrong: 'd/dx of $e^(3x)$: $3x e^(3x - 1)$', right: 'd/dx of $e^(3x)$: $3e^(3x)$', note: 'The exponential keeps its shape: only the inner derivative, 3, comes out in front.' },
+    kind: 'conceptual', misconception: 'dt-ekx',
+  },
+  'omit-inner': {
+    name: 'Left out the inner derivative',
+    coach: 'With a function inside a function, differentiate the outside, keep the inside, then multiply by the derivative of the inside.',
+    examiner: 'Reports name a missing inner derivative as the most common chain rule error. The answer mark goes.',
+    fix: { wrong: 'd/dx of $(2x + 1)^5$: $5(2x + 1)^4$', right: 'd/dx of $(2x + 1)^5$: $10(2x + 1)^4$', note: 'The inside, $2x + 1$, changes twice as fast as x, so multiply by 2.' },
+    kind: 'procedural', misconception: 'cr-omit-inner',
+  },
+  'inner-differentiated': {
+    name: 'Changed the inside as well as multiplying',
+    coach: 'Keep the inner function exactly as it is when you differentiate the outside: $sin(x^2)$ gives $cos(x^2)$ times $2x$, not $cos(2x)$ times $2x$.',
+    examiner: 'The answer mark goes.',
+    fix: { wrong: 'd/dx of $sin(x^2)$: $2x cos(2x)$', right: 'd/dx of $sin(x^2)$: $2x cos(x^2)$', note: 'The inner derivative appears once, as a multiplier, and nowhere else.' },
+    kind: 'conceptual', misconception: 'cr-change-inner', cause: 'composite',
+  },
+  'product-of-derivatives': {
+    name: 'Multiplied the two derivatives',
+    coach: 'The derivative of a product is not the product of the derivatives. Use $u′v + uv′$: each factor takes a turn being differentiated while the other waits.',
+    examiner: 'No marks: this is not the product rule.',
+    fix: { wrong: 'd/dx of $x^2 sin(x)$: $2x cos(x)$', right: 'd/dx of $x^2 sin(x)$: $2x sin(x) + x^2 cos(x)$', note: 'Test it on $x · x = x^2$: multiplying derivatives would give $1 · 1 = 1$, not $2x$.' },
+    kind: 'conceptual', misconception: 'pq-product-of-derivs',
+  },
+  'quotient-order': {
+    name: 'Subtracted the quotient rule the wrong way round',
+    coach: 'The numerator is $u′v - uv′$: derivative of the top first. Swapping the order flips the sign of the whole answer.',
+    examiner: 'The answer mark goes. Because only the sign changes, the error often survives into later parts.',
+    fix: { wrong: 'd/dx of $x/(x + 1)$: $-1/(x + 1)^2$', right: 'd/dx of $x/(x + 1)$: $1/(x + 1)^2$', note: 'Check: $x/(x + 1)$ increases for $x > -1$, so the derivative must be positive.' },
+    kind: 'procedural', misconception: 'pq-quotient-order',
+  },
+  'quotient-square': {
+    name: 'Forgot to square the denominator',
+    coach: 'The quotient rule divides by $v^2$, not $v$.',
+    examiner: 'The answer mark goes.',
+    fix: { wrong: 'd/dx of $x/(x + 1)$: $1/(x + 1)$', right: 'd/dx of $x/(x + 1)$: $1/(x + 1)^2$', note: 'Write the rule out in full before substituting: $(u′v - uv′)/v^2$.' },
+    kind: 'procedural', misconception: 'pq-quotient-order',
+  },
+  'tangent-gradient-function': {
+    name: 'Used the gradient function, not a number',
+    coach: 'A tangent is a straight line, so its gradient is one number: $f′(a)$, the derivative evaluated at the point. Leaving x in it makes a curve.',
+    examiner: 'No marks for the equation: it is not a line.',
+    fix: { wrong: 'Tangent to $y = x^2$ at $x = 1$: $y - 1 = 2x(x - 1)$', right: 'Tangent to $y = x^2$ at $x = 1$: $y - 1 = 2(x - 1)$', note: 'Substitute $x = 1$ into $2x$ first: the gradient is 2.' },
+    kind: 'conceptual', misconception: 'tn-gradient-function',
+  },
+  'tangent-point': {
+    name: 'Used the gradient as the y-coordinate',
+    coach: 'The tangent passes through $(a, f(a))$, a point on the curve. $f′(a)$ is its gradient, not a coordinate.',
+    examiner: 'The method mark may stand; the answer mark goes.',
+    fix: { wrong: 'At $x = 1$ on $y = x^3$: through $(1, 3)$', right: 'At $x = 1$ on $y = x^3$: through $(1, 1)$', note: 'The point comes from f; the gradient comes from f′.' },
+    kind: 'procedural', misconception: 'tn-point',
+  },
+  'normal-perpendicular': {
+    name: 'Used the wrong gradient for the normal',
+    coach: 'Perpendicular gradients multiply to −1, so the normal gradient is $-1/f′(a)$: flip and change sign.',
+    examiner: 'The answer mark goes.',
+    fix: { wrong: 'Tangent gradient 2: normal gradient $-2$', right: 'Tangent gradient 2: normal gradient $-1/2$', note: '$2 × (-1/2) = -1$.' },
+    kind: 'prerequisite', misconception: 'tn-perp', cause: 'coordinate-geometry',
+  },
+  'normal-reciprocal': {
+    name: 'Flipped the gradient but kept its sign',
+    coach: 'The normal gradient is the negative reciprocal, $-1/f′(a)$. A reciprocal alone is not perpendicular.',
+    examiner: 'The answer mark goes.',
+    fix: { wrong: 'Tangent gradient 2: normal gradient $1/2$', right: 'Tangent gradient 2: normal gradient $-1/2$', note: 'Perpendicular gradients have opposite signs.' },
+    kind: 'prerequisite', misconception: 'tn-perp', cause: 'coordinate-geometry',
+  },
+  'tangent-for-normal': {
+    name: 'Gave the tangent instead of the normal',
+    coach: 'The normal is perpendicular to the tangent at the same point. Find the tangent gradient, then use $-1/f′(a)$.',
+    examiner: 'No marks for the equation.',
+    fix: { wrong: 'Normal to $y = x^2$ at $(1, 1)$: $y = 2x - 1$', right: 'Normal to $y = x^2$ at $(1, 1)$: $y = -x/2 + 3/2$', note: 'Same point, perpendicular gradient.' },
+    kind: 'conceptual', misconception: 'tn-perp',
+  },
+};
+
+const TRANSFORM_KINDS: Partial<Record<SlipId, SlipKind>> = {
+  'dilation-axis': 'conceptual', 'dilation-reciprocal': 'conceptual', 'reflection-axis': 'conceptual', order: 'conceptual',
+  'mapping-swap': 'conceptual', 'xy-swap': 'conceptual', 'range-endpoint': 'conceptual', 'range-direction': 'conceptual',
+  'point-brackets': 'notation', 'interval-brackets': 'notation', 'interval-order': 'notation', 'infinity-bracket': 'notation',
+  'dropped-brackets': 'notation',
 };
 
 export const slipName = (id: SlipId) => SLIPS[id].name;
+export const slipKind = (id: SlipId): SlipKind => SLIPS[id].kind ?? TRANSFORM_KINDS[id] ?? 'procedural';
+
+/** Plain words for each kind, for feedback that says what sort of mistake it was. */
+export const KIND_WORDS: Record<SlipKind, string> = {
+  conceptual: 'An idea to rethink',
+  procedural: 'A step to tighten',
+  notation: 'A notation mark',
+  prerequisite: 'Earlier skill to refresh',
+};

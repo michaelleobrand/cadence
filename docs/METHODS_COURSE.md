@@ -2,9 +2,11 @@
 
 Cadence's VCE Mathematical Methods Units 3 and 4 course is built like an album. The course
 is 13 **records** (topics, mapped to the Cambridge Senior Maths and Jacaranda Maths Quest
-chapters), each with a few **tracks** (one skill each, about one focus session long). In
-this demo one record is playable: **Transformations**, with four tracks. The other twelve
-show their planned tracks on the course map.
+chapters), each with a few **tracks** (one skill each, about one focus session long). Two
+records are playable: **Transformations** (the original demo) and **Differentiation** (the
+pilot built to the full standard, awaiting review), with four tracks each. The other eleven
+show their planned tracks on the course map. Status, verification and next steps are in
+[methods/DEVELOPMENT_RECORD.md](methods/DEVELOPMENT_RECORD.md).
 
 The reasoning behind the design (research on the study design, the textbooks, how
 16 to 18 year olds stay motivated, and other apps) is in the design doc,
@@ -15,7 +17,7 @@ The reasoning behind the design (research on the study design, the textbooks, ho
 Every track runs the same seven beats, so students always know where they are:
 
 1. **Warm-up**: two quick questions from earlier tracks (spaced retrieval).
-2. **Explore**: predict what a change does to a graph, then drag the graph to test it.
+2. **Explore**: predict, then test it by hand: drag a graph (Transformations) or trace a tangent and watch the gradient function appear (Differentiation).
 3. **Learn**: the key idea and a worked example. "Why this step?" opens the reasoning.
 4. **Practise**: questions that adapt to the student. Each line of working is checked as
    it is entered, so the first wrong line is caught and named.
@@ -41,6 +43,17 @@ mutating one step of the correct sequence (wrong sign inside the bracket, dilati
 wrong axis, steps in the wrong order, brackets dropped and so on), so each wrong answer can
 be named. `src/course/content/content.test.ts` checks every question type over 60 seeds:
 the right answer is accepted and every slip is recognised.
+
+For calculus, `src/course/engine/calculus.ts` differentiates symbolically and keeps a
+library of single-rule mistakes (left out the inner derivative, multiplied the derivatives,
+wrong sign on the derivative of cos, and so on), so each question's slips are generated.
+Every generated Differentiation question is then re-checked by SymPy, an independent
+computer algebra system (`npm run verify:maths`, which needs Python and `pip install sympy`).
+
+Each slip has a kind (an idea to rethink, a step to tighten, a notation mark, or an earlier
+skill to refresh) and, where it applies, the earlier skill behind it. A slip stays open
+until the student gets two questions right that could have caught it; practice steers
+towards such questions, and the record page lists what to work on.
 
 ## The AI parts
 

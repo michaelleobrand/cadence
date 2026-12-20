@@ -26,16 +26,21 @@ function TrackRoute() {
   return <TrackPlayer key={trackId} />;
 }
 
+function SetRoute({ kind }: { kind: 'soundcheck' | 'checkpoint' }) {
+  const { recordId } = useParams();
+  return <SetPlayer key={`${kind}-${recordId}`} kind={kind} />;
+}
+
 /** The Methods course's pages, under /courses/methods. */
 export const methodsRoutes = (
   <Route path="courses/methods" element={<MethodsLayout />}>
     <Route index element={<CourseMap />} />
     <Route path="lesson" element={<Navigate to="/courses/methods" replace />} />
-    <Route path="transformations" element={<RecordPage />} />
-    <Route path="transformations/track/:trackId" element={<TrackRoute />} />
-    <Route path="transformations/soundcheck" element={<SetPlayer key="soundcheck" kind="soundcheck" />} />
-    <Route path="transformations/checkpoint" element={<SetPlayer key="checkpoint" kind="checkpoint" />} />
     <Route path="replay" element={<SetPlayer key="replay" kind="replay" />} />
     <Route path="notes" element={<LinerNotes />} />
+    <Route path=":recordId" element={<RecordPage />} />
+    <Route path=":recordId/track/:trackId" element={<TrackRoute />} />
+    <Route path=":recordId/soundcheck" element={<SetRoute kind="soundcheck" />} />
+    <Route path=":recordId/checkpoint" element={<SetRoute kind="checkpoint" />} />
   </Route>
 );

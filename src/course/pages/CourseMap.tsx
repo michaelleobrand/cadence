@@ -3,20 +3,26 @@
 import { Link } from 'react-router-dom';
 import { ArrowLeft, Disc3, Lock } from 'lucide-react';
 import { COURSE_TITLE, PARTS, RECORDS, TEXTBOOKS, TOTAL_TRACKS } from '../content/courseMap';
-import { TRACKS } from '../content/transformations';
+import { ALL_TRACKS, RECORD_CONTENT } from '../content/records';
+import { isRecordId, recordOfTrack, recordPath, trackPath } from '../content/ids';
 import { useCourseState } from '../state/CourseProvider';
 import { dueTracks, trackState } from '../state/progress';
 import { RecordDisc } from '../components/RecordDisc';
-import { AiPill, RECORD_PATH } from './TrackPlayer';
+import { AiPill } from './TrackPlayer';
 
 export function CourseMap() {
   const { state, now } = useCourseState();
   const t = now();
-  const pressed = TRACKS.filter((tr) => !!state.tracks[tr.id].pressedAt).length;
+  const pressed = ALL_TRACKS.filter((tr) => !!state.tracks[tr.id].pressedAt).length;
   const due = dueTracks(state, t).length;
-  const playing = TRACKS.find((tr) => trackState(state.tracks[tr.id], t) === 'playing');
-  const nextUp = playing ?? TRACKS.find((tr) => !state.tracks[tr.id].pressedAt);
-  const discTracks = TRACKS.map((tr) => ({ title: tr.title, state: trackState(state.tracks[tr.id], t), progress: Math.max(0, state.tracks[tr.id].beat - 1) / 7 }));
+  // The record in play: the one with the most recent work, or the first playable one.
+  const playingAll = ALL_TRACKS.filter((tr) => trackState(state.tracks[tr.id], t) === 'playing').sort((a, b) => (state.tracks[b.id].startedAt ?? 0) - (state.tracks[a.id].startedAt ?? 0));
+  const lastAttempt = state.attempts[state.attempts.length - 1];
+  const current = RECORD_CONTENT[playingAll[0]?.record ?? (lastAttempt ? recordOfTrack(lastAttempt.track) : 'transformations')];
+  const playing = playingAll.find((tr) => tr.record === current.id);
+  const nextUp = playing ?? current.tracks.find((tr) => !state.tracks[tr.id].pressedAt);
+  const recordDone = !nextUp;
+  const discTracks = current.tracks.map((tr) => ({ title: tr.title, state: trackState(state.tracks[tr.id], t), progress: Math.max(0, state.tracks[tr.id].beat - 1) / 7 }));
 
   return (
     <div className="page course-page course-map">
@@ -32,11 +38,11 @@ export function CourseMap() {
           <p className="record-stats"><strong>{pressed} of {TOTAL_TRACKS}</strong> tracks pressed{due ? ` · ${due} replay${due > 1 ? 's' : ''} due` : ''}</p>
         </div>
         <div className="now-playing">
-          <RecordDisc title="Transformations" tracks={discTracks} size="sm" spinning={!!playing} />
+          <RecordDisc title={current.title} tracks={discTracks} size="sm" spinning={!!playing} />
           <div>
-            <p className="eyebrow">{playing ? 'Now playing' : pressed === 4 ? 'Record complete' : 'Up next'}</p>
-            <p className="now-title">{nextUp ? `A${nextUp.number} · ${nextUp.title}` : 'Transformations'}</p>
-            <Link className="btn btn-primary btn-sm" to={nextUp ? `${RECORD_PATH}/track/${nextUp.id}` : RECORD_PATH}><Disc3 aria-hidden="true" /> {playing ? 'Continue' : nextUp ? 'Play' : 'Open the record'}</Link>
+            <p className="eyebrow">{playing ? 'Now playing' : recordDone ? 'Record complete' : 'Up next'} · {current.title}</p>
+            <p className="now-title">{nextUp ? `A${nextUp.number} · ${nextUp.title}` : current.title}</p>
+            <Link className="btn btn-primary btn-sm" to={nextUp ? trackPath(nextUp.id) : recordPath(current.id)}><Disc3 aria-hidden="true" /> {playing ? 'Continue' : nextUp ? 'Play' : 'Open the record'}</Link>
           </div>
         </div>
       </div>
@@ -53,7 +59,7 @@ export function CourseMap() {
                 </div>
                 <p className="fine">{r.tracks.length} tracks · Cambridge {r.cambridge} · Jacaranda {r.jacaranda}</p>
                 {r.playable ? (
-                  <Link className="btn btn-primary btn-sm" to={RECORD_PATH}>Open the record</Link>
+                  <Link className="btn btn-primary btn-sm" aria-label={`Open the record: ${r.title}`} to={isRecordId(r.id) ? recordPath(r.id) : '/courses/methods'}>Open the record</Link>
                 ) : (
                   <details className="sleeve-details">
                     <summary><Lock aria-hidden="true" /> Planned tracks</summary>
@@ -65,7 +71,7 @@ export function CourseMap() {
           </ul>
         </section>
       ))}
-      <p className="fine map-foot">Only Transformations is playable in this demo. The other twelve records show their planned tracks. All questions are original; textbooks are referenced by chapter only.</p>
+      <p className="fine map-foot">Transformations and Differentiation are playable in this demo. The other eleven records show their planned tracks. All questions are original; textbooks are referenced by chapter only.</p>
     </div>
   );
 }

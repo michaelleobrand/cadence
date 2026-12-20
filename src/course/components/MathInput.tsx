@@ -48,7 +48,7 @@ const PLACEHOLDER: Record<InputKind, string> = {
 };
 
 export function MathInput({
-  value, onChange, onEnter, label, kind, prefix, disabled, autoFocus, extraKeys = [], showKeys = true,
+  value, onChange, onEnter, label, kind, prefix, disabled, autoFocus, extraKeys = [], showKeys = true, previewLhs, placeholder,
 }: {
   value: string;
   onChange: (v: string) => void;
@@ -60,6 +60,9 @@ export function MathInput({
   autoFocus?: boolean;
   extraKeys?: { label: string; insert: string; back?: number; aria: string }[];
   showKeys?: boolean;
+  /** What the preview shows before "=" in a rule, like f'(x). Defaults to y. */
+  previewLhs?: string;
+  placeholder?: string;
 }) {
   const ref = useRef<HTMLInputElement>(null);
   const insert = (text: string, back = 0) => {
@@ -87,7 +90,7 @@ export function MathInput({
           value={value}
           disabled={disabled}
           autoFocus={autoFocus}
-          placeholder={PLACEHOLDER[kind]}
+          placeholder={placeholder ?? PLACEHOLDER[kind]}
           spellCheck={false}
           autoCapitalize="none"
           autoComplete="off"
@@ -97,7 +100,7 @@ export function MathInput({
           onKeyDown={(e) => { if (e.key === 'Enter' && onEnter) { e.preventDefault(); onEnter(); } }}
         />
       </div>
-      {(kind === 'rule' || kind === 'expr') && <div className="math-input-preview" aria-live="off"><InputPreview value={value} kind={kind === 'rule' ? 'rule' : 'display'} /></div>}
+      {(kind === 'rule' || kind === 'expr') && <div className="math-input-preview" aria-live="off"><InputPreview value={value} kind={kind === 'rule' ? 'rule' : 'display'} lhs={previewLhs} /></div>}
       {showKeys && !disabled && (
         <div className="math-keys" role="group" aria-label="Maths keys">
           {keys.map((k) => (

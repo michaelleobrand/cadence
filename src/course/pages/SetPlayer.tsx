@@ -1,28 +1,32 @@
 // AI-off sets: the Soundcheck that places a student, the timed Checkpoint that closes a
 // record, and short mixed replays that bring dusty tracks back (and can turn them gold).
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Check, ShieldOff, Timer, X as XIcon } from 'lucide-react';
-import { CHECKPOINT, CHECKPOINT_MINUTES, CHECKPOINT_PASS, REPLAY_POOL, SOUNDCHECK, TRACK_BY_ID } from '../content/transformations';
-import type { Question, TrackId } from '../content/types';
+import { RECORD_CONTENT, TRACK_CONTENT as TRACK_BY_ID } from '../content/records';
+import { COURSE_PATH, isRecordId, recordOfTrack, recordPath } from '../content/ids';
+import type { Question, RecordId, TrackId } from '../content/types';
+import { rng, shuffled } from '../content/gen';
+import { NotFound } from '../../pages/NotFound';
 import { SLIPS } from '../content/slips';
 import { markAnswer } from '../engine/check';
 import { QuestionCard, answerText, type QuestionResult } from '../components/QuestionCard';
 import { Rich } from '../components/MathView';
 import { useCourseState } from '../state/CourseProvider';
 import { GOLD_AFTER_DAYS, DAY, type Mode, dueTracks } from '../state/progress';
-import { AiPill, RECORD_PATH } from './TrackPlayer';
+import { AiPill } from './TrackPlayer';
 import { playSfx } from '../../audio/sfx';
 
 export type SetKind = 'soundcheck' | 'checkpoint' | 'replay';
 
 const newSeed = () => Math.floor(Math.random() * 1_000_000_000);
 
-const COPY: Record<SetKind, { title: string; intro: string; back: string; backTo: string }> = {
-  soundcheck: { title: 'Soundcheck', intro: 'Six quick questions across the record. There is no penalty and no AI: it just shows where you are, which tracks you could Prove, and which slips the Coach should watch for.', back: 'Transformations', backTo: RECORD_PATH },
-  checkpoint: { title: 'Checkpoint', intro: `Six exam-style questions. Aim for about ${CHECKPOINT_MINUTES} minutes, with the AI off, like the real exam. Pass with 75% to close the record.`, back: 'Transformations', backTo: RECORD_PATH },
-  replay: { title: 'Replay', intro: 'A short mixed set from the tracks gathering dust, with the AI off. Get a track right a week or more after you pressed it and it turns gold.', back: 'Transformations', backTo: RECORD_PATH },
-};
+function copyFor(kind: SetKind, record: RecordId | null): { title: string; intro: string; back: string; backTo: string } {
+  const rec = record ? RECORD_CONTENT[record] : null;
+  if (kind === 'soundcheck') return { title: 'Soundcheck', intro: 'Six quick questions across the record. There is no penalty and no AI: it just shows where you are, which tracks you could Prove, and which slips the Coach should watch for.', back: rec!.title, backTo: recordPath(rec!.id) };
+  if (kind === 'checkpoint') return { title: 'Checkpoint', intro: `Six exam-style questions. Aim for about ${rec!.checkpointMinutes} minutes, with the AI off, like the real exam. Pass with 75% to close the record.`, back: rec!.title, backTo: recordPath(rec!.id) };
+  return { title: 'Replay', intro: 'A short mixed set from the tracks gathering dust, with the AI off and the questions shuffled across topics, the way an exam mixes them. Get a track right a week or more after you pressed it and it turns gold.', back: 'Mathematical Methods', backTo: COURSE_PATH };
+}
 
 function Elapsed({ since }: { since: number }) {
   const [t, setT] = useState(() => Date.now());
@@ -32,22 +36,32 @@ function Elapsed({ since }: { since: number }) {
 }
 
 export function SetPlayer({ kind }: { kind: SetKind }) {
+  const { recordId } = useParams();
+  const record: RecordId | null = isRecordId(recordId) ? recordId : null;
   const { state, dispatch, now } = useCourseState();
   const navigate = useNavigate();
   const [seed] = useState(newSeed);
   const [dueAtStart] = useState(() => dueTracks(state, now()));
   const questions: Question[] = useMemo(() => {
-    if (kind === 'soundcheck') return SOUNDCHECK.map((m, i) => m(seed + i * 7919));
-    if (kind === 'checkpoint') return CHECKPOINT.map((m, i) => m(seed + i * 7919));
+    if (kind !== 'replay') {
+      if (!record) return [];
+      const rec = RECORD_CONTENT[record];
+      return (kind === 'soundcheck' ? rec.soundcheck : rec.checkpoint).map((m, i) => m(seed + i * 7919));
+    }
+    // Replays draw on every record and are shuffled, so topics are interleaved.
     const per = dueAtStart.length >= 3 ? 1 : 2;
-    return dueAtStart.flatMap((id, j) => {
-      const pool = REPLAY_POOL[id];
+    const picked = dueAtStart.slice(0, 5).flatMap((id, j) => {
+      const pool = RECORD_CONTENT[recordOfTrack(id)].replayPool[id] ?? [];
+      if (!pool.length) return [];
       return Array.from({ length: per }, (_, k) => pool[(seed + j * 3 + k * 5) % pool.length](seed + j * 101 + k * 7919));
     }).slice(0, 5);
-  }, [kind, seed, dueAtStart]);
+    return shuffled(rng(seed), picked);
+  }, [kind, seed, dueAtStart, record]);
   const [started, setStarted] = useState<number | null>(null);
   const [results, setResults] = useState<QuestionResult[]>([]);
-  const copy = COPY[kind];
+  if (kind !== 'replay' && !record) return <NotFound />;
+  const copy = copyFor(kind, record);
+  const CHECKPOINT_PASS = record ? RECORD_CONTENT[record].checkpointPass : 0.75;
   const done = started !== null && results.length === questions.length;
 
   const finish = (all: QuestionResult[]) => {
@@ -62,9 +76,9 @@ export function SetPlayer({ kind }: { kind: SetKind }) {
     });
     const got = marks.reduce((n, m) => n + m.got, 0);
     const of = marks.reduce((n, m) => n + m.of, 0);
-    if (kind === 'soundcheck') dispatch({ type: 'soundcheck', result: { at: t, got, of, perTrack } });
-    if (kind === 'checkpoint') dispatch({ type: 'checkpoint', result: { at: t, got, of, perTrack }, pass: CHECKPOINT_PASS });
-    if (kind === 'replay') dispatch({ type: 'replay', now: t, results: dueAtStart.map((id) => ({ track: id, passed: !!perTrack[id] && perTrack[id]!.got === perTrack[id]!.of })) });
+    if (kind === 'soundcheck' && record) dispatch({ type: 'soundcheck', record, result: { at: t, got, of, perTrack } });
+    if (kind === 'checkpoint' && record) dispatch({ type: 'checkpoint', record, result: { at: t, got, of, perTrack }, pass: CHECKPOINT_PASS });
+    if (kind === 'replay') dispatch({ type: 'replay', now: t, results: dueAtStart.filter((id) => questions.some((q) => q.track === id)).map((id) => ({ track: id, passed: !!perTrack[id] && perTrack[id]!.got === perTrack[id]!.of })) });
     playSfx(got / Math.max(1, of) >= 0.75 ? 'allDone' : 'tap');
   };
 
@@ -81,7 +95,7 @@ export function SetPlayer({ kind }: { kind: SetKind }) {
         <section className="beat-panel">
           <h1 className="page-title sm">No replays due</h1>
           <p>Nothing is gathering dust yet. Replays appear about two days after you press a track, then after a week and three weeks.</p>
-          <Link className="btn btn-primary" to={copy.backTo}>Back to the record</Link>
+          <Link className="btn btn-primary" to={copy.backTo}>Back to the course</Link>
         </section>
       </div>
     );
@@ -93,7 +107,7 @@ export function SetPlayer({ kind }: { kind: SetKind }) {
       <section className="beat-panel">
         <h1 className="page-title sm">{copy.title}</h1>
         <p>{copy.intro}</p>
-        {kind === 'replay' && <p className="fine">Tracks in this replay: {dueAtStart.map((id) => TRACK_BY_ID[id].title).join(', ')}.</p>}
+        {kind === 'replay' && <p className="fine">Tracks in this replay: {[...new Set(questions.map((q) => q.track))].map((id) => TRACK_BY_ID[id].title).join(', ')}.</p>}
         <p className="ai-off"><ShieldOff aria-hidden="true" /> AI and hints are off for the whole set.</p>
         <button type="button" className="btn btn-primary" onClick={() => setStarted(Date.now())}>Start · {questions.length} questions</button>
       </section>
@@ -122,7 +136,7 @@ export function SetPlayer({ kind }: { kind: SetKind }) {
         {kind === 'checkpoint' && <p className="part-lead">{passed ? 'Passed. This record is closed, and its tracks keep coming back as replays.' : 'Not this time. The tracks with lost marks are worth a replay before you try again.'}</p>}
         {kind === 'replay' && (
           <ul className="replay-results">
-            {dueAtStart.map((id) => {
+            {dueAtStart.filter((id) => questions.some((q) => q.track === id)).map((id) => {
               const tr = state.tracks[id];
               const turnedGold = !!tr.goldAt && t - tr.goldAt < 60_000;
               return <li key={id}>{TRACK_BY_ID[id].title}: {tr.review && tr.review.dueAt > t ? (turnedGold ? 'gold. It held up a week later with the AI off.' : `back on the shelf until around ${new Date(tr.review.dueAt).toLocaleDateString(undefined, { day: 'numeric', month: 'long' })}.`) : 'not yet. It comes back in two days.'}{!tr.goldAt && tr.pressedAt && t - tr.pressedAt < GOLD_AFTER_DAYS * DAY ? ' Gold needs a pass at least a week after pressing.' : ''}</li>;
@@ -144,7 +158,7 @@ export function SetPlayer({ kind }: { kind: SetKind }) {
           ))}
         </ol>
         <div className="beat-actions">
-          <button type="button" className="btn btn-primary" onClick={() => navigate(RECORD_PATH)}>Back to the record</button>
+          <button type="button" className="btn btn-primary" onClick={() => navigate(copy.backTo)}>{kind === 'replay' ? 'Back to the course' : 'Back to the record'}</button>
         </div>
       </section>
     );

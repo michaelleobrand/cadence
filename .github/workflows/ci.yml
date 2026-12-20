@@ -39,6 +39,14 @@ jobs:
         run: npm run typecheck
       - name: Unit tests
         run: npm test
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Independent maths check of the course questions (SymPy)
+        run: |
+          python3 -m pip install --quiet sympy==1.14.0
+          EXPORT_BANK=.cache/question-bank.json npx vitest run src/course/content/bank.test.ts
+          python3 scripts/verify_questions.py .cache/question-bank.json
       - name: Production build
         run: npm run build
       - name: In-Claude preview build
