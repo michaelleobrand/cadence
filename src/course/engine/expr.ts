@@ -194,6 +194,14 @@ class Parser {
     // In course text (display only), f′(a) and g′(x) are derivatives evaluated at a point.
     const generic = GENERIC_FUNCTIONS.includes(name) || (this.display && /^[fg]'+$/.test(name));
     const isFn = (KNOWN_FUNCTIONS as readonly string[]).includes(name) || generic;
+    // cos^2(3x) means (cos(3x))^2, as students and textbooks write it.
+    const pw = this.toks[this.i + 1];
+    if (['sin', 'cos', 'tan'].includes(name) && this.isOp('^') && pw?.k === 'num' && this.isOp('(', this.toks[this.i + 2])) {
+      this.i += 3;
+      const arg = this.parseExpr(0);
+      this.expect(')');
+      return { t: 'bin', op: '^', a: { t: 'call', fn: name, args: [arg] }, b: { t: 'num', v: pw.v } };
+    }
     if (isFn && this.isOp('(')) {
       this.i++;
       const args = this.parseList();

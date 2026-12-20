@@ -17,6 +17,15 @@ const id = (t: string, seed: number) => `${t}-${seed}`;
 // ================================================================ writing maths as course text
 
 /** One term: a coefficient times a body, written the way a student would ("3x^2", "-e^(2x)", "x^3/2", "4/x^2"). */
+
+/** p/q in lowest terms, as course text: "3/4", "-2", "1". */
+function frac(p: number, q: number): string {
+  const g = (a: number, b: number): number => (b === 0 ? Math.abs(a) : g(b, a % b));
+  const d = g(p, q) * Math.sign(q);
+  const [n, m] = [p / d, q / d];
+  return m === 1 ? String(n) : `${n}/${m}`;
+}
+
 function term(c: number, body: string): string {
   if (body === '') return ratText(c);
   const f = ratText(Math.abs(c));
@@ -506,12 +515,12 @@ const c5Slope: Template = (seed) => {
   const b = s * s - a * c;
   const fText = `sqrt(${lin(a, b)})`;
   return slopeQ({
-    id: id('c5-slope', seed), template: 'c5-slope', track: D2, f: fText, a: String(c), value: `${a}/(2*${s})`,
+    id: id('c5-slope', seed), template: 'c5-slope', track: D2, f: fText, a: String(c), value: frac(a, 2 * s),
     prompt: `Let $f(x) = ${fText}$. Find $f'(${c})$.`,
     hints: ['Differentiate first using the chain rule, then substitute.', `$f'(x) = ${a}/(2sqrt(${lin(a, b)}))$`],
     solution: [
       { step: `$f'(x) = 1/2 (${lin(a, b)})^(-1/2) × ${a} = ${a}/(2sqrt(${lin(a, b)}))$`, why: 'Chain rule with a linear inside.' },
-      { step: `$f'(${c}) = ${a}/(2sqrt(${s * s})) = ${ratText(a / (2 * s))}$`, why: `At $x = ${c}$ the inside is ${s * s}, a perfect square.` },
+      { step: `$f'(${c}) = ${a}/(2sqrt(${s * s})) = ${frac(a, 2 * s)}$`, why: `At $x = ${c}$ the inside is ${s * s}, a perfect square.` },
     ],
     meta: meta(D2, { sub: 'Gradient at a point', obj: 1, d: 3, pre: ['index-laws'], min: 2 }),
     bugs: ['omit-inner', 'power-up', 'power-coefficient'],
@@ -547,14 +556,13 @@ const c2Exam2: Template = (seed) => {
   const c = r.int(1, 2);
   const inner = sum([[a, 'x^2'], [b, '']]);
   const fText = `ln(${inner})`;
-  const val = (2 * a * c) / (a * c * c + b);
   return slopeQ({
-    id: id('c2-exam2', seed), template: 'c2-exam2', track: D2, f: fText, a: String(c), value: `${2 * a * c}/${a * c * c + b}`,
+    id: id('c2-exam2', seed), template: 'c2-exam2', track: D2, f: fText, a: String(c), value: frac(2 * a * c, a * c * c + b),
     prompt: `Let $f(x) = ${fText}$. Find $f'(${c})$.`,
     hints: ['Derivative of the inside over the inside.', `$f'(x) = ${term(2 * a, 'x')}/(${inner})$`],
     solution: [
       { step: `$f'(x) = ${term(2 * a, 'x')}/(${inner})$`, why: 'Chain rule with log_e on the outside.' },
-      { step: `$f'(${c}) = ${2 * a * c}/${a * c * c + b} = ${ratText(val)}$`, why: 'Substitute.' },
+      { step: `$f'(${c}) = ${2 * a * c}/${a * c * c + b} = ${frac(2 * a * c, a * c * c + b)}$`, why: 'Substitute.' },
     ],
     meta: meta(D2, { sub: 'Gradient at a point', obj: 1, d: 3, pre: ['derivative-toolkit'], min: 2 }),
     bugs: ['omit-inner', 'log-k'],
@@ -885,7 +893,7 @@ const t4Exam1: Template = (seed) => {
   const r = rng(seed);
   const k = r.pick([2, 3]);
   const c = r.int(1, 4);
-  const fText = `${c}e^(${k}x) + x`;
+  const fText = `${c === 1 ? "" : c}e^(${k}x) + x`;
   return lineQ({
     id: id('t4-exam1', seed), template: 't4-exam1', track: D4, f: fText, a: 0, line: 'tangent', marks: 2,
     prompt: `Find the equation of the tangent to the graph of $y = ${fText}$ at the point where $x = 0$.`,
@@ -1005,7 +1013,7 @@ export const TRACKS: TrackContent[] = [
       kind: 'gradient',
       predict: { prompt: 'At $x = 0$, $y = sin(x)$ has gradient 1. What is the gradient of $y = sin(3x)$ at $x = 0$?', options: ['1', '3', '1/3', '0'], correct: 1, reveal: 'It is 3. $sin(3x)$ squeezes sine horizontally by a factor of 3, so it climbs three times as steeply. That factor of 3 is the derivative of the inside, $3x$.' },
       fn: 'sin(3x)', derivative: '3cos(3x)', view: { x: [-3.2, 3.2], y: [-1.6, 1.6], dy: [-3.6, 3.6] },
-      task: 'Trace the tangent along $y = sin(3x)$ and compare the trace with $cos(3x)$, drawn faintly.',
+      task: 'Trace the tangent along $y = sin(3x)$. Watch the height of the gradient trace: $cos(x)$ would only reach 1.',
       notice: 'The trace has the shape of $cos(3x)$ but is three times as tall. The chain rule says exactly that: $d/dx(sin(3x)) = 3cos(3x)$. The inside changes three times as fast as x.',
     },
     learn: {

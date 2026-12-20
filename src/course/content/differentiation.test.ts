@@ -98,3 +98,23 @@ describe('differentiation tracks', () => {
     for (const t of TRACKS) expect(t.exam[0](3).marks + t.exam[1](3).marks, t.id).toBe(3);
   });
 });
+
+describe('presentation of generated questions', () => {
+  const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b));
+  it('gives exact answers in lowest terms, with no unevaluated arithmetic', () => {
+    for (const [name, make] of Object.entries(ALL_TEMPLATES)) {
+      for (let seed = 0; seed < 200; seed++) {
+        const q = make(seed);
+        if (q.answer.kind !== 'number' || !q.answer.exact) continue;
+        const e = q.answer.exact;
+        expect(e, `${name} ${seed}`).not.toMatch(/\*|\/\(/);
+        for (const [, p, r] of e.matchAll(/(\d+)\/(\d+)/g)) expect(gcd(Number(p), Number(r)), `${name} ${seed}: ${e}`).toBe(1);
+      }
+    }
+  });
+  it('never writes a coefficient of 1 in a prompt', () => {
+    for (const [name, make] of Object.entries(ALL_TEMPLATES)) {
+      for (let seed = 0; seed < 200; seed++) expect(make(seed).prompt, `${name} ${seed}`).not.toMatch(/(^|[^\d.])1(e\^|x|sin|cos|tan|ln|sqrt)/);
+    }
+  });
+});

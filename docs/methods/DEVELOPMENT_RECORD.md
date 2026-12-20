@@ -1,0 +1,163 @@
+# Methods course development record
+
+The running record of the VCE Mathematical Methods course: what exists, how it was
+verified, what is weak and what comes next. Update it at the end of every piece of work so
+the next session can resume from here. Newest entries first in the log at the end.
+
+Related documents: [STAGE_A_ASSESSMENT.md](STAGE_A_ASSESSMENT.md) (audit, plan and pilot
+choice), [CURRICULUM.md](CURRICULUM.md) (skill graph), [../METHODS_COURSE.md](../METHODS_COURSE.md)
+(how the course works for students), [VERIFICATION_REPORT.md](VERIFICATION_REPORT.md)
+(latest SymPy run).
+
+## Status at a glance
+
+| Record | Status | Tracks | Templates | Verified by SymPy |
+| --- | --- | --- | --- | --- |
+| 1 Functions toolkit | Planned | 0 of 6 | 0 | n/a |
+| 2 Transformations | Playable (demo) | 4 of 4 | 38 | No: engine tests only (60 seeds per template) |
+| 3 Polynomials | Planned | 0 | 0 | n/a |
+| 4 Exponentials and logarithms | Planned | 0 | 0 | n/a |
+| 5 Circular functions | Planned | 0 | 0 | n/a |
+| 6 Differentiation | **Pilot, awaiting review** | 4 of 4 | 34 | Yes: 850 questions in CI-style run, 20,400 in a one-off run |
+| 7 Using derivatives | Planned (next) | 0 | 0 | n/a |
+| 8 to 13 (probability, integration, statistics) | Planned | 0 | 0 | n/a |
+
+Stage: **B complete, C (your review) pending.** Do not start Stage D (expansion) until the
+pilot is approved.
+
+## How to resume
+
+```bash
+npm install
+npx vitest run                       # all unit and content tests
+npm run typecheck && npm run build   # types and production build
+npx playwright test tests/e2e/course.spec.ts --project=desktop --trace off   # course browser tests
+pip install sympy && npm run verify:maths   # independent SymPy check, writes VERIFICATION_REPORT.md
+```
+
+Code map for the course (`src/course`):
+
+| Path | What it is |
+| --- | --- |
+| `content/curriculum.ts` | Skill graph: 77 skills, objectives, misconceptions with kind and cause, prerequisites. |
+| `content/ids.ts`, `content/records.ts` | Record and track ids, paths, and the registry of playable records. To add a record: add its tracks to `RECORD_TRACKS` and its content to `RECORD_CONTENT`. |
+| `content/differentiation.ts` | The pilot: templates, four tracks, Soundcheck, Checkpoint, replay pool. |
+| `content/slips.ts` | Every named slip: Coach and Examiner text, side-by-side fix, kind, cause. |
+| `content/bank.ts` | Exports generated questions with metadata and verification claims. |
+| `engine/calculus.ts` | Symbolic differentiator and the bug library that generates calculus slips. |
+| `engine/expr.ts`, `engine/check.ts` | Parser, equivalence, line-by-line checking. |
+| `state/progress.ts` | Progress reducer (per-record sets, replays, gold). |
+| `state/diagnosis.ts` | Open slips, targeted practice, prerequisite refreshers, recognition check. |
+| `beats/GradientExploreBeat.tsx` | Calculus explore: trace a tangent and watch the gradient function appear. |
+| `../../scripts/verify_questions.py` | Independent SymPy verifier for the question bank. |
+
+## What the pilot contains
+
+Four tracks, each with the seven beats:
+
+| Track | Explore | Practice ladder (levels 1 to 3) | Catch the slip | Exam check |
+| --- | --- | --- | --- | --- |
+| Derivatives of the standard functions | Trace sin(x)'s gradient: it is cos(x) | powers, roots and reciprocals; sums of e, log_e, sin, cos, tan; exact gradients; solving for a gradient | sign on d/dx cos | mixed-term derivative (2 marks), exact gradient (1) |
+| Chain rule | Gradient of sin(3x) at 0 is 3 | linear insides; e and log_e of polynomials; roots; nested functions; gradient at a point | left out the inner derivative | polynomial inside (2), log_e gradient (1) |
+| Product and quotient rules | Product of derivatives fails for x sin(x) | x^n e^(kx), x^n sin and cos, linear quotients, e^x/x and log_e(x)/x, products with chains, stationary points | quotient numerator reversed | quotient (2), exact gradient (1) |
+| Tangents and normals | Horizontal tangents of x^3 - 3x | tangents to polynomials and transcendental curves, normals, parallel tangents, axis intercepts | normal gradient not inverted | tangent (2), normal (1) |
+
+Plus prerequisite warm-ups (index form, exact values, perpendicular gradients), a
+Soundcheck, an 18-minute Checkpoint (pass at 75%) and replays drawn across records.
+
+Each generated question carries: subtopic, learning objective (from the skill graph),
+difficulty 1 to 5, prerequisite skills, technology (Exam 1 or Exam 2), estimated minutes,
+hints, a worked solution with reasons, every slip it can name, and a verification claim.
+
+## Verification status
+
+| Check | Scope | Result (latest) |
+| --- | --- | --- |
+| Generation-time self-check | Every question: the stated answer must equal the engine's derivative, or the template throws | Enforced |
+| Content tests (`differentiation.test.ts`) | 34 templates x 80 seeds: maths text parses, metadata valid, right answer accepted (also in f'(x) = and point-gradient forms), every slip named, slips distinct, enough variety, exact answers in lowest terms | 99 content tests pass |
+| SymPy (`npm run verify:maths`) | 850 questions (25 seeds x 34 templates): derivatives, values, lines, intercepts, gradient points re-derived symbolically; every slip confirmed wrong; well-posedness (a unique answer) checked | All claims verified |
+| SymPy, wide run | 600 seeds x 34 templates, 20,400 questions (one-off, 6.5 minutes) | All claims verified (20 December) |
+| Mutation test of the verifier | 6 deliberately corrupted questions, one per claim kind | All 6 flagged |
+| Diagnosis tests | Open slips, targeting, recognition check | 14 tests pass |
+| Browser tests | Course map, Prove it, practice feedback, Differentiation record, keyboard-only gradient trace, What to work on | 5 of 5 pass |
+
+Not verified by machine: the prose (key ideas, worked-example reasons, Rival, Classmate
+and Coach texts). These were checked by reading, once by the author and once in an audit
+pass (log, 20 December). They need a teacher's review.
+
+## Known weaknesses and open issues
+
+Honest list, most important first.
+
+1. **Study design text not re-read.** The VCAA site was unreachable from the build
+   environment. Alignment is from knowledge of the 2023 study design; items flagged
+   `verify: true` in `curriculum.ts` need checking against the published PDF.
+2. **No teacher review yet** of the pilot's prose and of the slip taxonomy.
+3. **First practice question is not half done in Differentiation.** Transformations has
+   faded first questions; Differentiation's first question is a full question (the beat
+   now says so honestly). Adding faded variants is on the list.
+4. **Transformations is not covered by SymPy.** Its claims are graph and mapping based;
+   it needs new claim kinds.
+5. **Students cannot write sec.** `sec^2(3x)` is refused with a message; VCE Methods writes
+   `1/cos^2(3x)` (now accepted, as is `cos²(3x)`), so this matches the course's notation.
+6. **Progress is device-only.** Diagnosis cannot follow a student across devices, and no
+   teacher view exists. Changing this touches the production database and needs approval.
+7. **Recognition check is a heuristic** (multiple-choice first-try rate at least 75% and at
+   least 35 points above written answers, three of each minimum). It has not been tested on
+   real students.
+8. **Diagnosis counts a right answer from an unknown template** (from an old save) as
+   evidence that a slip is fixed, so a slip can never get stuck open. This is deliberate.
+9. **Bundle:** the shared course content chunk is about 214 kB; split per record before
+   adding more.
+
+## Design decisions
+
+- **Engine decides, AI explains.** Unchanged from the demo. The AI never marks.
+- **Slips are generated, not typed.** The calculus bug library applies one wrong rule at a
+  time, so every misconception the course names is one the checker can detect, and
+  verification can prove each slip answer differs from the right one.
+- **Two independent checks of the maths.** The app's own engine (sampling) and SymPy
+  (symbolic) are separate implementations; a bug would have to exist in both.
+- **A slip closes after two right answers that could have caught it,** not any two right
+  answers. Otherwise easy questions would "fix" a quotient-rule slip.
+- **Targeted practice stays within one level** of the adaptive level, so chasing a slip
+  never jumps a student to questions far above them.
+- **Kinds of slip are shown to students** in plain words (an idea to rethink, a step to
+  tighten, a notation mark, an earlier skill to refresh) because the right response differs.
+- **Exam notation:** log_e(x) is rendered with a subscript e; students may type ln, loge or
+  log_e. f'(x) and dy/dx are both accepted as left-hand sides.
+- **Records sequence:** discrete and binomial distributions move before integration (see
+  CURRICULUM.md for the reasoning).
+
+## Next steps (after your review)
+
+1. Fix anything the review finds.
+2. Faded first questions for each Differentiation track.
+3. Using derivatives (record 7), reusing the differentiator; add SymPy claim kinds for
+   stationary points and nature.
+4. (Done on this branch: CI now runs the SymPy check on every push.)
+5. Then the plan in STAGE_A_ASSESSMENT.md section 4.
+
+## Log
+
+### 20 December 2026: audit pass and documentation
+
+- The independent audit agent ran out of budget before reporting; its probe script was
+  recovered and the audit completed by hand. Findings fixed:
+  - `cos^2(3x)` and `cos²(3x)` were refused by the parser; now read as `(cos(3x))^2`.
+  - Exact answers shown unsimplified (`4/(2*2)`, `8/10`) in two templates; now in lowest
+    terms, with a test over all templates.
+  - A prompt showed `1e^(2x)`; coefficient 1 now omitted, with a test.
+  - The chain rule explore promised a faint comparison curve that was not drawn; text fixed.
+  - SymPy wide run: 20,400 questions (600 seeds per template), all claims verified.
+  - Probed equivalent student forms (factorised and expanded products, `sin x` without
+    brackets, `log_e`, `sin/cos` for `tan`, point-gradient lines): all accepted.
+- Wrote STAGE_A_ASSESSMENT.md and this record.
+
+### 18 December 2026: pilot built
+
+- Curriculum skill graph (77 skills), Differentiation record (4 tracks, 34 templates),
+  bug-library differentiator, question metadata, SymPy verifier, multi-record app,
+  gradient-tracing explore, slip kinds and causes in feedback, diagnosis and targeted
+  practice, browser checks and fixes (f'(a) rendering, accessible record links,
+  keyboard-operable trace).
