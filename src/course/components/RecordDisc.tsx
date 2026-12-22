@@ -1,6 +1,7 @@
 // The record for one topic. Each track is a band of grooves: an empty groove until it is
-// played, black once pressed, dusty when a replay is due, gold once it survives one.
-import type { TrackState } from '../state/progress';
+// played, dotted while it is still to be proven, black once pressed, dusty when a replay is
+// due, gold once it survives one.
+import type { TrackState } from '../state/standing';
 
 export interface DiscTrack { title: string; state: TrackState; progress?: number }
 
@@ -10,7 +11,7 @@ export function RecordDisc({ title, side = 'Side A', tracks, spinning, size = 'l
   const outer = 96;
   const inner = 44;
   const band = (outer - inner) / tracks.length;
-  const label = tracks.map((t, i) => `track ${i + 1}, ${t.title}: ${t.state === 'new' ? 'not started' : t.state === 'playing' ? 'in progress' : t.state}`).join('; ');
+  const label = tracks.map((t, i) => `track ${i + 1}, ${t.title}: ${t.state === 'new' ? 'not started' : t.state === 'playing' ? 'in progress' : t.state === 'returning' ? 'worked through, coming back' : t.state}`).join('; ');
   return (
     <div className={`record-disc is-${size} ${spinning ? 'is-spinning' : ''}`} role="img" aria-label={`${title} record. ${label}.`}>
       <svg viewBox={`${-R} ${-R} ${R * 2} ${R * 2}`}>

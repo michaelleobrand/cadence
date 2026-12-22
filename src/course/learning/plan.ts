@@ -11,7 +11,8 @@
 // Gong 2013), and students who came back after longer gaps did better (Kai et al. 2018).
 //
 // The same rules are run forward day by day to see when the lessons will be finished.
-// That projection assumes reviews go well, so it is a best case, and the page says so.
+// The forecast is for a typical run, with one return visit to each new lesson, and the page
+// says that it is a forecast.
 import { TRACK_CONTENT } from '../content/records';
 import { recordOfTrack } from '../content/ids';
 import type { RecordId, TrackId } from '../content/types';
@@ -75,9 +76,11 @@ function worldOf(i: PlanInput): World {
     const secure = standing(i.learner, p.track) === 'secure' || standing(i.learner, p.track) === 'gold';
     if (p.beat < 8 && !p.pressed) left.set(p.track, { minutes: TRACK_CONTENT[p.track].minutes * (1 - Math.max(0, p.beat - 1) / 7), started: p.beat > 0, recheckAt: null, usable: false });
     // Worked through, but the evidence does not (or no longer) says it is secure.
-    else if (!secure && i.learner.skills.has(p.track)) {
-      const s = i.learner.skills.get(p.track)!;
-      left.set(p.track, { minutes: PLAN.recheckMinutes, started: true, recheckAt: s.memory ? dueAt(s.memory) : addDays(s.at, MEMORY.retryDays), usable: worksInSupport(i.learner, p.track, i.now) >= WEAK });
+    else if (!secure) {
+      const s = i.learner.skills.get(p.track);
+      // With no evidence at all (a lesson finished before evidence was kept), check it now.
+      const recheckAt = !s ? i.now : s.memory ? dueAt(s.memory) : addDays(s.at, MEMORY.retryDays);
+      left.set(p.track, { minutes: PLAN.recheckMinutes, started: true, recheckAt, usable: worksInSupport(i.learner, p.track, i.now) >= WEAK });
     }
     if (left.has(p.track)) { const w = weakPrerequisite(i.learner, p.track, i.now); if (w) refresh.set(p.track, w.skill); }
   }
@@ -97,6 +100,15 @@ export function wantsReview(m: Memory, at: number, examAt: number | null): boole
 }
 
 /**
+ * Skills to review on a day, the most faded first. An earlier skill that another review
+ * uses anyway comes along with it and needs no question of its own.
+ */
+export function dueReviews(memory: Iterable<readonly [SkillCode, Memory]>, at: number, examAt: number | null): { due: SkillCode[]; needed: SkillCode[] } {
+  const due = [...memory].filter(([, m]) => wantsReview(m, at, examAt)).sort((a, b) => recall(a[1], at) - recall(b[1], at) || (a[0] < b[0] ? -1 : 1)).map(([k]) => k);
+  return { due, needed: due.filter((k) => !due.some((other) => other !== k && ancestors(other).get(k) === 1 && itemsAbout(other).some((i) => i.supports.includes(k)))) };
+}
+
+/**
  * The next lesson to work on: one that is due to be checked again (one a day while there
  * is new work), then one already started, then the next in teaching order. A lesson waits
  * for the lessons it rests on until they are at least good enough to use.
@@ -112,18 +124,20 @@ function nextLesson(w: World, at: number, oneOnly: boolean): TrackId | null {
   return fresh.find((t) => w.left.get(t)!.started) ?? fresh[0] ?? again.find((t) => !w.left.get(t)!.usable) ?? null;
 }
 
-function planDay(w: World, at: number, budget: number, examAt: number | null): DayPlan {
+function planDay(w: World, at: number, minutes: number, spent: number, examAt: number | null): DayPlan {
+  const budget = Math.max(0, minutes - spent);
+  /** On a short day a little time is still worth using. The last minutes of a longer one are not worth starting something in. */
+  const short = (block: number) => spent === 0 && minutes < block;
   const blocks: Block[] = [];
   let left = budget;
   const revising = examAt !== null && daysBetween(at, examAt) <= PLAN.revisionDays;
 
-  // ---- reviews: the most faded first. An earlier skill used by another review today comes along with it.
-  // A lesson that is not secure gets a proper recheck below instead.
-  const due = [...w.memory].filter(([k, m]) => !w.left.has(k as TrackId) && wantsReview(m, at, examAt)).sort((a, b) => recall(a[1], at) - recall(b[1], at) || (a[0] < b[0] ? -1 : 1)).map(([k]) => k);
-  const needed = due.filter((k) => !due.some((other) => other !== k && ancestors(other).get(k) === 1 && itemsAbout(other).some((i) => i.supports.includes(k))));
+  // ---- reviews. A lesson that is not secure gets a proper recheck below instead.
+  const { due, needed } = dueReviews([...w.memory].filter(([k]) => !w.left.has(k as TrackId)), at, examAt);
   const share = w.left.size && !revising ? PLAN.reviewShare : 1;
   const fit = Math.floor((left * share) / PLAN.reviewMinutes + 1e-9);
-  const reviewing = needed.slice(0, budget > 0 ? Math.max(1, fit) : 0);
+  // A short day still gets one review, but not the last few seconds of a finished one.
+  const reviewing = needed.slice(0, left >= PLAN.reviewMinutes / 2 ? Math.max(1, fit) : 0);
   if (reviewing.length) {
     blocks.push({ kind: 'review', skills: reviewing, minutes: Math.min(left, Math.ceil(reviewing.length * PLAN.reviewMinutes)) });
     left -= blocks[0].minutes;
@@ -144,23 +158,26 @@ function planDay(w: World, at: number, budget: number, examAt: number | null): D
       w.refresh.delete(track);
       w.memory.set(weak, remembered(w.memory.get(weak) ?? null, at));
     }
-    const minutes = Math.min(left, Math.ceil(job.minutes));
-    // Too little time to start something new, unless this is all the time there is today.
-    if (minutes <= 0 || (minutes < Math.min(PLAN.lessonBlock, Math.ceil(job.minutes)) && blocks.length > 0)) break;
-    const finishes = minutes >= Math.ceil(job.minutes);
+    const time = Math.min(left, Math.ceil(job.minutes));
+    // Too little time to start something, unless this is all the time there is today.
+    if (time <= 0 || (time < Math.min(PLAN.lessonBlock, Math.ceil(job.minutes)) && (blocks.length > 0 || !short(PLAN.lessonBlock)))) break;
+    const finishes = time >= Math.ceil(job.minutes);
     if (job.recheckAt !== null) rechecked = true;
-    blocks.push(job.recheckAt !== null ? { kind: 'recheck', track, minutes } : { kind: 'lesson', track, minutes, resume: job.started, finishes });
-    left -= minutes;
+    blocks.push(job.recheckAt !== null ? { kind: 'recheck', track, minutes: time } : { kind: 'lesson', track, minutes: time, resume: job.started, finishes });
+    left -= time;
     if (finishes) {
-      w.left.delete(track);
+      // Most new lessons need a return visit before they are secure, so the forecast allows
+      // one. In simulation, leaving it out made the finishing date a third too early.
+      if (job.recheckAt === null) w.left.set(track, { minutes: PLAN.recheckMinutes, started: true, recheckAt: addDays(at, MEMORY.first), usable: true });
+      else w.left.delete(track);
       for (const [t, k] of w.refresh) if (k === track) w.refresh.delete(t);
       w.memory.set(track, remembered(w.memory.get(track) ?? null, at));
-    } else { w.left.set(track, { ...job, minutes: job.minutes - minutes, started: true }); break; }
+    } else { w.left.set(track, { ...job, minutes: job.minutes - time, started: true }); break; }
   }
 
   // ---- mixed exam practice, once the lessons are done or the exam is close
   const records = [...new Set(w.order.filter((t) => w.memory.has(t)).map(recordOfTrack))];
-  if (left > 0 && left >= Math.min(PLAN.examBlock, budget) && records.length && (revising || !nextLesson(w, at, rechecked && !revising))) {
+  if (left > 0 && (left >= PLAN.examBlock || (blocks.length === 0 && short(PLAN.examBlock))) && records.length && (revising || !nextLesson(w, at, rechecked && !revising))) {
     blocks.push({ kind: 'exam', record: records[w.examTurn % records.length], minutes: left });
     w.examTurn += 1;
   }
@@ -174,8 +191,7 @@ export function planDays(i: PlanInput, days: number): DayPlan[] {
   for (let d = 0; d < days; d++) {
     const at = d === 0 ? i.now : addDays(i.now, d);
     if (i.examAt !== null && startOfDay(at) >= startOfDay(i.examAt)) break;
-    const budget = Math.max(0, i.minutes[new Date(at).getDay()] - (d === 0 ? i.spent ?? 0 : 0));
-    out.push(planDay(w, at, budget, i.examAt));
+    out.push(planDay(w, at, i.minutes[new Date(at).getDay()], d === 0 ? i.spent ?? 0 : 0, i.examAt));
   }
   return out;
 }
@@ -202,7 +218,7 @@ export function outlook(i: PlanInput): Outlook {
     for (let d = 0; d < HORIZON; d++) {
       const at = d === 0 ? i.now : addDays(i.now, d);
       if (i.examAt !== null && startOfDay(at) >= startOfDay(i.examAt)) return null;
-      planDay(w, at, Math.max(0, minutes[new Date(at).getDay()] - (d === 0 ? i.spent ?? 0 : 0)), i.examAt);
+      planDay(w, at, minutes[new Date(at).getDay()], d === 0 ? i.spent ?? 0 : 0, i.examAt);
       if (!w.left.size) return at;
     }
     return null;

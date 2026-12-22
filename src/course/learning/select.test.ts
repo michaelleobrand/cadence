@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { DIAGNOSTIC, EXAM_CHECK, PRACTICE, SELECT } from './params';
+import { DIAGNOSTIC, EXAM_CHECK, MASTERY, PRACTICE, SELECT } from './params';
 import type { AnswerEvent } from './events';
-import { type Learner, emptyLearner, learnerFrom, step } from './learner';
+import { type Learner, emptyLearner, judge, learnerFrom, standing, step } from './learner';
 import { diagnose, recognitionGap, suspect, weakPrerequisite } from './diagnose';
 import { allItems, itemById, itemsAbout } from './items';
-import { type Pick, chooseMixed, choosePractice, chooseReview, expectedGain, interleave, mix, nextInDiagnostic, nextInExam, practiceEnough, scoreForPractice } from './select';
+import { type Asked, type Pick, chooseMixed, choosePractice, chooseReview, expectedGain, interleave, mix, nextInDiagnostic, nextInExam, practiceEnough, replaySkills, scoreForPractice } from './select';
 import type { SlipId, TrackId } from '../content/types';
+import { TRACK_ORDER } from '../content/ids';
 
 const T0 = Date.UTC(2027, 1, 1);
 type Row = readonly [item: string, score: number, slip?: SlipId];
@@ -19,6 +20,22 @@ const now = () => T0 + n * 60_000;
 const answer = (l: Learner, p: Pick, score: number, slip?: SlipId) => step(l, event(p.item.id, score, slip, { seed: p.seed }));
 const repeat = (rows: readonly Row[], times: number) => Array.from({ length: times }, () => rows).flat();
 const strong: Row[] = [['c1-linear', 1], ['c2-trans', 1], ['c3-root', 1], ['c4-nested', 1], ['c5-slope', 1]];
+
+describe('reviewing an earlier skill', () => {
+  it('shows it on a second kind of question before calling it done', () => {
+    let l = emptyLearner(); const seen: string[] = [];
+    for (let i = 0; i < 3; i++) { const p = chooseReview(l, 'composite', now()); seen.push(p.item.id); l = answer(l, p, 1); }
+    expect(new Set(seen.slice(0, 2)).size).toBe(2);
+    expect(judge(l, 'composite').missing).not.toContain('variety');
+  });
+  it('leaves no skill that can never be secure', () => {
+    for (const skill of new Set(allItems().map((i) => i.target))) {
+      let l = emptyLearner();
+      for (let i = 0; i < 12; i++) l = answer(l, chooseReview(l, skill, now()), 1);
+      expect(judge(l, skill), skill).toMatchObject({ secure: true });
+    }
+  });
+});
 
 describe('choosing a practice question', () => {
   it('starts easy, gets harder with success, and eases off after misses', () => {
@@ -88,13 +105,20 @@ describe('choosing a practice question', () => {
 
 describe('the exam check', () => {
   const run = (l: Learner, score: (i: number) => number) => {
-    const asked: string[] = [];
-    for (;;) { const e = nextInExam(l, 'chain-rule', asked, now()); if (e.done) return { ...e, asked }; asked.push(e.pick.item.id); l = answer(l, e.pick, score(asked.length)); }
+    const asked: Asked[] = [];
+    for (;;) { const e = nextInExam(l, 'chain-rule', asked, now()); if (e.done) return { ...e, asked: asked.map((a) => a.item) }; const got = score(asked.length + 1); asked.push({ item: e.pick.item.id, right: got === 1 }); l = answer(l, e.pick, got); }
   };
   it('is short for a student who is clearly ready', () => {
     const r = run(from(repeat(strong, 2)), () => 1);
     expect(r).toMatchObject({ pass: true });
     expect(r.asked).toHaveLength(EXAM_CHECK.min);
+  });
+  it('asks one more question for every miss, so a pass always rests on more right than wrong', () => {
+    const r = run(from(repeat(strong, 6)), (i) => (i === 1 ? 0 : 1));
+    expect(r.asked.length).toBeGreaterThanOrEqual(EXAM_CHECK.min + 1);
+    expect(r.pass).toBe(true);
+    // Four misses in six leave no room for a pass, however good the record before.
+    expect(run(from(repeat(strong, 12)), (i) => (i <= 5 ? 0 : 1)).pass).toBe(false);
   });
   it('stops early for one who is clearly not', () => {
     const r = run(from(strong.map(([i]) => [i, 0] as Row)), () => 0);
@@ -106,6 +130,26 @@ describe('the exam check', () => {
     expect(r.asked.length).toBeGreaterThan(EXAM_CHECK.min);
     expect(r.asked.length).toBeLessThanOrEqual(EXAM_CHECK.max);
     expect(r.asked.slice(0, 2)).toEqual(['c2-exam1', 'c2-exam2']);
+  });
+  it('is always passed by a perfect paper, however bad the practice was', () => {
+    for (const track of TRACK_ORDER) {
+      const own = itemsAbout(track).filter((i) => !i.examOnly);
+      let l = from(repeat(own.slice(0, 5).map((i) => [i.id, 0] as Row), 2)); const asked: Asked[] = [];
+      expect(judge(l, track).sure, track).toBeLessThan(MASTERY.notYet);
+      for (;;) { const e = nextInExam(l, track, asked, now()); if (e.done) { expect(e, `${track} after ${asked.length}`).toMatchObject({ pass: true }); break; } asked.push({ item: e.pick.item.id, right: true }); l = step(l, event(e.pick.item.id, 1, undefined, { seed: e.pick.seed, mode: 'exam' })); }
+      expect(asked.length, track).toBeLessThanOrEqual(EXAM_CHECK.max);
+      // One more right answer cannot undo it.
+      expect(standing(step(l, event(asked[0].item, 1, undefined, { mode: 'replay' })), track)).toBe('secure');
+    }
+  });
+  it('is rarely passed by a run of luck', () => {
+    // Six right in a row happens to a student right half the time once in 64 tries.
+    const l = from([]); let x = l;
+    for (let i = 0; i < 5; i++) x = step(x, event('c2-exam1', 1, undefined, { mode: 'exam' }));
+    expect(x.skills.get('chain-rule')!.luck).toBeGreaterThan(MASTERY.run.chance);
+    expect(step(x, event('c2-exam1', 0, undefined, { mode: 'exam' })).skills.get('chain-rule')!.luck).toBe(1);
+    expect(step(x, event('c2-exam1', 1, undefined, { mode: 'exam', hints: 1 })).skills.get('chain-rule')!.luck).toBe(x.skills.get('chain-rule')!.luck);
+    expect(step(x, event('c2-exam1', 1, undefined, { mode: 'practice' })).skills.get('chain-rule')!.luck).toBe(x.skills.get('chain-rule')!.luck);
   });
   it('cannot be passed by two lucky answers after a poor start', () => {
     const r = run(from(repeat([['c1-linear', 0], ['c2-trans', 0], ['c3-root', 0]], 2)), (i) => (i <= 2 ? 1 : 0));
@@ -170,6 +214,17 @@ describe('when to stop practising', () => {
     expect(practiceEnough(ready, 'chain-rule', PRACTICE.minAgain, true)).toBe(true);
     expect(practiceEnough(emptyLearner(), 'chain-rule', PRACTICE.max - 1)).toBe(false);
     expect(practiceEnough(emptyLearner(), 'chain-rule', PRACTICE.max)).toBe(true);
+  });
+});
+
+describe('replays', () => {
+  it('ask once about each due skill, most faded first, up to the limit', () => {
+    const l = from([['t1-rule', 1], ['c1-linear', 1]]);
+    const later = now() + 40 * 864e5;
+    const faded = replaySkills(l, ['translations', 'chain-rule', 'chain-rule', 'no-such-skill'], later);
+    expect([...faded].sort()).toEqual(['chain-rule', 'translations']);
+    expect(replaySkills(l, itemsAbout('chain-rule').map(() => 'chain-rule'), later)).toEqual(['chain-rule']);
+    expect(replaySkills(l, ['translations', 'chain-rule', 'dilations'], later, 2)).toHaveLength(2);
   });
 });
 

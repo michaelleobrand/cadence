@@ -110,6 +110,14 @@ export const MASTERY = {
    * Weighing the first as three times as bad gives 3 / (3 + 1) = 0.75.
    */
   sure: 0.75,
+  /**
+   * A straight run of exam-level answers, with nothing to help and nothing missed, settles
+   * it whatever came before. The running estimate is slow to let go of early misses, and a
+   * student who has since learned it should not be told otherwise after a perfect paper.
+   * The run counts once a student right only `able` of the time would manage it less often
+   * than `chance`: about six written answers in a row.
+   */
+  run: { able: 0.5, chance: 0.025 },
   /** Below this, more questions are very unlikely to end in a pass today. */
   notYet: 0.2,
   /** Different question types that must have been answered right unaided. */

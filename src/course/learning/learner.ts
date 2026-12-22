@@ -25,7 +25,15 @@ export interface SkillState {
   blamed: number;
   /** The part of that blame which has built up since the skill was last asked about directly. */
   suspect: number;
+  /**
+   * The unbroken run of exam-level test answers on this skill, as the chance that a student
+   * who gets only half of them right would have managed it. 1 when there is no run.
+   */
+  luck: number;
+  /** When it became secure. null while it is not, even if it once was. */
   secureAt: number | null;
+  /** The first time it was ever secure. */
+  firstSecureAt: number | null;
   goldAt: number | null;
 }
 
@@ -55,7 +63,7 @@ export function prior(skill: SkillCode): Belief {
   return { ...(SKILL_BY_ID[skill]?.unit === '1/2' ? PRIOR.earlier : PRIOR.course) };
 }
 
-const fresh = (): SkillState => ({ at: 0, memory: null, asked: 0, right: 0, blamed: 0, suspect: 0, secureAt: null, goldAt: null });
+const fresh = (): SkillState => ({ at: 0, memory: null, asked: 0, right: 0, blamed: 0, suspect: 0, luck: 1, secureAt: null, firstSecureAt: null, goldAt: null });
 
 export const emptyLearner = (): Learner => ({
   field: startField(trackedSkills(), prior, SHARED_ABILITY),
@@ -143,6 +151,9 @@ export function step(l: Learner, e: AnswerEvent): Learner {
       asked: s.asked + (target && weight === 1 ? 1 : 0),
       right: s.right + (target && weight === 1 && right ? 1 : 0),
       blamed: s.blamed + blame, suspect: target ? 0 : s.suspect + blame,
+      luck: !right && (target || blame >= 0.5) ? 1
+        : target && right && unaided && !seenBefore && kind === 'test' && (item.examOnly || item.level >= MASTERY.writtenLevel)
+          ? s.luck * (item.guess + (1 - item.guess) * MASTERY.run.able) : s.luck,
     });
   });
 
@@ -170,10 +181,11 @@ export function step(l: Learner, e: AnswerEvent): Learner {
     const s = next.get(k)!;
     const ok = judge(out, k);
     const gap = l.skills.get(k)?.at ? now - l.skills.get(k)!.at : 0;
-    const secureAt = s.secureAt === null ? (ok.secure ? now : null) : ok.sure < 0.5 ? null : s.secureAt;
+    // Only a wrong answer can take it away.
+    const secureAt = s.secureAt === null ? (ok.secure ? now : null) : !right && ok.sure < 0.5 ? null : s.secureAt;
     const goldNow = right && unaided && k === item.target && s.secureAt !== null && gap >= MASTERY.goldDays * DAY
       && ableNow(out, k, MASTERY.goldAble) >= MASTERY.sure;
-    next.set(k, { ...s, secureAt, goldAt: secureAt === null ? null : s.goldAt ?? (goldNow ? now : null) });
+    next.set(k, { ...s, secureAt, firstSecureAt: s.firstSecureAt ?? secureAt, goldAt: secureAt === null ? null : s.goldAt ?? (goldNow ? now : null) });
   }
   return out;
 }
@@ -183,7 +195,7 @@ export const learnerFrom = (events: readonly AnswerEvent[]): Learner => inOrder(
 // ---------------------------------------------------------------- mastery
 
 export interface Judgement {
-  /** Chance the student can do routine exam questions on this skill at least 70% of the time. */
+  /** Chance the student can do routine exam questions on this skill often enough (`MASTERY.able`). */
   sure: number;
   secure: boolean;
   /** What is still missing, for telling the student. */
@@ -221,8 +233,9 @@ export function judge(l: Learner, skill: SkillCode): Judgement {
   const sure = ableNow(l, skill, MASTERY.able);
   const good = [...l.items].filter(([id, r]) => r.right && itemById(id)?.target === skill).map(([id]) => itemById(id)!);
   const missing: Judgement['missing'] = [];
-  if (sure < MASTERY.sure) missing.push('evidence');
-  if (good.length < MASTERY.templates) missing.push('variety');
+  if (sure < MASTERY.sure && stateOf(l, skill).luck > MASTERY.run.chance) missing.push('evidence');
+  // Some earlier skills have only one kind of question so far, and nobody can do better than all of them.
+  if (good.length < Math.min(MASTERY.templates, itemsAbout(skill).length)) missing.push('variety');
   // Earlier skills are checked with short written questions, so only lessons need exam level.
   if (!good.some((i) => !i.choice && (i.level >= MASTERY.writtenLevel || !isTrackId(skill)))) missing.push('written');
   if ([...l.suspicions].some(([slip, x]) => levelOf(x) === 'pattern' && itemById(x.item) && skillBehind(slip, itemById(x.item)!) === skill && practises(skill, slip))) missing.push('misconception');

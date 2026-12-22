@@ -30,6 +30,7 @@ const KEYS: Record<InputKind, { label: string; insert: string; back?: number; ar
     { label: '(', insert: '(', aria: 'round bracket open' },
     { label: ')', insert: ')', aria: 'round bracket close' },
     { label: '∞', insert: '∞', aria: 'infinity' },
+    { label: '∪', insert: ' ∪ ', aria: 'union, to join two intervals' },
     { label: 'ℝ', insert: 'R', aria: 'all real numbers' },
     { label: 'ℝ \\ { }', insert: 'R \\ {}', back: 1, aria: 'real numbers except' },
   ],

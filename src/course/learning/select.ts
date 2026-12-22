@@ -5,7 +5,7 @@ import { RECORD_TRACKS } from '../content/ids';
 import type { RecordId, SlipId, TrackId } from '../content/types';
 import { DIAGNOSTIC, EXAM_CHECK, MASTERY, PRACTICE, SELECT } from './params';
 import { type Item, allItems, itemById, itemsAbout, supportsOfLesson } from './items';
-import { type Learner, judge, partsOf, predict, stateOf } from './learner';
+import { type Learner, judge, partsOf, predict, recallNow, stateOf } from './learner';
 import { RECOGNITION_SURE, STRONG, recognitionGap, suspect, weakPrerequisite, worksInSupport } from './diagnose';
 import { activeSuspicions } from './misconceptions';
 import { beliefIn, update } from './model';
@@ -104,11 +104,18 @@ function recovering(l: Learner, track: TrackId, now: number): { skill: SkillCode
   return null;
 }
 
-/** One question to review a skill: written if possible, a type not used lately, and hard enough to need recalling. */
+/**
+ * One question to review a skill: written if possible, hard enough to need recalling, and
+ * a type not used last time. If the skill has only been shown on one kind of question so
+ * far, a kind not yet answered right comes first.
+ */
 export function chooseReview(l: Learner, skill: SkillCode, now: number): Pick {
   const pool = itemsAbout(skill);
+  const last = l.recent.at(-1);
+  const unshown = judge(l, skill).missing.includes('variety') ? pool.filter((i) => !l.items.get(i.id)?.right) : [];
   const written = pool.filter((i) => !i.choice && i.level >= 2);
-  const best = scoreForPractice(l, written.length ? written : pool, now)[0];
+  const from = [unshown.filter((i) => !i.choice && i.id !== last), unshown.filter((i) => i.id !== last), written.filter((i) => i.id !== last), written, pool].find((p) => p.length)!;
+  const best = scoreForPractice(l, from, now)[0];
   return { item: best.item, seed: seedFor(l, best.item), chance: best.chance, reason: { code: 'review', skill } };
 }
 
@@ -157,16 +164,24 @@ export function interleave<T>(groups: readonly T[][]): T[] {
 
 export type ExamStep = { done: false; pick: Pick } | { done: true; pass: boolean; sure: number; missing: ReturnType<typeof judge>['missing'] };
 
+/** One question already answered in this check. */
+export interface Asked { item: string; right: boolean }
+
 /**
  * The exam check for a lesson: exam questions, one at a time, until Cadence is sure either
- * way. `asked` is what this check has asked so far. A fixed two-question test passes a
+ * way. `answered` is what this check has asked so far. A fixed two-question test passes a
  * student who is right 40% of the time more often than not within three tries; this one
- * uses everything known about the student, and asks more only when it matters.
+ * uses everything known about the student, and asks more only when it matters. A miss
+ * always earns one more question before a pass, so nobody passes on a failed paper.
  */
-export function nextInExam(l: Learner, track: TrackId, asked: readonly string[], now: number, limits: { min: number; max: number } = EXAM_CHECK): ExamStep {
+export function nextInExam(l: Learner, track: TrackId, answered: readonly Asked[], now: number, limits: { min: number; max: number } = EXAM_CHECK): ExamStep {
   const j = judge(l, track);
+  const asked = answered.map((x) => x.item);
   const n = asked.length;
-  if (n >= limits.min && (j.secure || j.sure <= MASTERY.notYet || n >= limits.max)) return { done: true, pass: j.secure, sure: j.sure, missing: j.missing };
+  const misses = answered.filter((x) => !x.right).length;
+  // Nobody is sent away as not ready while every answer has been right.
+  const hopeless = misses > 0 && j.sure <= MASTERY.notYet;
+  if (n >= limits.min && ((j.secure && n >= limits.min + misses) || hopeless || n >= limits.max)) return { done: true, pass: j.secure && n >= limits.min + misses, sure: j.sure, missing: j.missing };
   const own = TRACK_CONTENT[track].exam.map((m) => itemById(m(1).template)!);
   const more = itemsAbout(track).filter((i) => !i.examOnly && !i.choice && i.level >= MASTERY.writtenLevel);
   const next = own.find((i) => !asked.includes(i.id))
@@ -203,4 +218,13 @@ export function nextInDiagnostic(l: Learner, record: RecordId, asked: readonly s
     .sort((a, b) => b.gain - a.gain || (a.item.id < b.item.id ? -1 : 1))[0];
   if (!best) return { done: true };
   return { done: false, pick: { item: best.item, seed: seedFor(l, best.item), chance: predict(l, best.item, now), reason: { code: 'measure', skill: best.item.target } } };
+}
+
+// ---------------------------------------------------------------- replays
+
+export const REPLAY_MAX = 6;
+
+/** What a replay asks: one question for each skill that is due, the most faded first. Different skills each time, so the topics are mixed. */
+export function replaySkills(l: Learner, due: readonly SkillCode[], now: number, max = REPLAY_MAX): SkillCode[] {
+  return [...new Set(due)].filter((k) => itemsAbout(k).length > 0).sort((a, b) => recallNow(l, a, now) - recallNow(l, b, now) || (a < b ? -1 : 1)).slice(0, max);
 }

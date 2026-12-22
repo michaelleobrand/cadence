@@ -1,5 +1,7 @@
 // Beat 5: the Rival shows a confident solution with exactly one slip from the examiner
 // reports. Find the line, name the slip, and the Rival concedes and says what it costs.
+// Spotting someone else's slip is good practice but is not kept as evidence: it does not
+// show that the student can do the question.
 import { useMemo, useState } from 'react';
 import { Check, Search } from 'lucide-react';
 import type { TrackContent } from '../content/types';
@@ -7,12 +9,10 @@ import { SLIPS } from '../content/slips';
 import { Rich } from '../components/MathView';
 import { PartNote } from '../components/Feedback';
 import { useAi } from '../ai/client';
-import { useCourseState } from '../state/CourseProvider';
 import { playSfx } from '../../audio/sfx';
 
 export function RivalBeat({ track, onNext }: { track: TrackContent; onNext: () => void }) {
   const ai = useAi();
-  const { dispatch, now } = useCourseState();
   const r = track.rival;
   const names = useMemo(() => {
     const opts = [...r.options];
@@ -47,8 +47,6 @@ export function RivalBeat({ track, onNext }: { track: TrackContent; onNext: () =
       playSfx('correct');
     }
     setNamed(true);
-    const clean = lineTries.length === 0 && tries.length === 0 && !wrong;
-    dispatch({ type: 'attempt', attempt: { at: now(), track: track.id, template: `rival-${track.id}`, mode: 'practice', correct: !wrong, firstTry: clean && !narrow, hints: narrow ? 1 : 0 } });
     if (ai.status.live) {
       setLive({ text: null, pending: true });
       const reply = await ai.call({ role: 'rival', question: r.question, solution: [...r.lines.slice(0, r.slipLine), r.fixLine], slip: { name: SLIPS[r.slip].name, preset: r.concession }, extra: { wrongLine: r.lines[r.slipLine], examiner: SLIPS[r.slip].examiner } });

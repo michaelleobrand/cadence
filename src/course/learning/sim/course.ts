@@ -9,7 +9,7 @@ import { DAY } from '../params';
 import type { AnswerEvent, EventMode } from '../events';
 import { type Item, allItems, itemById } from '../items';
 import { type Learner, emptyLearner, standing, step } from '../learner';
-import { type Pick, chooseMixed, choosePractice, chooseReview, nextInExam, practiceEnough } from '../select';
+import { type Asked, type Pick, chooseMixed, choosePractice, chooseReview, nextInExam, practiceEnough } from '../select';
 import { type LessonProgress, planDays } from '../plan';
 import type { SkillCode } from '../skills';
 import { type Random, Student, random } from './student';
@@ -22,6 +22,8 @@ export interface Result {
   pressed: number;
   wrongly: number;
   questions: number;
+  /** Study day on which each lesson was finished. */
+  finishedOn: number[];
   /** Minutes by activity. */
   spent: Record<string, number>;
 }
@@ -71,6 +73,7 @@ export function runNew(s: Student, sc: Scenario, watch?: (l: Learner, e: AnswerE
   const examAt = START + (sc.days + sc.gap) * DAY;
   const clock: Clock = { t: START, left: 0, questions: 0, spent: {} };
   let wrongly = 0; let id = 0;
+  const finishedOn: number[] = [];
   const ask = (p: Pick, track: TrackId, mode: EventMode, feedback = true) => {
     spend(clock, mode === 'practice' ? p.reason.code : mode === 'refresher' ? p.reason.code : mode, p.item.minutes); clock.questions += 1; id += 1;
     const a = s.answer(p.item, p.seed, clock.t);
@@ -83,7 +86,7 @@ export function runNew(s: Student, sc: Scenario, watch?: (l: Learner, e: AnswerE
   };
   /** A lesson is finished when it has been worked through and the evidence, from any unaided work, says it is secure. */
   const credit = () => {
-    for (const p of lessons.values()) if (p.beat === 8 && !p.pressed && ['secure', 'gold'].includes(standing(l, p.track))) { p.pressed = true; if (ableAt(s, p.track, clock.t) < 0.55) wrongly += 1; }
+    for (const p of lessons.values()) if (p.beat === 8 && !p.pressed && ['secure', 'gold'].includes(standing(l, p.track))) { p.pressed = true; finishedOn.push(Math.round((clock.t - START) / DAY)); if (ableAt(s, p.track, clock.t) < 0.55) wrongly += 1; }
   };
   /** Practice, then the exam check. A lesson that does not pass is left for another day. */
   const work = (track: TrackId) => {
@@ -93,12 +96,11 @@ export function runNew(s: Student, sc: Scenario, watch?: (l: Learner, e: AnswerE
     if (p.beat !== 7) for (let n = 0; clock.left > 0 && !practiceEnough(l, track, n, again); n++) ask(choosePractice(l, track, clock.t), track, 'practice');
     if (clock.left <= 0 || again) return;
     p.beat = 7;
-    const asked: string[] = [];
+    const asked: Asked[] = [];
     for (;;) {
       const e = nextInExam(l, track, asked, clock.t);
       if (e.done) { p.beat = 8; credit(); return; }
-      asked.push(e.pick.item.id);
-      ask(e.pick, track, 'exam', false);
+      asked.push({ item: e.pick.item.id, right: ask(e.pick, track, 'exam', false) });
     }
   };
   const review = (k: SkillCode, mode: EventMode) => ask(chooseReview(l, k, clock.t), TRACK_ORDER.find((t) => t === k) ?? 'chain-rule', mode);
@@ -115,7 +117,7 @@ export function runNew(s: Student, sc: Scenario, watch?: (l: Learner, e: AnswerE
       else for (let end = clock.left - b.minutes; clock.left > Math.max(0, end);) ask(chooseMixed(l, TRACK_ORDER.filter((t) => standing(l, t) !== 'not-seen'), clock.t), 'chain-rule', 'refresher');
     }
   }
-  return { exam: examDay(s, examAt), pressed: [...lessons.values()].filter((p) => p.pressed).length, wrongly, questions: clock.questions, spent: clock.spent };
+  return { exam: examDay(s, examAt), pressed: [...lessons.values()].filter((p) => p.pressed).length, wrongly, questions: clock.questions, finishedOn, spent: clock.spent };
 }
 
 export function runLegacy(s: Student, sc: Scenario, r: Random): Result {
@@ -123,6 +125,7 @@ export function runLegacy(s: Student, sc: Scenario, r: Random): Result {
   const tracks = new Map(TRACK_ORDER.map((t) => [t, { taught: false, pressed: false, level: 1, stage: 0, due: Infinity, last: '' }]));
   const history: { track: TrackId; slip?: SlipId; item: string; right: boolean }[] = [];
   let wrongly = 0;
+  const finishedOn: number[] = [];
   const ask = (item: Item, track: TrackId, feedback = true, on = feedback ? 'practice' : 'exam') => {
     spend(clock, on, item.minutes); clock.questions += 1;
     const a = s.answer(item, Math.floor(r.next() * 1e6), clock.t);
@@ -159,7 +162,7 @@ export function runLegacy(s: Student, sc: Scenario, r: Random): Result {
       if (round % 2 === 0) while (clock.left > 0 && run.length < 6 && !(run.length >= 4 && run.at(-1) && run.at(-2))) run.push(practise(track));
       if (clock.left <= 0) return;
       const marks = TRACK_CONTENT[track].exam.map((e) => itemById(e(1).template)!).reduce((x, i) => x + ask(i, track, false).score * i.marks, 0);
-      if (marks >= 2) { if (ableAt(s, track, clock.t) < 0.55) wrongly += 1; st.pressed = true; st.due = clock.t + 2 * DAY; }
+      if (marks >= 2) { if (ableAt(s, track, clock.t) < 0.55) wrongly += 1; st.pressed = true; finishedOn.push(Math.round((clock.t - START) / DAY)); st.due = clock.t + 2 * DAY; }
     }
   };
   for (let d = 0; d < sc.days; d++) {
@@ -176,5 +179,5 @@ export function runLegacy(s: Student, sc: Scenario, r: Random): Result {
     // The old app had nothing to offer here. Assume the student keeps practising anyway, which is generous.
     while (clock.left > 0 && TRACK_ORDER.every((t) => tracks.get(t)!.pressed)) practise(r.pick(TRACK_ORDER));
   }
-  return { exam: examDay(s, START + (sc.days + sc.gap) * DAY), pressed: [...tracks.values()].filter((t) => t.pressed).length, wrongly, questions: clock.questions, spent: clock.spent };
+  return { exam: examDay(s, START + (sc.days + sc.gap) * DAY), pressed: [...tracks.values()].filter((t) => t.pressed).length, wrongly, questions: clock.questions, finishedOn, spent: clock.spent };
 }

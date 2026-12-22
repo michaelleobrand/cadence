@@ -13,14 +13,14 @@ import { playSfx } from '../../audio/sfx';
 const wordCount = (s: string) => s.trim().split(/\s+/).filter(Boolean).length;
 
 export function TeachBeat({ track, onNext }: { track: TrackContent; onNext: () => void }) {
-  const { state, dispatch } = useCourseState();
+  const { state, dispatch, now } = useCourseState();
   const ai = useAi();
   const t = track.teach;
   const [text, setText] = useState('');
   const [phase, setPhase] = useState<'write' | 'followup' | 'note'>('write');
   const [answer, setAnswer] = useState('');
   const [follow, setFollow] = useState<{ preset: string; live: string | null; pending: boolean } | null>(null);
-  const [note, setNote] = useState(state.tracks[track.id].note ?? '');
+  const [note, setNote] = useState(state.lessons[track.id].note ?? '');
   const [tidy, setTidy] = useState<{ text: string | null; pending: boolean }>({ text: null, pending: false });
   const [nudge, setNudge] = useState<string | null>(null);
 
@@ -61,7 +61,7 @@ export function TeachBeat({ track, onNext }: { track: TrackContent; onNext: () =
   };
 
   const save = () => {
-    dispatch({ type: 'note', track: track.id, note: note.trim() });
+    dispatch({ type: 'note', track: track.id, note: note.trim(), now: now() });
     onNext();
   };
 

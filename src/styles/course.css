@@ -70,6 +70,7 @@
 .rd-track.is-new .rd-band { stroke: rgba(255, 255, 255, 0.03); stroke-dasharray: 1.2 1.6; }
 .rd-track.is-playing .rd-band { stroke: rgba(255, 255, 255, 0.05); }
 .rd-progress { stroke: #0d0907; }
+.rd-track.is-returning .rd-band { stroke: rgba(13, 9, 7, 0.75); stroke-dasharray: 0.9 1.1; }
 .rd-track.is-pressed .rd-band { stroke: #0d0907; }
 .rd-track.is-pressed .rd-groove { stroke: rgba(255, 255, 255, 0.14); }
 .rd-track.is-dusty .rd-band { stroke: #514640; }
@@ -348,6 +349,7 @@
 .track-info p { margin: 0.1rem 0; }
 .state-chip { font-size: 0.72rem; font-weight: 650; text-transform: uppercase; letter-spacing: 0.06em; padding: 0.15rem 0.55rem; border-radius: 1rem; background: rgba(56, 37, 28, 0.07); color: var(--ink-muted); }
 .state-chip.is-playing { background: rgba(167, 80, 48, 0.12); color: var(--terracotta-deep); }
+.state-chip.is-returning { background: rgba(131, 96, 45, 0.16); color: #6a4c20; }
 .state-chip.is-pressed { background: #2a1d17; color: var(--gold); }
 .state-chip.is-dusty { background: rgba(81, 70, 64, 0.16); color: #514640; }
 .state-chip.is-gold { background: linear-gradient(135deg, #f3d58d, #c99a3e); color: #3d2a0c; }
@@ -429,6 +431,32 @@
   .note-edit { border: 0; padding: 0; resize: none; background: none; font-style: italic; }
 }
 
+/* The study plan on the course map. */
+.study-plan { margin-bottom: 1.6rem; }
+.study-plan .card-heading { display: flex; align-items: center; gap: 0.5rem; }
+.study-plan .card-heading svg { width: 1.15rem; height: 1.15rem; color: var(--ochre); }
+.plan-title { font-size: 1.05rem; margin: 0.8rem 0 0.4rem; }
+.plan-today, .plan-week { list-style: none; margin: 0; padding: 0; }
+.plan-block { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 0.6rem 0; border-top: 1px solid var(--border-soft); }
+.plan-block p { margin: 0; }
+.plan-block-title { font-weight: 600; }
+.plan-block-title .fine { font-weight: 400; }
+.plan-block .btn { flex: none; }
+.plan-more { border-top: 1px solid var(--border-soft); padding-top: 0.6rem; margin-top: 0.6rem; }
+.plan-more summary { cursor: pointer; color: var(--terracotta-deep); font-weight: 600; }
+.plan-week { display: grid; gap: 0.35rem; margin: 0.5rem 0; }
+.plan-week li { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: 0.6rem; }
+.plan-day { color: var(--ink-soft); }
+.plan-settings { display: grid; gap: 0.6rem; margin-top: 0.6rem; }
+.plan-settings p { margin: 0; }
+.plan-settings input { font: inherit; padding: 0.35rem 0.5rem; border: 1px solid var(--control-border); border-radius: 0.4rem; background: var(--cream); color: var(--ink); }
+.plan-settings input[type='date'] { max-width: 12rem; }
+.plan-minutes { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.plan-minutes legend { padding: 0; margin-bottom: 0.35rem; }
+.plan-minutes input { width: 4.4rem; }
+.save-notice { padding: 0.7rem 1rem; border-radius: var(--radius-sm); border: 1px solid rgba(167, 80, 48, 0.4); background: rgba(167, 80, 48, 0.08); margin: 0 0 1rem; }
+.working-line.is-kept { opacity: 0.85; }
+
 /* While a course page's code loads (only on the first visit). */
 .course-loading { min-height: 60vh; }
 
@@ -452,4 +480,5 @@
 .work-on-title { font-size: 1rem; margin: 0 0 0.4rem; }
 .work-on-list { margin: 0 0 0.5rem; padding: 0; list-style: none; display: grid; gap: 0.35rem; }
 .work-on-list a { color: var(--terracotta); }
+.work-on-list p { margin: 0.15rem 0 0.1rem !important; }
 .practice-target { margin: -0.3rem 0 0.6rem; }

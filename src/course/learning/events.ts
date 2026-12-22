@@ -32,8 +32,8 @@ export interface AnswerEvent {
   /** Other mistakes that give exactly the same wrong answer. */
   also?: SlipId[];
   seconds?: number;
-  /** How sure the student said they were, 1 to 3. */
-  confidence?: 1 | 2 | 3;
+  /** How sure the student said they were, 1 (not at all) to 4 (very). */
+  confidence?: 1 | 2 | 3 | 4;
   /** Answered with the demo clock moved forward. Never synced. */
   demo?: boolean;
 }

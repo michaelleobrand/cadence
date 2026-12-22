@@ -17,7 +17,7 @@ function knows(rows: { skill: string; days: number; s: number; weak?: boolean }[
   const field = { ...l.field, mean: l.field.mean.map((m, i) => (rows.find((r) => r.skill === l.field.ids[i])?.weak ? -3 : m)) };
   return { ...l, field, skills: new Map(rows.map((r) => [r.skill, {
     at: NOW - r.days * DAY, memory: { s: r.s, at: NOW - r.days * DAY, lapsed: false },
-    asked: 3, right: r.weak ? 0 : 3, blamed: 0, suspect: 0, secureAt: r.weak ? null : NOW - r.days * DAY, goldAt: null,
+    asked: 3, right: r.weak ? 0 : 3, blamed: 0, suspect: 0, luck: 1, secureAt: r.weak ? null : NOW - r.days * DAY, firstSecureAt: null, goldAt: null,
   }])) };
 }
 const input = (o: Partial<PlanInput> = {}, done: TrackId[] = []): PlanInput => ({
@@ -47,8 +47,8 @@ describe('today', () => {
     expect(d.blocks.some((b) => b.kind === 'lesson')).toBe(true);
   });
   it('refreshes a weak earlier skill before the lesson that needs it', () => {
-    const learner = knows([{ skill: 'derivative-toolkit', days: 1, s: 20 }, { skill: 'composite', days: 1, s: 20, weak: true }]);
     const done: TrackId[] = ['translations', 'dilations', 'combining', 'backwards', 'derivative-toolkit'];
+    const learner = knows([...done.map((skill) => ({ skill, days: 1, s: 20 })), { skill: 'composite', days: 1, s: 20, weak: true }]);
     const [d] = planDays(input({ learner, minutes: every(40) }, done), 1);
     expect(kinds(d.blocks).slice(0, 2)).toEqual(['refresh', 'lesson']);
     expect(d.blocks[0]).toMatchObject({ skill: 'composite', forTrack: 'chain-rule' });
@@ -57,6 +57,14 @@ describe('today', () => {
     const learner = (s: number) => knows([{ skill: 'translations', days: 2, s, weak: true }]);
     expect(planDays(input({ learner: learner(1) }, ['translations']), 1)[0].blocks[0]).toMatchObject({ kind: 'recheck', track: 'translations' });
     expect(planDays(input({ learner: learner(20) }, ['translations']), 1)[0].blocks[0]).toMatchObject({ kind: 'lesson' });
+  });
+  it('calls the day done once its time is spent', () => {
+    const learner = knows([{ skill: 'translations', days: 30, s: 5 }]);
+    expect(planDays(input({ learner, spent: 19.8, minutes: Array(7).fill(20) }, ['translations']), 1)[0].blocks).toEqual([]);
+    expect(planDays(input({ learner, spent: 0, minutes: Array(7).fill(2) }, ['translations']), 1)[0].blocks[0]).toMatchObject({ kind: 'review' });
+  });
+  it('checks a lesson finished before evidence was kept, instead of forgetting it', () => {
+    expect(planDays(input({}, ['translations']), 1)[0].blocks[0]).toMatchObject({ kind: 'recheck', track: 'translations' });
   });
   it('goes on past a lesson that is not secure if it is good enough to build on, and waits if it is not', () => {
     // 'combining' rests on translations and dilations.
