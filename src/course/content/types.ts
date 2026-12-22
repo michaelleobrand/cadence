@@ -55,17 +55,20 @@ export type VerifySpec =
 /** A family the engine can draw and transform, or a generic y = f(x). */
 export type FamilyOrGeneric = FamilyId | 'generic';
 
+/** A wrong answer and the mistake behind it. `also` lists other mistakes that give the same answer. */
+export type Wrong<T> = T & { slip: SlipId; also?: SlipId[] };
+
 export type Answer =
   /** A rule y = …, checked by equivalence. Lines of working are checked against `stages`. */
-  | { kind: 'rule'; target: Node; stages: { node: Node; note: string; lhs?: string }[]; slips: { slip: SlipId; node: Node }[]; lhs?: string }
-  | { kind: 'point'; target: [number, number]; slips: { slip: SlipId; point: [number, number] }[] }
-  | { kind: 'range'; target: SetValue; slips: { slip: SlipId; set: SetValue }[] }
-  | { kind: 'mapping'; target: Affine; slips: { slip: SlipId; map: Affine }[] }
+  | { kind: 'rule'; target: Node; stages: { node: Node; note: string; lhs?: string }[]; slips: Wrong<{ node: Node }>[]; lhs?: string }
+  | { kind: 'point'; target: [number, number]; slips: Wrong<{ point: [number, number] }>[] }
+  | { kind: 'range'; target: SetValue; slips: Wrong<{ set: SetValue }>[] }
+  | { kind: 'mapping'; target: Affine; slips: Wrong<{ map: Affine }>[] }
   /** Build a sequence from cards. Any sequence that lands on the same graph is right. */
-  | { kind: 'steps'; family: FamilyOrGeneric; target: Affine; slips: { slip: SlipId; map: Affine }[] }
+  | { kind: 'steps'; family: FamilyOrGeneric; target: Affine; slips: Wrong<{ map: Affine }>[] }
   | { kind: 'choice'; options: string[]; correct: number; slips: (SlipId | null)[] }
   /** `exact` is the answer as course text (such as "ln(3)/2"), for showing it exactly. */
-  | { kind: 'number'; target: number; slips: { slip: SlipId; value: number }[]; exact?: string };
+  | { kind: 'number'; target: number; slips: Wrong<{ value: number }>[]; exact?: string };
 
 /** One row of a worked solution: the step, then the reason. */
 export interface WorkedStep { step: string; why: string; deeper?: string }

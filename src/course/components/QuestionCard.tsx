@@ -78,6 +78,7 @@ const STATUS_LABEL: Record<LineVerdict['status'], string> = {
   final: 'Correct',
   stage: 'Correct step',
   slip: 'Slip',
+  carried: 'Follows, but the slip is still there',
   wrong: 'Does not follow',
   unreadable: 'Unreadable',
 };

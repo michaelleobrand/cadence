@@ -10,7 +10,8 @@ import { type Bug, buggyDerivatives, derivative } from '../engine/calculus';
 import { X, add, mul, num, paren, ratText, sub, tex } from '../engine/build';
 import { type Rng, rng, shuffled, choiceQuestion } from './gen';
 import { SKILL_BY_ID } from './curriculum';
-import type { DifferentiationTrackId, Difficulty, Question, QuestionMeta, SlipId, Template, TrackContent, WorkedStep } from './types';
+import type { DifferentiationTrackId, Difficulty, Question, QuestionMeta, SlipId, Template, TrackContent, WorkedStep, Wrong } from './types';
+import { addWrong } from './wrongAnswers';
 
 const id = (t: string, seed: number) => `${t}-${seed}`;
 
@@ -112,10 +113,10 @@ function derivQ(o: Base & { f: string; answer: string; prompt?: string; bugs?: B
   const f = parse(o.f);
   const target = parse(o.answer);
   if (!equivalent(target, derivative(f))) throw new Error(`${o.template}: ${o.answer} is not the derivative of ${o.f}`);
-  const slips: { slip: SlipId; node: Node }[] = [];
+  const slips: Wrong<{ node: Node }>[] = [];
   for (const b of buggyDerivatives(f, o.bugs)) {
-    if (equivalent(b.node, target) || equivalent(b.node, f) || slips.some((s) => equivalent(s.node, b.node))) continue;
-    slips.push({ slip: b.slip, node: b.node });
+    if (equivalent(b.node, target) || equivalent(b.node, f)) continue;
+    addWrong(slips, { slip: b.slip, node: b.node }, (s) => equivalent(s.node, b.node));
   }
   // Rewriting f in index form first is a correct line of working, not a wrong answer.
   const stages = o.rewrite && !equivalent(f, target) ? [{ node: f, note: 'rewriting f(x) first', lhs: 'f(x)' }] : [];
@@ -137,12 +138,12 @@ function slopeQ(o: Base & { f: string; a: string; value: string; prompt: string;
   const target = evaluate(parse(o.value));
   const truth = evaluate(derivative(f), { x: a });
   if (!(Math.abs(truth - target) < 1e-9)) throw new Error(`${o.template}: f'(${o.a}) is ${truth}, not ${o.value}`);
-  const slips: { slip: SlipId; value: number }[] = [];
+  const slips: Wrong<{ value: number }>[] = [];
   for (const b of buggyDerivatives(f, o.bugs)) {
     const raw = evaluate(b.node, { x: a });
     const v = Math.abs(raw) < 1e-12 ? 0 : raw;
-    if (!Number.isFinite(v) || Math.abs(v - target) < 1e-9 || slips.some((s) => Math.abs(s.value - v) < 1e-9)) continue;
-    slips.push({ slip: b.slip, value: v });
+    if (!Number.isFinite(v) || Math.abs(v - target) < 1e-9) continue;
+    addWrong(slips, { slip: b.slip, value: v }, (s) => Math.abs(s.value - v) < 1e-9);
   }
   const marks = o.marks ?? 1;
   return {
@@ -201,8 +202,8 @@ function lineQ(o: Base & { f: string; a: number; aText?: string; line: 'tangent'
     cands.push({ slip: 'normal-perpendicular', node: lineThrough(-m) });
     cands.push({ slip: 'normal-reciprocal', node: lineThrough(1 / m) });
   }
-  const slips: { slip: SlipId; node: Node }[] = [];
-  for (const c of cands) if (!equivalent(c.node, target) && !slips.some((s) => equivalent(s.node, c.node))) slips.push(c);
+  const slips: Wrong<{ node: Node }>[] = [];
+  for (const c of cands) if (!equivalent(c.node, target)) addWrong(slips, c, (s) => equivalent(s.node, c.node));
   const marks = o.marks ?? 1;
   return {
     id: o.id, template: o.template, track: o.track, exam: o.exam ?? 1,
@@ -545,7 +546,7 @@ const c2Exam1: Template = (seed) => {
     ],
     meta: meta(D2, { sub: 'Polynomial inner functions', obj: 1, d: 3, pre: ['derivative-toolkit'], min: 2 }),
     bugs: ['omit-inner', 'power-up', 'power-coefficient'],
-    marking: ['Method: outer derivative times an inner derivative', 'Answer: correct and simplified'],
+    marking: ['Method: outer derivative times an inner derivative', 'Answer: a correct derivative'],
   });
 };
 
@@ -895,7 +896,7 @@ const t4Exam1: Template = (seed) => {
   const c = r.int(1, 4);
   const fText = `${c === 1 ? "" : c}e^(${k}x) + x`;
   return lineQ({
-    id: id('t4-exam1', seed), template: 't4-exam1', track: D4, f: fText, a: 0, line: 'tangent', marks: 2,
+    id: id('tn-exam1', seed), template: 'tn-exam1', track: D4, f: fText, a: 0, line: 'tangent', marks: 2,
     prompt: `Find the equation of the tangent to the graph of $y = ${fText}$ at the point where $x = 0$.`,
     hints: lineHints('tangent'), solution: lineSolution(fText, `${c * k}e^(${k}x) + 1`, 0, '0', 'tangent'),
     meta: meta(D4, { sub: 'Tangent equation', d: 3, pre: ['derivative-toolkit', 'coordinate-geometry'], min: 3 }),
@@ -909,7 +910,7 @@ const t4Exam2: Template = (seed) => {
   const b = r.pick([-3, -1, 2, 3]);
   const fText = sum([[1, 'x^2'], [b, 'x']]);
   return lineQ({
-    id: id('t4-exam2', seed), template: 't4-exam2', track: D4, f: fText, a, line: 'normal',
+    id: id('tn-exam2', seed), template: 'tn-exam2', track: D4, f: fText, a, line: 'normal',
     prompt: `Find the equation of the normal to $y = ${fText}$ at the point where $x = ${a}$.`,
     hints: lineHints('normal'), solution: lineSolution(fText, lin(2, b), a, String(a), 'normal'),
     meta: meta(D4, { sub: 'Normal equation', obj: 1, d: 3, pre: ['coordinate-geometry'], min: 3 }),

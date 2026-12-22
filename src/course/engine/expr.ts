@@ -23,7 +23,8 @@ export class ParseError extends Error {
 }
 
 /** Functions students may type. `f` and `g` stand for any function. */
-export const KNOWN_FUNCTIONS = ['sqrt', 'cbrt', 'abs', 'sin', 'cos', 'tan', 'ln', 'log', 'exp'] as const;
+export const KNOWN_FUNCTIONS = ['sqrt', 'cbrt', 'abs', 'sin', 'cos', 'tan', 'sec', 'cosec', 'cot', 'ln', 'log', 'exp'] as const;
+const CIRCULAR = ['sin', 'cos', 'tan', 'sec', 'cosec', 'cot'];
 const GENERIC_FUNCTIONS = ['f', 'g'];
 const WORDS = [...KNOWN_FUNCTIONS, 'infinity', 'inf', 'pi'].sort((a, b) => b.length - a.length);
 
@@ -32,14 +33,20 @@ type Tok =
   | { k: 'id'; v: string; p: number }
   | { k: 'op'; v: string; p: number };
 
+const SUPERSCRIPTS = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+
 /** Turn typed or pasted maths into plain ASCII-ish text the tokenizer understands. */
 export function normalise(input: string): string {
   return input
     .replace(/[−–—]/g, '-')
     .replace(/[×·⋅∙]/g, '*')
     .replace(/÷/g, '/')
-    .replace(/²/g, '^2')
-    .replace(/³/g, '^3')
+    .replace(/[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+/g, (run) => {
+      const n = [...run].map((c) => (c === '⁻' ? '-' : SUPERSCRIPTS.indexOf(c))).join('');
+      return n.startsWith('-') ? `^(${n})` : `^${n} `;
+    })
+    .replace(/½/g, '(1/2)')
+    .replace(/csc/gi, 'cosec')
     .replace(/√/g, 'sqrt')
     .replace(/∛/g, 'cbrt')
     .replace(/π/g, 'pi')
@@ -83,7 +90,7 @@ function tokenize(src: string): Tok[] {
       out.push({ k: 'id', v: name, p: i - name.length });
       continue;
     }
-    if ('+-*/^()[],=<>≤≥→≠|{}\\'.includes(c)) {
+    if ('+-*/^()[],=<>≤≥→≠|{}\\_'.includes(c)) {
       out.push({ k: 'op', v: c, p: i });
       i++;
       continue;
@@ -96,10 +103,29 @@ function tokenize(src: string): Tok[] {
 const PREC: Record<string, number> = { '+': 1, '-': 1, '*': 2, '/': 2, '^': 4 };
 const UNARY = 3;
 
+/**
+ * Typed maths loses the layout that paper keeps, so some lines can be read two ways.
+ * With no options set, the parser uses the strict calculator reading. Each option turns
+ * on the other reading a student may have meant; `readings` uses them to find out
+ * whether a "wrong" line is really a line Cadence misread.
+ */
+interface Reading {
+  /** e^2x as e^(2x), not (e^2)x. */
+  looseIndex?: boolean;
+  /** 1/2x as 1/(2x), not (1/2)x. */
+  looseSlash?: boolean;
+  /** sin x/2 as sin(x/2), not sin(x)/2. */
+  argTakesSlash?: boolean;
+  /** sin x(x + 1) as sin(x(x + 1)), not sin(x)(x + 1). */
+  argTakesBracket?: boolean;
+  /** √2x as √2 x, not √(2x). */
+  tightRoot?: boolean;
+}
+
 class Parser {
   private i = 0;
   private absDepth = 0;
-  constructor(private readonly toks: Tok[], private readonly display: boolean) {}
+  constructor(private readonly toks: Tok[], private readonly display: boolean, private readonly reading: Reading = {}) {}
 
   private peek(): Tok | undefined { return this.toks[this.i]; }
   private next(): Tok | undefined { return this.toks[this.i++]; }
@@ -150,7 +176,9 @@ class Parser {
         const p = PREC[t.v];
         if (p < min) break;
         this.i++;
-        const right = this.parseExpr(t.v === '^' ? p : p + 1);
+        let right = this.parseExpr(t.v === '^' ? p : p + 1);
+        const loose = (t.v === '^' && this.reading.looseIndex) || (t.v === '/' && this.reading.looseSlash);
+        while (loose && this.startsPrimary(this.peek())) right = { t: 'bin', op: '*', a: right, b: this.parseExpr(PREC['*'] + 1), implicit: true };
         left = { t: 'bin', op: t.v as BinOp, a: left, b: right };
         continue;
       }
@@ -194,12 +222,19 @@ class Parser {
     // In course text (display only), f′(a) and g′(x) are derivatives evaluated at a point.
     const generic = GENERIC_FUNCTIONS.includes(name) || (this.display && /^[fg]'+$/.test(name));
     const isFn = (KNOWN_FUNCTIONS as readonly string[]).includes(name) || generic;
-    // cos^2(3x) means (cos(3x))^2, as students and textbooks write it.
-    const pw = this.toks[this.i + 1];
-    if (['sin', 'cos', 'tan'].includes(name) && this.isOp('^') && pw?.k === 'num' && this.isOp('(', this.toks[this.i + 2])) {
-      this.i += 3;
-      const arg = this.parseExpr(0);
-      this.expect(')');
+    // log_2(x) and log_{10}(x): any base, written with the natural log underneath.
+    if (name === 'log' && this.isOp('_')) {
+      this.i++;
+      const base = this.parseBase();
+      const arg = this.isOp('(') ? this.parseBracketed() : this.parseBareArgument(false);
+      return { t: 'group', open: '(', close: ')', items: [{ t: 'bin', op: '/', a: { t: 'call', fn: 'ln', args: [arg] }, b: { t: 'call', fn: 'ln', args: [base] } }] };
+    }
+    // cos^2(3x) and cos^2 3x mean (cos(3x))^2, as students and textbooks write it.
+    if (CIRCULAR.includes(name) && this.isOp('^')) {
+      const pw = this.toks[this.i + 1];
+      if (pw?.k !== 'num') throw new ParseError(`Write a power of ${name} like ${name}(x)^2`, t.p);
+      this.i += 2;
+      const arg = this.isOp('(') ? this.parseBracketed() : this.parseBareArgument(false);
       return { t: 'bin', op: '^', a: { t: 'call', fn: name, args: [arg] }, b: { t: 'num', v: pw.v } };
     }
     if (isFn && this.isOp('(')) {
@@ -210,11 +245,51 @@ class Parser {
       return { t: 'call', fn: name, args };
     }
     if ((KNOWN_FUNCTIONS as readonly string[]).includes(name)) {
-      // sqrt x, sin x: allow a bare argument like √x or sin 2x
-      const arg = this.parseExpr(PREC['*']);
-      return { t: 'call', fn: name, args: [arg] };
+      return { t: 'call', fn: name, args: [this.parseBareArgument(name === 'sqrt' || name === 'cbrt')] };
     }
     return { t: 'sym', name };
+  }
+
+  private parseBracketed(): Node {
+    this.expect('(');
+    const inner = this.parseExpr(0);
+    this.expect(')');
+    return inner;
+  }
+
+  private parseBase(): Node {
+    const t = this.next();
+    if (t?.k === 'num') return { t: 'num', v: t.v };
+    if (t?.k === 'op' && (t.v === '{' || t.v === '(')) {
+      const base = this.parseExpr(0);
+      this.expect(t.v === '{' ? '}' : ')');
+      return base;
+    }
+    throw new ParseError('Write the base after log_, like log_2(x)', this.pos());
+  }
+
+  /**
+   * The input of a function typed without brackets, as in sin 2x or √x. It takes the
+   * numbers, letters and powers written straight after, and stops at the next function
+   * name, so sin x cos x is sin(x)cos(x), as on paper.
+   */
+  private parseBareArgument(root: boolean): Node {
+    if (this.isOp('-')) { this.i++; return { t: 'neg', a: this.parseBareArgument(root) }; }
+    let left = this.parseExpr(UNARY);
+    if (root && this.reading.tightRoot) return left;
+    for (;;) {
+      const t = this.peek();
+      if (this.reading.argTakesSlash && this.isOp('/')) {
+        this.i++;
+        left = { t: 'bin', op: '/', a: left, b: this.parseExpr(PREC['*'] + 1) };
+        continue;
+      }
+      if (!this.startsPrimary(t) || (t!.k === 'num' && left.t === 'num')) return left;
+      const isFunction = t!.k === 'id' && ((KNOWN_FUNCTIONS as readonly string[]).includes(t!.v) || GENERIC_FUNCTIONS.includes(t!.v));
+      if (isFunction || this.isOp('|')) return left;
+      if (this.isOp('(') && symbols(left).size > 0 && !this.reading.argTakesBracket) return left;
+      left = { t: 'bin', op: '*', a: left, b: this.parseExpr(PREC['*'] + 1), implicit: true };
+    }
   }
 
   private parseList(): Node[] {
@@ -255,17 +330,46 @@ export function parseDisplay(input: string): Node {
   return new Parser(toks, true).parseTop();
 }
 
+const READING_FLAGS: (keyof Reading)[] = ['looseIndex', 'looseSlash', 'argTakesSlash', 'argTakesBracket', 'tightRoot'];
+
+/**
+ * Every way a typed expression could reasonably have been meant, the strict reading
+ * first. Most input has exactly one.
+ */
+export function readings(input: string): Node[] {
+  const toks = tokenize(input);
+  const strict = parse(input);
+  const seen = new Set([toText(strict)]);
+  const out = [strict];
+  for (let mask = 1; mask < 1 << READING_FLAGS.length; mask++) {
+    const reading: Reading = {};
+    READING_FLAGS.forEach((flag, i) => { if (mask & (1 << i)) reading[flag] = true; });
+    let node: Node;
+    try { node = new Parser(toks, false, reading).parseTop(); } catch { continue; }
+    const text = toText(node);
+    if (seen.has(text)) continue;
+    seen.add(text);
+    out.push(node);
+  }
+  return out;
+}
+
 export function tryParse(input: string): Node | null {
   try { return parse(input); } catch { return null; }
 }
 
 /** Strip a leading "y =", "f(x) =", "f′(x) =" or "dy/dx =" from an answer and return the right-hand side. */
 export function parseRule(input: string): Node {
+  return parse(ruleBody(input));
+}
+
+/** The right-hand side of a typed rule, as text. */
+export function ruleBody(input: string): string {
   const trimmed = normalise(input).trim();
   const m = /^(y'?|[fg]\s*'?\s*\(\s*x\s*\)|dy\s*\/\s*dx)\s*=(.*)$/i.exec(trimmed);
   const body = m ? m[2] : trimmed;
   if (/=/.test(body)) throw new ParseError('Write it as y = …, with one equals sign', trimmed.indexOf('='));
-  return parse(body);
+  return body;
 }
 
 /** Replace a symbol by an expression. */
@@ -354,6 +458,9 @@ export function evaluate(n: Node, env: Env = {}, funcs: Funcs = {}): number {
         case 'sin': return Math.sin(u);
         case 'cos': return Math.cos(u);
         case 'tan': return Math.tan(u);
+        case 'sec': return 1 / Math.cos(u);
+        case 'cosec': return Math.sin(u) === 0 ? NaN : 1 / Math.sin(u);
+        case 'cot': return Math.sin(u) === 0 ? NaN : Math.cos(u) / Math.sin(u);
         case 'ln': case 'log': return u <= 0 ? NaN : Math.log(u);
         case 'exp': return Math.exp(u);
         case 'f': case 'g': {
@@ -505,12 +612,20 @@ export function toText(n: Node): string {
       if (n.op === '^') return `${sub(n.a, p + 1)}^${atomic(n.b) ? toText(n.b) : `(${toText(n.b)})`}`;
       if (n.op === '*' && n.implicit) {
         const left = n.a.t === 'bin' && n.a.op === '/' ? `(${toText(n.a)})` : sub(n.a, p);
-        return `${left}${toText(n.b).startsWith('−') ? '×' : ''}${sub(n.b, p + 1)}`;
+        const right = sub(n.b, p + 1);
+        // "4 × 3²", not "43²"; and √3 × (x + 1), which would otherwise read as √(3(x + 1)).
+        return `${left}${/^[−\d]/.test(right) || endsInRoot(n.a) ? ' × ' : ''}${right}`;
       }
       const op = n.op === '*' ? ' × ' : n.op === '/' ? '/' : n.op === '-' ? ' − ' : ' + ';
       return `${sub(n.a, p)}${op}${sub(n.b, p + 1)}`;
     }
   }
+}
+
+function endsInRoot(n: Node): boolean {
+  if (n.t === 'call') return n.fn === 'sqrt';
+  if (n.t === 'neg') return endsInRoot(n.a);
+  return n.t === 'bin' && endsInRoot(n.b);
 }
 
 function atomic(n: Node): boolean {
