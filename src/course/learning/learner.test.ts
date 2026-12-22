@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { DAY, HINTED_WEIGHT } from './params';
 import { type AnswerEvent, mergeEvents } from './events';
-import { emptyLearner, judge, learnerFrom, nextReview, predict, recallNow, standing, stateOf, step, weightOf } from './learner';
+import { type Learner, emptyLearner, judge, learnerFrom, nextReview, predict, prior, recallNow, standing, step, weightOf } from './learner';
+import { beliefIn } from './model';
 import { itemById } from './items';
 import { levelOf } from './misconceptions';
 
 const T0 = Date.UTC(2027, 1, 1);
+const ability = (l: Learner, skill: string) => beliefIn(l.field, skill).mu;
 let n = 0;
 /** Answers a minute apart, unless a gap is given in days. */
 type Row = readonly [item: string, score: number, more?: Partial<AnswerEvent> & { gap?: number }];
@@ -32,7 +34,7 @@ describe('what an answer is worth', () => {
   it('discounts the very same question answered again', () => {
     const again = [...log([['c1-linear', 1, { seed: 5 }], ['c1-linear', 1, { seed: 5 }]])];
     const different = [...log([['c1-linear', 1, { seed: 5 }], ['c1-linear', 1, { seed: 6 }]])];
-    expect(stateOf(learnerFrom(again), 'chain-rule').belief.mu).toBeLessThan(stateOf(learnerFrom(different), 'chain-rule').belief.mu);
+    expect(ability(learnerFrom(again), 'chain-rule')).toBeLessThan(ability(learnerFrom(different), 'chain-rule'));
   });
   it('a student who opens every hint first never becomes secure', () => {
     const l = learnerFrom(log([...chainRight, ...chainRight, ...chainRight].map(([i, s]): Row => [i, s, { hints: 4 }])));
@@ -54,12 +56,12 @@ describe('belief follows the evidence', () => {
   });
   it('is not secure on multiple choice alone', () => {
     const l = learnerFrom(log(Array.from({ length: 14 }, (_, i) => [i % 2 ? 't1-asym' : 't1-exam2', 1] as Row)));
-    expect(judge(l, 'translations', T0).missing).toContain('written');
+    expect(judge(l, 'translations').missing).toContain('written');
     expect(standing(l, 'translations')).toBe('learning');
   });
   it('is not secure while a misconception is a habit', () => {
     const l = learnerFrom(log([...chainRight, ...chainRight, ['c1-linear', 0, { slip: 'omit-inner' }], ['c5-slope', 0, { slip: 'omit-inner' }]]));
-    expect(judge(l, 'chain-rule', T0).missing).toContain('misconception');
+    expect(judge(l, 'chain-rule').missing).toContain('misconception');
   });
   it('predicts harder questions as harder', () => {
     const l = learnerFrom(log(chainRight.slice(0, 3)));
@@ -71,18 +73,19 @@ describe('diagnosis lands on the skill that failed', () => {
   it('a named slip from an earlier skill leaves the lesson skill alone', () => {
     const before = learnerFrom(log([['c3-root', 1], ['c1-linear', 1]]));
     const after = step(before, log([['c3-root', 0, { slip: 'power-up' }]], T0 + 3600_000)[0]);
-    expect(stateOf(after, 'index-laws').belief.mu).toBeLessThan(stateOf(before, 'index-laws').belief.mu - 0.3);
-    expect(stateOf(after, 'chain-rule').belief.mu).toBeCloseTo(stateOf(before, 'chain-rule').belief.mu, 6);
+    expect(ability(after, 'index-laws')).toBeLessThan(ability(before, 'index-laws') - 0.3);
+    // Both skills share general ability, so the lesson moves a little, but far less.
+    expect(ability(before, 'chain-rule') - ability(after, 'chain-rule')).toBeLessThan(0.3 * (ability(before, 'index-laws') - ability(after, 'index-laws')));
   });
   it('an unexplained miss shares the blame', () => {
     const l = learnerFrom(log([['c3-root', 0]]));
-    expect(stateOf(l, 'chain-rule').belief.mu).toBeLessThan(-0.5);
-    expect(stateOf(l, 'index-laws').belief.mu).toBeLessThan(0.75);
+    expect(ability(l, 'chain-rule')).toBeLessThan(prior('chain-rule').mu);
+    expect(ability(l, 'index-laws')).toBeLessThan(prior('index-laws').mu);
   });
   it('does not read a chain-rule weakness into a lesson that comes before the chain rule', () => {
     const l = learnerFrom(log([['d1-std', 0, { slip: 'omit-inner' }]]));
     expect(l.skills.has('chain-rule')).toBe(false);
-    expect(stateOf(l, 'derivative-toolkit').belief.mu).toBeLessThan(-0.5);
+    expect(ability(l, 'derivative-toolkit')).toBeLessThan(prior('derivative-toolkit').mu);
   });
   it('calls a single miss by a strong student careless, not a gap', () => {
     const l = learnerFrom(log([...chainRight, ...chainRight, ['c1-linear', 0]]));
@@ -137,7 +140,7 @@ describe('the log', () => {
     const ids = ['c1-linear', 'p5-prodchain', 't1-asym', 'r-exact', 'd1-eval', 't4-describe-neg'];
     let x = 7; const rnd = () => (x = (x * 48271) % 2147483647) / 2147483647;
     const l = learnerFrom(log(Array.from({ length: 600 }, () => [ids[Math.floor(rnd() * 6)], [0, 0.5, 1][Math.floor(rnd() * 3)], { hints: Math.floor(rnd() * 5), gap: rnd() * 9 }] as Row)));
-    for (const s of l.skills.values()) { expect(Number.isFinite(s.belief.mu)).toBe(true); expect(s.belief.v).toBeGreaterThan(0); expect(s.belief.v).toBeLessThanOrEqual(2); }
+    for (const k of l.field.ids) { const b = beliefIn(l.field, k); expect(Number.isFinite(b.mu)).toBe(true); expect(b.v).toBeGreaterThan(0); expect(b.v).toBeLessThanOrEqual(3 + 1e-9); }
     for (const s of l.suspicions.values()) expect(levelOf(s)).toBeDefined();
   });
 });

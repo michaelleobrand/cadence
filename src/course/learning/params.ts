@@ -30,15 +30,23 @@ export const SUPPORT_B = DIFFICULTY_LOGITS[2];
 
 /**
  * Starting belief about a skill: a bell curve over log-odds. Wide on purpose, so that a
- * few answers outweigh it. A lesson's own skill starts at "right about 40% of the time on
- * an exam question". Units 1 and 2 skills start higher, because a Units 3 and 4 student has
- * studied them, but no assumption is made that they stuck. Judgement.
+ * few answers outweigh it. A lesson's own skill starts at "right about 60% of the time on
+ * a routine exam question once it has been taught". Units 1 and 2 skills start higher,
+ * because a Units 3 and 4 student has studied them, but not so high that evidence against
+ * them is ignored. Judgement: docs/methods/LEARNING_ENGINE.md shows what other choices do.
  */
 export const PRIOR = {
-  lesson: { mu: -0.5, v: 2 },
-  course: { mu: 0.25, v: 1.5 },
-  earlier: { mu: 0.75, v: 1.5 },
+  lesson: { mu: 0.5, v: 3 },
+  course: { mu: 1, v: 2 },
+  earlier: { mu: 1.5, v: 2 },
 } as const;
+
+/**
+ * How strongly skills go together before any evidence. A student who is strong in one
+ * skill is likelier to be strong in the next, so early answers help pitch later lessons.
+ * Being called secure still needs answers on the skill itself. Judgement.
+ */
+export const SHARED_ABILITY = 0.4;
 
 /** Evidence from an answer given after one or two hints. Three or more hints, or an opened solution, count for nothing. Judgement. */
 export const HINTED_WEIGHT = 0.25;
@@ -47,9 +55,9 @@ export const MAX_HINTS_FOR_EVIDENCE = 2;
 /**
  * Practice with feedback changes the student, so belief is loosened a little after each
  * question. Without this the model would trust the first week for ever. The mean is never
- * pushed up: only right answers do that.
+ * pushed up: only right answers do that. Results barely change between 0.02 and 0.06.
  */
-export const LEARNING_NOISE = { practice: 0.06, test: 0.02 } as const;
+export const LEARNING_NOISE = { practice: 0.04, test: 0.015 } as const;
 /** Belief also loosens slowly while a skill goes unused, never past where it started. */
 export const DAILY_NOISE = 0.004;
 
@@ -84,19 +92,19 @@ export const MEMORY = {
 
 export const MASTERY = {
   /**
-   * Secure on the day means right at least 70% of the time on routine exam questions, and
-   * gold means at least 80%, shown after a gap. The first bar is lower on purpose: piling
-   * up more questions in one sitting adds little that lasts (Rohrer and Taylor, 2006), so
-   * the climb from 70 to 80 is left to spaced reviews.
+   * Secure on the day means able to do about two in three routine exam questions, and gold
+   * means four in five, shown after a gap. The first bar is lower on purpose: piling up
+   * more questions in one sitting adds little that lasts (Rohrer and Taylor, 2006), so the
+   * climb is left to spaced reviews.
    */
-  threshold: Math.log(0.7 / 0.3),
-  goldThreshold: Math.log(0.8 / 0.2),
+  able: 0.65,
+  goldAble: 0.8,
   /**
-   * How sure Cadence must be before it says a skill is secure. Passing a student who is not
-   * ready costs them every later lesson; one more short check costs minutes. Weighing the
-   * first as four times as bad gives 4 / (4 + 1) = 0.8.
+   * How sure Cadence must be before it says so. Passing a student who is not ready costs
+   * them in every later lesson; holding back one who is costs a few more questions.
+   * Weighing the first as three times as bad gives 3 / (3 + 1) = 0.75.
    */
-  sure: 0.8,
+  sure: 0.75,
   /** Below this, more questions are very unlikely to end in a pass today. */
   notYet: 0.2,
   /** Different question types that must have been answered right unaided. */
@@ -108,7 +116,7 @@ export const MASTERY = {
 } as const;
 
 /** The exam check keeps asking until it is sure either way, within these limits. */
-export const EXAM_CHECK = { min: 2, max: 5 } as const;
+export const EXAM_CHECK = { min: 2, max: 6 } as const;
 
 // ---------------------------------------------------------------- misconceptions
 
@@ -132,8 +140,34 @@ export const SELECT = {
   repeat: 0.85, repeatFade: 0.5,
   /** Preference for written answers over multiple choice, since writing one is stronger evidence. */
   choice: 0.6,
+  /** Preference for a question type not met yet: varied practice transfers better than more of the same. Judgement. */
+  unseen: 1.4,
   /** Preference for a question that can catch a suspected misconception. */
   probe: 2,
+  /** Ask about an earlier skill directly once later misses have put this much blame on it (1 = one miss that was surely its fault). */
+  suspect: 1,
 } as const;
 
 export const DIAGNOSTIC = { min: 4, max: 10 } as const;
+
+// ---------------------------------------------------------------- planning
+
+export const PLAN = {
+  /** Reviewing one skill: one question of about two minutes, plus a second when the first is missed. */
+  reviewMinutes: 2.5,
+  /** Practising a weak earlier skill before the lesson that needs it. */
+  refreshMinutes: 6,
+  /** Going back over a finished lesson that is not secure. */
+  recheckMinutes: 10,
+  /** While there are new lessons to learn, reviews take at most this share of a day, so a backlog cannot stop progress. Judgement. */
+  reviewShare: 0.6,
+  /** A new lesson is not started for less time than this. Judgement. */
+  lessonBlock: 8,
+  /** Mixed exam practice comes in blocks no shorter than this. */
+  examBlock: 6,
+  /** Days before the exam kept for mixed exam practice and a last review of everything. Judgement. */
+  revisionDays: 21,
+} as const;
+
+/** VCAA's published 2027 written examination period starts on Tuesday 26 October 2027. The date of each exam comes out later. */
+export const EXAM_PERIOD_2027 = { y: 2027, m: 10, d: 26 } as const;

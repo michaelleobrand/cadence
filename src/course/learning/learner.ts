@@ -2,10 +2,10 @@
 // evidence log and nothing else.
 import { SKILL_BY_ID } from '../content/curriculum';
 import { isTrackId } from '../content/ids';
-import { DAILY_NOISE, DAY, HINTED_WEIGHT, LEARNING_NOISE, MASTERY, MAX_HINTS_FOR_EVIDENCE, MEMORY, PRIOR, SUPPORT_B } from './params';
+import { DAILY_NOISE, DAY, HINTED_WEIGHT, LEARNING_NOISE, MASTERY, MAX_HINTS_FOR_EVIDENCE, MEMORY, PRIOR, SHARED_ABILITY, SUPPORT_B } from './params';
 import { type AnswerEvent, inOrder, isRight, isTest, isUnaided } from './events';
-import { type Item, itemById, slipsOf } from './items';
-import { type Belief, type Part, chanceAbove, chanceRight, update } from './model';
+import { type Item, itemById, itemsAbout, slipsOf, trackedSkills } from './items';
+import { type Belief, type Field, type Part, beliefIn, chanceAble, chanceRight, loosen, startField, update } from './model';
 import { type Memory, dueAt, missed, recall, remembered } from './memory';
 import { type Suspicion, gotRight, levelOf, sawSlip, skillBehind } from './misconceptions';
 import type { SkillCode } from './skills';
@@ -15,7 +15,6 @@ import type { SlipId } from '../content/types';
 export interface ItemRecord { at: number; right: boolean; seeds: number[] }
 
 export interface SkillState {
-  belief: Belief;
   /** Last answer that said anything about this skill. */
   at: number;
   memory: Memory | null;
@@ -24,11 +23,16 @@ export interface SkillState {
   right: number;
   /** Total share of blame for wrong answers where it was only a supporting skill. */
   blamed: number;
+  /** The part of that blame which has built up since the skill was last asked about directly. */
+  suspect: number;
   secureAt: number | null;
   goldAt: number | null;
 }
 
 export interface Learner {
+  /** Ability in every skill, held together so evidence about one informs the others. */
+  field: Field;
+  /** Skills some answer has said something about directly. */
   skills: ReadonlyMap<SkillCode, SkillState>;
   suspicions: ReadonlyMap<SlipId, Suspicion>;
   items: ReadonlyMap<string, ItemRecord>;
@@ -51,32 +55,37 @@ export function prior(skill: SkillCode): Belief {
   return { ...(SKILL_BY_ID[skill]?.unit === '1/2' ? PRIOR.earlier : PRIOR.course) };
 }
 
-const fresh = (skill: SkillCode): SkillState => ({ belief: prior(skill), at: 0, memory: null, asked: 0, right: 0, blamed: 0, secureAt: null, goldAt: null });
+const fresh = (): SkillState => ({ at: 0, memory: null, asked: 0, right: 0, blamed: 0, suspect: 0, secureAt: null, goldAt: null });
 
 export const emptyLearner = (): Learner => ({
+  field: startField(trackedSkills(), prior, SHARED_ABILITY),
   skills: new Map(), suspicions: new Map(), items: new Map(), formats: new Map(), careless: [], recent: [], count: 0, unknown: 0,
 });
 
-export const stateOf = (l: Learner, skill: SkillCode): SkillState => l.skills.get(skill) ?? fresh(skill);
+export const stateOf = (l: Learner, skill: SkillCode): SkillState => l.skills.get(skill) ?? fresh();
 
 /** Belief now: a little looser for every day the skill has not been used. */
+const settled = (l: Learner, skills: readonly SkillCode[], now: number): Field => loosen(l.field,
+  new Map(skills.map((k) => { const { at } = stateOf(l, k); return [k, at ? (DAILY_NOISE * Math.max(0, now - at)) / DAY : 0]; })), (k) => prior(k).v);
+
 export function beliefNow(l: Learner, skill: SkillCode, now: number): Belief {
-  const s = stateOf(l, skill);
-  if (!s.at) return s.belief;
-  const start = prior(skill).v;
-  const days = Math.max(0, now - s.at) / DAY;
-  return { mu: s.belief.mu, v: s.belief.v >= start ? s.belief.v : Math.min(start, s.belief.v + DAILY_NOISE * days) };
+  if (!l.field.ids.includes(skill)) return prior(skill);
+  const { mu, v } = beliefIn(l.field, skill);
+  const { at } = stateOf(l, skill);
+  return { mu, v: at ? Math.max(v, Math.min(prior(skill).v, v + (DAILY_NOISE * Math.max(0, now - at)) / DAY)) : v };
 }
 
 export const recallNow = (l: Learner, skill: SkillCode, now: number) => recall(stateOf(l, skill).memory, now);
 
-function partsOf(l: Learner, item: Item, now: number, extra: SkillCode[] = []): { skills: SkillCode[]; parts: Part[] } {
-  const skills = [item.target, ...item.supports, ...extra];
-  return { skills, parts: skills.map((k, i) => ({ belief: beliefNow(l, k, now), b: i === 0 ? item.b : SUPPORT_B, recall: recallNow(l, k, now) })) };
+export function partsOf(l: Learner, item: Item, now: number, extra: SkillCode[] = []): Part[] {
+  return [item.target, ...item.supports, ...extra].map((skill, i) => ({ skill, b: i === 0 ? item.b : SUPPORT_B, recall: recallNow(l, skill, now) }));
 }
 
 /** Chance this student gets this question right now, first time and without help. */
-export const predict = (l: Learner, item: Item, now: number) => chanceRight(partsOf(l, item, now).parts, item.guess);
+export function predict(l: Learner, item: Item, now: number): number {
+  const parts = partsOf(l, item, now);
+  return chanceRight(settled(l, parts.map((p) => p.skill), now), parts, item.guess);
+}
 
 /** How much one answer counts. A right answer with help says little; a wrong one always counts in full. */
 export function weightOf(e: AnswerEvent, seenBefore: boolean): number {
@@ -106,32 +115,34 @@ export function step(l: Learner, e: AnswerEvent): Learner {
   const slips = e.slip ? [...new Set([e.slip, ...(e.also ?? [])])] : [];
   const owners = [...new Set(slips.map((s) => skillBehind(s, item)))];
   const named = !right && !item.choice && owners.length === 1 ? owners[0] : null;
-  const { skills, parts } = partsOf(l, item, now, named && named !== item.target && !item.supports.includes(named) ? [named] : []);
-  const noise = isTest(e.mode) ? LEARNING_NOISE.test : LEARNING_NOISE.practice;
-  const all = update(parts, item.guess, e.score, weight, noise);
+  const parts = partsOf(l, item, now, named && named !== item.target && !item.supports.includes(named) ? [named] : []);
+  const skills = parts.map((p) => p.skill);
+  const before = settled(l, skills, now);
   const at = named ? skills.indexOf(named) : -1;
-  const focus = named ? update([parts[at]], item.guess, e.score, weight, noise) : null;
+  // With a named slip, the answer is evidence about that one skill. The covariance then
+  // lifts any suspicion the others had been sharing.
+  const using = named ? [parts[at]] : parts;
+  const said = update(before, using, item.guess, e.score, weight);
+  const surprise = named ? chanceRight(before, parts, item.guess) : said.expected;
+  const noise = (isTest(e.mode) ? LEARNING_NOISE.test : LEARNING_NOISE.practice) * weight;
+  const field = loosen(said.field, new Map(skills.map((k) => [k, noise])), (k) => prior(k).v);
 
   const next = new Map(l.skills);
   skills.forEach((k, i) => {
     const s = stateOf(l, k);
-    if (focus && i !== at) {
-      // Another skill was shown to be the one that failed. The rest were used, and nothing more is known.
-      next.set(k, { ...s, belief: parts[i].belief, at: now });
-      return;
-    }
+    // Another skill was shown to be the one that failed: this one was used, and no more is known.
+    if (named && i !== at) { next.set(k, { ...s, at: now }); return; }
     const target = i === 0;
-    // Loosening never makes Cadence less sure than it was before it had met the student.
-    const { mu, v } = focus ? focus.beliefs[0] : all.beliefs[i];
-    const belief = { mu, v: Math.min(v, prior(k).v) };
+    const j = named ? 0 : i;
+    const blame = right ? 0 : named ? 1 : target ? 0 : said.blame[i];
     let memory = s.memory;
     if (right && unaided) memory = remembered(memory, now, (target ? 1 : MEMORY.supportCredit) * weight);
-    else if (!right) memory = missed(memory, now, focus ? focus.forgot[0] : all.forgot[i]);
+    else if (!right) memory = missed(memory, now, said.forgot[j]);
     next.set(k, {
-      ...s, belief, memory, at: now,
+      ...s, memory, at: now,
       asked: s.asked + (target && weight === 1 ? 1 : 0),
       right: s.right + (target && weight === 1 && right ? 1 : 0),
-      blamed: s.blamed + (!right && (focus || !target) ? (focus ? 1 : all.blame[i]) : 0),
+      blamed: s.blamed + blame, suspect: target ? 0 : s.suspect + blame,
     });
   });
 
@@ -150,18 +161,18 @@ export function step(l: Learner, e: AnswerEvent): Learner {
 
   const wasSecure = stateOf(l, item.target).secureAt !== null;
   const slipIsHabit = slips.some((s) => levelOf(suspicions.get(s)!) === 'pattern');
-  const careless = !right && wasSecure && !slipIsHabit && all.expected >= SURPRISE
+  const careless = !right && wasSecure && !slipIsHabit && surprise >= SURPRISE
     ? [...l.careless, { at: now, skill: item.target, item: item.id }].slice(-20) : l.careless;
 
-  const out: Learner = { skills: next, suspicions, items, formats, careless, recent, count: l.count + 1, unknown: l.unknown };
+  const out: Learner = { field, skills: next, suspicions, items, formats, careless, recent, count: l.count + 1, unknown: l.unknown };
   // ---- secure and gold are moments, so they are fixed as the log is read
   for (const k of skills) {
     const s = next.get(k)!;
-    const ok = judge(out, k, now);
+    const ok = judge(out, k);
     const gap = l.skills.get(k)?.at ? now - l.skills.get(k)!.at : 0;
     const secureAt = s.secureAt === null ? (ok.secure ? now : null) : ok.sure < 0.5 ? null : s.secureAt;
     const goldNow = right && unaided && k === item.target && s.secureAt !== null && gap >= MASTERY.goldDays * DAY
-      && chanceAbove(s.belief, MASTERY.goldThreshold) >= MASTERY.sure;
+      && ableNow(out, k, MASTERY.goldAble) >= MASTERY.sure;
     next.set(k, { ...s, secureAt, goldAt: secureAt === null ? null : s.goldAt ?? (goldNow ? now : null) });
   }
   return out;
@@ -172,16 +183,35 @@ export const learnerFrom = (events: readonly AnswerEvent[]): Learner => inOrder(
 // ---------------------------------------------------------------- mastery
 
 export interface Judgement {
-  /** Chance the student is right at least 70% of the time on routine exam questions. */
+  /** Chance the student can do routine exam questions on this skill at least 70% of the time. */
   sure: number;
   secure: boolean;
   /** What is still missing, for telling the student. */
   missing: ('evidence' | 'variety' | 'written' | 'misconception')[];
 }
 
+/** The kinds of question a skill is judged on: its exam-level written ones, one for each set of skills they lean on. */
+const standards = new Map<SkillCode, Item[]>();
+function standardOf(skill: SkillCode): Item[] {
+  let out = standards.get(skill);
+  if (!out) {
+    const all = itemsAbout(skill);
+    const written = all.filter((i) => !i.choice && (!isTrackId(skill) || i.level === MASTERY.writtenLevel));
+    out = [...new Map((written.length ? written : all).map((i) => [i.supports.join(), i])).values()];
+    standards.set(skill, out);
+  }
+  return out;
+}
+
+/** Chance that routine exam questions on a skill can be done at least `share` of the time. */
+export function ableNow(l: Learner, skill: SkillCode, share: number): number {
+  const items = standardOf(skill);
+  return items.reduce((s, i) => s + chanceAble(l.field, [i.target, ...i.supports].map((k, n) => ({ skill: k, b: n === 0 && isTrackId(skill) ? i.b : SUPPORT_B, recall: 1 })), share), 0) / items.length;
+}
+
 /** Is this skill secure? Being sure is not enough: the evidence must also be varied, and written. */
-export function judge(l: Learner, skill: SkillCode, now: number): Judgement {
-  const sure = chanceAbove(beliefNow(l, skill, now), MASTERY.threshold);
+export function judge(l: Learner, skill: SkillCode): Judgement {
+  const sure = ableNow(l, skill, MASTERY.able);
   const good = [...l.items].filter(([id, r]) => r.right && itemById(id)?.target === skill).map(([id]) => itemById(id)!);
   const missing: Judgement['missing'] = [];
   if (sure < MASTERY.sure) missing.push('evidence');
