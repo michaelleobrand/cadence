@@ -53,9 +53,25 @@ describe('today', () => {
     expect(kinds(d.blocks).slice(0, 2)).toEqual(['refresh', 'lesson']);
     expect(d.blocks[0]).toMatchObject({ skill: 'composite', forTrack: 'chain-rule' });
   });
-  it('sends a finished lesson that is no longer secure back for practice', () => {
-    const learner = knows([{ skill: 'translations', days: 1, s: 20, weak: true }]);
-    expect(planDays(input({ learner }, ['translations']), 1)[0].blocks[0]).toMatchObject({ kind: 'recheck', track: 'translations' });
+  it('brings a lesson that is not secure back when its review is due, not before', () => {
+    const learner = (s: number) => knows([{ skill: 'translations', days: 2, s, weak: true }]);
+    expect(planDays(input({ learner: learner(1) }, ['translations']), 1)[0].blocks[0]).toMatchObject({ kind: 'recheck', track: 'translations' });
+    expect(planDays(input({ learner: learner(20) }, ['translations']), 1)[0].blocks[0]).toMatchObject({ kind: 'lesson' });
+  });
+  it('goes on past a lesson that is not secure if it is good enough to build on, and waits if it is not', () => {
+    // 'combining' rests on translations and dilations.
+    const done: TrackId[] = ['translations', 'dilations', 'derivative-toolkit', 'chain-rule', 'product-quotient', 'tangents-normals'];
+    const learner = (weak: boolean) => { const l = knows([{ skill: 'translations', days: 1, s: 20, weak }, ...done.slice(1).map((skill) => ({ skill, days: 1, s: 20 }))]); return { ...l, skills: new Map(l.skills).set('translations', { ...l.skills.get('translations')!, secureAt: null }) }; };
+    expect(planDays(input({ learner: learner(false) }, done), 1)[0].blocks[0]).toMatchObject({ kind: 'lesson', track: 'combining' });
+    // Nothing else is open, so the weak lesson comes back today instead of on its due day.
+    expect(planDays(input({ learner: learner(true) }, done), 1)[0].blocks[0]).toMatchObject({ kind: 'recheck', track: 'translations' });
+  });
+  it('rechecks at most one lesson a day while there is new work', () => {
+    const learner = knows(['translations', 'dilations', 'derivative-toolkit'].map((skill) => ({ skill, days: 5, s: 1 })));
+    for (const s of learner.skills.values()) (s as { secureAt: number | null }).secureAt = null;
+    const [d] = planDays(input({ learner, minutes: every(60) }, ['translations', 'dilations', 'derivative-toolkit']), 1);
+    expect(d.blocks.filter((b) => b.kind === 'recheck')).toHaveLength(1);
+    expect(d.blocks.some((b) => b.kind === 'lesson')).toBe(true);
   });
   it('plans nothing on a day with no time, and never goes over the time given', () => {
     for (const m of [0, 5, 10, 25, 60]) for (const d of planDays(input({ minutes: every(m) }), 60)) {

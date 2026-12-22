@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { DIAGNOSTIC, EXAM_CHECK, SELECT } from './params';
+import { DIAGNOSTIC, EXAM_CHECK, PRACTICE, SELECT } from './params';
 import type { AnswerEvent } from './events';
 import { type Learner, emptyLearner, learnerFrom, step } from './learner';
 import { diagnose, recognitionGap, suspect, weakPrerequisite } from './diagnose';
 import { allItems, itemById, itemsAbout } from './items';
-import { type Pick, choosePractice, chooseReview, expectedGain, interleave, mix, nextInDiagnostic, nextInExam, scoreForPractice } from './select';
+import { type Pick, chooseMixed, choosePractice, chooseReview, expectedGain, interleave, mix, nextInDiagnostic, nextInExam, practiceEnough, scoreForPractice } from './select';
 import type { SlipId, TrackId } from '../content/types';
 
 const T0 = Date.UTC(2027, 1, 1);
@@ -159,5 +159,32 @@ describe('diagnosis', () => {
     expect(recognitionGap(t(5, 9, 0.25), t(5, 9, 0.02))).toBeLessThan(0.3);
     const l = from([...repeat([['t1-asym', 1], ['t1-exam2', 1]] as Row[], 5), ...repeat([['t1-rule', 0], ['t1-describe', 0]] as Row[], 3)]);
     expect(diagnose(l, 'translations', now()).some((f) => f.kind === 'recognition')).toBe(true);
+  });
+});
+
+describe('when to stop practising', () => {
+  it('needs a few questions, fewer when coming back, and never goes past the limit', () => {
+    const ready = from([...strong, ...strong]);
+    expect(practiceEnough(ready, 'chain-rule', PRACTICE.min - 1)).toBe(false);
+    expect(practiceEnough(ready, 'chain-rule', PRACTICE.min)).toBe(true);
+    expect(practiceEnough(ready, 'chain-rule', PRACTICE.minAgain, true)).toBe(true);
+    expect(practiceEnough(emptyLearner(), 'chain-rule', PRACTICE.max - 1)).toBe(false);
+    expect(practiceEnough(emptyLearner(), 'chain-rule', PRACTICE.max)).toBe(true);
+  });
+});
+
+describe('mixed exam practice', () => {
+  it('asks exam-level questions, starts with the weakest lesson, and never repeats a lesson at once', () => {
+    let l = from([...strong, ['p3-exam1', 0], ['p3-exam2', 0]]);
+    const asked: string[] = [];
+    for (let i = 0; i < 6; i++) {
+      const p = chooseMixed(l, ['chain-rule', 'product-quotient', 'translations'], now());
+      expect(p.item.level).toBeGreaterThanOrEqual(3);
+      expect(p.item.target).not.toBe(asked.at(-1));
+      asked.push(p.item.target);
+      l = step(l, { id: `m${i}`, at: now(), track: 'chain-rule', item: p.item.id, seed: p.seed, mode: 'replay', score: 1, hints: 0 });
+    }
+    const weakFirst = chooseMixed(from([...strong, ['p3-exam1', 0], ['p3-exam2', 0], ['t1-exam1', 1]]), ['chain-rule', 'product-quotient', 'translations'], now());
+    expect(weakFirst.item.target).toBe('product-quotient');
   });
 });

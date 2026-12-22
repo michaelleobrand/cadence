@@ -2,10 +2,10 @@
 // evidence log and nothing else.
 import { SKILL_BY_ID } from '../content/curriculum';
 import { isTrackId } from '../content/ids';
-import { DAILY_NOISE, DAY, HINTED_WEIGHT, LEARNING_NOISE, MASTERY, MAX_HINTS_FOR_EVIDENCE, MEMORY, PRIOR, SHARED_ABILITY, SUPPORT_B } from './params';
+import { DAILY_NOISE, DAY, HINTED_WEIGHT, LEARNING_GAIN, LEARNING_NOISE, MASTERY, MAX_HINTS_FOR_EVIDENCE, MEMORY, PRIOR, SHARED_ABILITY, SUPPORT_B } from './params';
 import { type AnswerEvent, inOrder, isRight, isTest, isUnaided } from './events';
 import { type Item, itemById, itemsAbout, slipsOf, trackedSkills } from './items';
-import { type Belief, type Field, type Part, beliefIn, chanceAble, chanceRight, loosen, startField, update } from './model';
+import { type Belief, type Field, type Part, beliefIn, chanceAble, chanceRight, lift, loosen, startField, update } from './model';
 import { type Memory, dueAt, missed, recall, remembered } from './memory';
 import { type Suspicion, gotRight, levelOf, sawSlip, skillBehind } from './misconceptions';
 import type { SkillCode } from './skills';
@@ -124,8 +124,8 @@ export function step(l: Learner, e: AnswerEvent): Learner {
   const using = named ? [parts[at]] : parts;
   const said = update(before, using, item.guess, e.score, weight);
   const surprise = named ? chanceRight(before, parts, item.guess) : said.expected;
-  const noise = (isTest(e.mode) ? LEARNING_NOISE.test : LEARNING_NOISE.practice) * weight;
-  const field = loosen(said.field, new Map(skills.map((k) => [k, noise])), (k) => prior(k).v);
+  const kind = isTest(e.mode) ? 'test' : 'practice';
+  const field = lift(loosen(said.field, new Map(skills.map((k) => [k, LEARNING_NOISE[kind] * weight])), (k) => prior(k).v), item.target, LEARNING_GAIN[kind] * weight);
 
   const next = new Map(l.skills);
   skills.forEach((k, i) => {
@@ -209,6 +209,13 @@ export function ableNow(l: Learner, skill: SkillCode, share: number): number {
   return items.reduce((s, i) => s + chanceAble(l.field, [i.target, ...i.supports].map((k, n) => ({ skill: k, b: n === 0 && isTrackId(skill) ? i.b : SUPPORT_B, recall: 1 })), share), 0) / items.length;
 }
 
+/**
+ * Can practice on this skill show that a mistake has gone? A habit holds a lesson back
+ * only then. An exam question can catch mistakes that a later lesson deals with, and
+ * waiting here for those would never end.
+ */
+const practises = (skill: SkillCode, slip: SlipId) => itemsAbout(skill).some((i) => !i.examOnly && (i.catches.get(slip) ?? 0) >= 0.5);
+
 /** Is this skill secure? Being sure is not enough: the evidence must also be varied, and written. */
 export function judge(l: Learner, skill: SkillCode): Judgement {
   const sure = ableNow(l, skill, MASTERY.able);
@@ -218,7 +225,7 @@ export function judge(l: Learner, skill: SkillCode): Judgement {
   if (good.length < MASTERY.templates) missing.push('variety');
   // Earlier skills are checked with short written questions, so only lessons need exam level.
   if (!good.some((i) => !i.choice && (i.level >= MASTERY.writtenLevel || !isTrackId(skill)))) missing.push('written');
-  if ([...l.suspicions].some(([slip, x]) => levelOf(x) === 'pattern' && itemById(x.item) && skillBehind(slip, itemById(x.item)!) === skill)) missing.push('misconception');
+  if ([...l.suspicions].some(([slip, x]) => levelOf(x) === 'pattern' && itemById(x.item) && skillBehind(slip, itemById(x.item)!) === skill && practises(skill, slip))) missing.push('misconception');
   return { sure, secure: missing.length === 0, missing };
 }
 

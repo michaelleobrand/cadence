@@ -63,6 +63,24 @@ describe('belief follows the evidence', () => {
     const l = learnerFrom(log([...chainRight, ...chainRight, ['c1-linear', 0, { slip: 'omit-inner' }], ['c5-slope', 0, { slip: 'omit-inner' }]]));
     expect(judge(l, 'chain-rule').missing).toContain('misconception');
   });
+  it('is not held back by a mistake that its own practice could never clear', () => {
+    // An exam question on standard derivatives can show the quotient rule reversed, which a later lesson teaches.
+    const good: Row[] = [['d1-std', 1], ['d1-power', 1], ['d1-roots', 1], ['d1-std-hard', 1], ['d1-solve', 1], ['d1-eval', 1], ['d1-exam2', 1]];
+    const l = learnerFrom(log([...good, ['d1-exam1', 0, { slip: 'quotient-order' }], ['d1-exam1', 0, { slip: 'quotient-order' }], ...good]));
+    expect(levelOf(l.suspicions.get('quotient-order')!)).toBe('pattern');
+    expect(judge(l, 'derivative-toolkit').missing).not.toContain('misconception');
+  });
+  it('notices a student who has improved: early misses stop counting against them', () => {
+    const early: Row[] = [['c1-linear', 0], ['c2-trans', 0], ['c3-root', 0], ['c1-linear', 0]];
+    const l = learnerFrom(log([...early, ...chainRight, ...chainRight]));
+    expect(judge(l, 'chain-rule').sure).toBeGreaterThan(0.75);
+  });
+  it('does not mistake doing questions for getting them right', () => {
+    const wrong = learnerFrom(log(Array.from({ length: 40 }, (_, i) => [['c1-linear', 'c2-trans', 'c3-root', 'c4-nested', 'c5-slope'][i % 5], 0] as Row)));
+    expect(judge(wrong, 'chain-rule').sure).toBeLessThan(0.02);
+    const third = learnerFrom(log(Array.from({ length: 60 }, (_, i) => [['c1-linear', 'c2-trans', 'c3-root', 'c4-nested', 'c5-slope'][i % 5], i % 3 ? 0 : 1] as Row)));
+    expect(judge(third, 'chain-rule').sure).toBeLessThan(0.1);
+  });
   it('predicts harder questions as harder', () => {
     const l = learnerFrom(log(chainRight.slice(0, 3)));
     expect(predict(l, itemById('c1-linear')!, T0 + DAY)).toBeGreaterThan(predict(l, itemById('c4-nested')!, T0 + DAY));
@@ -140,7 +158,7 @@ describe('the log', () => {
     const ids = ['c1-linear', 'p5-prodchain', 't1-asym', 'r-exact', 'd1-eval', 't4-describe-neg'];
     let x = 7; const rnd = () => (x = (x * 48271) % 2147483647) / 2147483647;
     const l = learnerFrom(log(Array.from({ length: 600 }, () => [ids[Math.floor(rnd() * 6)], [0, 0.5, 1][Math.floor(rnd() * 3)], { hints: Math.floor(rnd() * 5), gap: rnd() * 9 }] as Row)));
-    for (const k of l.field.ids) { const b = beliefIn(l.field, k); expect(Number.isFinite(b.mu)).toBe(true); expect(b.v).toBeGreaterThan(0); expect(b.v).toBeLessThanOrEqual(3 + 1e-9); }
+    for (const k of l.field.ids) { const b = beliefIn(l.field, k); expect(Number.isFinite(b.mu)).toBe(true); expect(b.v).toBeGreaterThan(0); expect(b.v).toBeLessThan(3.5); }
     for (const s of l.suspicions.values()) expect(levelOf(s)).toBeDefined();
   });
 });

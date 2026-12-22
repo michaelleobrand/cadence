@@ -244,3 +244,11 @@ export function loosen(f: Field, by: ReadonlyMap<SkillCode, number>, limit: (id:
   }
   return out;
 }
+
+/** Moves the belief about one skill up or down, leaving its certainty alone. Returns a copy. */
+export function lift(f: Field, skill: SkillCode, by: number): Field {
+  if (!by) return f;
+  const mean = Float64Array.from(f.mean);
+  mean[f.ids.indexOf(skill)] += by;
+  return { ...f, mean };
+}

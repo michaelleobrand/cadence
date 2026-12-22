@@ -53,11 +53,16 @@ export const HINTED_WEIGHT = 0.25;
 export const MAX_HINTS_FOR_EVIDENCE = 2;
 
 /**
- * Practice with feedback changes the student, so belief is loosened a little after each
- * question. Without this the model would trust the first week for ever. The mean is never
- * pushed up: only right answers do that. Results barely change between 0.02 and 0.06.
+ * Practice with feedback changes the student, so after each question the belief moves too:
+ * up by the usual gain, and looser, because nobody gains exactly the usual amount.
+ * Without this the model trusts the first few answers for ever, and a student who
+ * improved quickly was held back some 30 questions after being ready. Source: over 27
+ * datasets students went from about 65% to 80% right in 7 to 8 tries, which is 0.1 in
+ * log-odds a try (Koedinger et al., PNAS 2023). Nothing is added in a test, where the
+ * feedback only comes at the end.
  */
-export const LEARNING_NOISE = { practice: 0.04, test: 0.015 } as const;
+export const LEARNING_GAIN = { practice: 0.1, test: 0 };
+export const LEARNING_NOISE = { practice: 0.04, test: 0.015 };
 /** Belief also loosens slowly while a skill goes unused, never past where it started. */
 export const DAILY_NOISE = 0.004;
 
@@ -148,6 +153,9 @@ export const SELECT = {
   suspect: 1,
 } as const;
 
+/** A practice session: at least this many questions, and then the exam check once it is more likely than not to go well, or after `max`. Judgement. */
+export const PRACTICE = { min: 4, max: 8, ready: 0.5, /** Coming back to a lesson already worked through. */ minAgain: 2, maxAgain: 4 } as const;
+
 export const DIAGNOSTIC = { min: 4, max: 10 } as const;
 
 // ---------------------------------------------------------------- planning
@@ -157,8 +165,8 @@ export const PLAN = {
   reviewMinutes: 2.5,
   /** Practising a weak earlier skill before the lesson that needs it. */
   refreshMinutes: 6,
-  /** Going back over a finished lesson that is not secure. */
-  recheckMinutes: 10,
+  /** Coming back to a lesson that is not secure: two to four questions. Little and often did better in simulation than longer returns, as spacing research would suggest. */
+  recheckMinutes: 8,
   /** While there are new lessons to learn, reviews take at most this share of a day, so a backlog cannot stop progress. Judgement. */
   reviewShare: 0.6,
   /** A new lesson is not started for less time than this. Judgement. */

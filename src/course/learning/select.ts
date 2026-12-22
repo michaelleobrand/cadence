@@ -3,7 +3,7 @@
 import { TRACK_CONTENT } from '../content/records';
 import { RECORD_TRACKS } from '../content/ids';
 import type { RecordId, SlipId, TrackId } from '../content/types';
-import { DIAGNOSTIC, EXAM_CHECK, MASTERY, SELECT } from './params';
+import { DIAGNOSTIC, EXAM_CHECK, MASTERY, PRACTICE, SELECT } from './params';
 import { type Item, allItems, itemById, itemsAbout, supportsOfLesson } from './items';
 import { type Learner, judge, partsOf, predict, stateOf } from './learner';
 import { RECOGNITION_SURE, STRONG, recognitionGap, suspect, weakPrerequisite, worksInSupport } from './diagnose';
@@ -19,6 +19,7 @@ export type Reason =
   | { code: 'write'; skill: SkillCode }
   | { code: 'level'; chance: number }
   | { code: 'measure'; skill: SkillCode }
+  | { code: 'mixed'; skill: SkillCode }
   | { code: 'exam' };
 
 export interface Pick { item: Item; seed: number; reason: Reason; chance: number }
@@ -109,6 +110,32 @@ export function chooseReview(l: Learner, skill: SkillCode, now: number): Pick {
   const written = pool.filter((i) => !i.choice && i.level >= 2);
   const best = scoreForPractice(l, written.length ? written : pool, now)[0];
   return { item: best.item, seed: seedFor(l, best.item), chance: best.chance, reason: { code: 'review', skill } };
+}
+
+/**
+ * Mixed exam practice: an exam-level question from whichever finished lesson has the most
+ * to gain, never the same lesson twice in a row. Most to gain means least likely to be
+ * right today, counting both ability and forgetting.
+ */
+export function chooseMixed(l: Learner, tracks: readonly TrackId[], now: number): Pick {
+  const last = itemById(l.recent.at(-1) ?? '')?.target;
+  const pool = tracks.length > 1 ? tracks.filter((t) => t !== last) : tracks;
+  const exam = (t: TrackId) => itemsAbout(t).filter((i) => i.level >= MASTERY.writtenLevel);
+  const today = (t: TrackId) => exam(t).reduce((s, i) => s + predict(l, i, now), 0) / exam(t).length;
+  const track = [...pool].sort((a, b) => today(a) - today(b) || mix(a, l.count) - mix(b, l.count))[0];
+  const best = [...exam(track)].sort((a, b) => freshness(l, b) - freshness(l, a) || mix(a.id, l.count) - mix(b.id, l.count))[0];
+  return { item: best, seed: seedFor(l, best), chance: predict(l, best, now), reason: { code: 'mixed', skill: track } };
+}
+
+/**
+ * Has this practice session done its job? The first time through a lesson, that is when
+ * the exam check is more likely than not to go well. Coming back to a lesson already
+ * worked through, it is when the lesson is secure: unaided practice counts as evidence,
+ * so there is no second exam check, whose feedback would only come at the end.
+ */
+export function practiceEnough(l: Learner, track: TrackId, done: number, again = false): boolean {
+  if (done >= (again ? PRACTICE.maxAgain : PRACTICE.max)) return true;
+  return again ? done >= PRACTICE.minAgain && judge(l, track).secure : done >= PRACTICE.min && judge(l, track).sure >= PRACTICE.ready;
 }
 
 /** Mixes skills so the same one never comes twice in a row when it can be avoided: choosing the method is part of the practice. */
