@@ -19,7 +19,10 @@ export type SlipId =
   // Differentiation
   | 'power-up' | 'power-coefficient' | 'trig-sign' | 'log-k' | 'exp-power' | 'omit-inner' | 'inner-differentiated'
   | 'product-of-derivatives' | 'quotient-order' | 'quotient-square' | 'tangent-gradient-function'
-  | 'tangent-point' | 'normal-perpendicular' | 'normal-reciprocal' | 'tangent-for-normal';
+  | 'tangent-point' | 'normal-perpendicular' | 'normal-reciprocal' | 'tangent-for-normal'
+  // Earlier skills (refreshers)
+  | 'composite-order' | 'index-multiply' | 'line-point-sign' | 'exact-sign' | 'exact-swap' | 'log-divide'
+  | 'log-add' | 'square-binomial' | 'domain-sign' | 'constant-kept';
 
 /** How a mistake arises, so feedback and adaptive practice can respond to its cause. */
 export type SlipKind = 'conceptual' | 'procedural' | 'notation' | 'prerequisite';
@@ -29,11 +32,13 @@ export type Difficulty = 1 | 2 | 3 | 4 | 5;
 
 /** What a question assesses, used by adaptive practice, diagnosis and the question bank export. */
 export interface QuestionMeta {
+  /** The curriculum skill (see curriculum.ts) the answer is mainly evidence about. */
+  skill: string;
   subtopic: string;
   /** The objective it assesses, in "Students can …" words. */
   objective: string;
   difficulty: Difficulty;
-  /** Curriculum skill ids (see curriculum.ts) the question leans on. */
+  /** Other curriculum skill ids the student must also use to get it right. */
   prerequisites: string[];
   technology: 'free' | 'cas' | 'either';
   minutes: number;
@@ -50,7 +55,29 @@ export type VerifySpec =
   | { kind: 'gradient-points'; f: string; m: string; xs: string[]; domain?: [string, string] }
   | { kind: 'identity'; lhs: string; rhs: string }
   | { kind: 'line-intercept'; f: string; a: string; line: 'tangent' | 'normal'; axis: 'x' | 'y'; value: string }
-  | { kind: 'choice'; f: string; claim: 'derivative'; options: string[]; correct: number };
+  /** `zero` equals nought at x = value, and nowhere else. */
+  | { kind: 'number-equation'; zero: string; value: string }
+  | { kind: 'composite'; f: string; g: string; answer: string; slips: { slip: SlipId; expr: string }[] }
+  | { kind: 'line-through'; point: [string, string]; gradient: string; answer: string; slips: { slip: SlipId; expr: string }[] }
+  | { kind: 'image'; f: string; steps: ClaimStep[]; answer: string; slips: { slip: SlipId; expr: string }[] }
+  | { kind: 'image-of-mapping'; f: string; map: ClaimMap; answer: string; slips: { slip: SlipId; expr: string }[] }
+  | { kind: 'image-point'; point: [string, string]; steps: ClaimStep[]; answer: [string, string]; slips: { slip: SlipId; point: [string, string] }[] }
+  | { kind: 'mapping'; steps: ClaimStep[]; answer: ClaimMap; slips: { slip: SlipId; map: ClaimMap }[] }
+  /** The mapping that takes y = f(x) to the given rule. */
+  | { kind: 'mapping-to-rule'; f: string; rule: string; answer: ClaimMap; slips: { slip: SlipId; map: ClaimMap }[] }
+  | { kind: 'sequence'; f: string; rule: string; steps: ClaimStep[] }
+  | { kind: 'sequence-choice'; f: string; rule: string; options: ClaimStep[][]; correct: number }
+  | { kind: 'range'; rule: string; set: string }
+  | { kind: 'domain'; rule: string; set: string }
+  | { kind: 'asymptotes'; rule: string; x: string; y: string };
+
+/** A transformation step with its size written exactly, so nothing is lost to rounding. */
+export type ClaimStep =
+  | { kind: 'translate'; axis: 'x' | 'y'; by: string }
+  | { kind: 'dilate'; from: 'x-axis' | 'y-axis'; factor: string }
+  | { kind: 'reflect'; in: 'x-axis' | 'y-axis' };
+/** (x, y) → (p x + q, r y + s). */
+export interface ClaimMap { p: string; q: string; r: string; s: string }
 
 /** A family the engine can draw and transform, or a generic y = f(x). */
 export type FamilyOrGeneric = FamilyId | 'generic';
@@ -91,7 +118,7 @@ export interface Question {
   /** Exam marks for this question, and what each mark is for. */
   marks: number;
   marking?: string[];
-  /** Curriculum metadata. Required for Differentiation questions; Transformations uses track-level data. */
+  /** Curriculum metadata. Every playable template has it (learning/items.ts refuses one without). */
   meta?: QuestionMeta;
   /** Claims for independent CAS verification. */
   verify?: VerifySpec;

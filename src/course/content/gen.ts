@@ -10,7 +10,7 @@ import {
   mapPoint, sameImage, sameMap, standardSteps,
 } from '../engine/transform';
 import type { SetValue } from '../engine/answers';
-import type { Answer, FamilyOrGeneric, Question, SlipId, TrackId, WorkedStep, Wrong } from './types';
+import type { Answer, ClaimMap, ClaimStep, FamilyOrGeneric, Question, SlipId, TrackId, WorkedStep, Wrong } from './types';
 import { addWrong } from './wrongAnswers';
 
 // ---------------------------------------------------------------- random values
@@ -161,6 +161,15 @@ export function stepsSolution(family: FamilyOrGeneric, steps: Step[]): WorkedSte
 
 export const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
+// ---------------------------------------------------------------- claims for the independent check
+
+/** The parent rule's right-hand side, such as "sqrt(x)" or "f(x)". */
+const parentText = (family: FamilyOrGeneric) => parentRule(family).replace(/^y = /, '');
+export const claimStep = (s: Step): ClaimStep =>
+  s.kind === 'translate' ? { ...s, by: ratText(s.by) } : s.kind === 'dilate' ? { ...s, factor: ratText(s.factor) } : { ...s };
+export const claimMap = (m: Affine): ClaimMap => ({ p: ratText(m.p), q: ratText(m.q), r: ratText(m.r), s: ratText(m.s) });
+const claimPoint = (p: [number, number]): [string, string] => [ratText(p[0]), ratText(p[1])];
+
 // ---------------------------------------------------------------- builders
 
 interface Base { id: string; template: string; track: TrackId; exam?: 1 | 2; marks?: number }
@@ -226,6 +235,7 @@ export function ruleFromSteps(o: Base & { family: FamilyOrGeneric; steps: Step[]
     given: o.faded && o.steps.length > 1 ? [ruleText(stages[0].node)] : undefined,
     marks,
     marking: marks === 2 ? ['Method: a correct transformation applied to the rule', 'Answer: the image rule'] : undefined,
+    verify: { kind: 'image', f: parentText(o.family), steps: o.steps.map(claimStep), answer: tex(node), slips: slips.map((x) => ({ slip: x.slip, expr: tex(x.node) })) },
   };
 }
 
@@ -260,6 +270,7 @@ export function pointQuestion(o: Base & { family: FamilyId | 'generic'; steps: S
       { step: `Substitute $${pointText(o.point)}$: the image is $${pointText(target)}$.`, why: 'Put the point in and read the image out. Coordinates take round brackets.' },
     ],
     marks: o.marks ?? 1,
+    verify: { kind: 'image-point', point: claimPoint(o.point), steps: o.steps.map(claimStep), answer: claimPoint(target), slips: slips.map((x) => ({ slip: x.slip, point: claimPoint(x.point) })) },
   };
 }
 
@@ -280,6 +291,7 @@ export function mappingQuestion(o: Base & { steps: Step[]; family?: FamilyOrGene
       ...o.steps.map((st, i) => ({ step: `${cap(describeStep(st))}: $${mappingText(compose(o.steps.slice(0, i + 1)))}$`, why: st.kind === 'translate' ? 'A translation adds to the coordinate.' : st.kind === 'dilate' ? 'A dilation multiplies the coordinate measured from that axis.' : 'A reflection changes the sign of one coordinate.' })),
     ],
     marks: o.marks ?? 1,
+    verify: { kind: 'mapping', steps: o.steps.map(claimStep), answer: claimMap(m), slips: slips.map((x) => ({ slip: x.slip, map: claimMap(x.map) })) },
   };
 }
 
@@ -313,6 +325,7 @@ export function ruleFromMapping(o: Base & { family: FamilyOrGeneric; map: Affine
     ],
     marks,
     marking: marks === 2 ? ['Method: the original x and y written in terms of the image coordinates', 'Answer: the image rule'] : undefined,
+    verify: { kind: 'image-of-mapping', f: parentText(o.family), map: claimMap(m), answer: tex(node), slips: kept.map((x) => ({ slip: x.slip, expr: tex(x.node) })) },
   };
 }
 
@@ -323,7 +336,7 @@ function linearText(a: number, v: string, b: number): string {
 }
 
 /** "Describe a sequence of transformations" from a parent to a given image rule. */
-export function stepsFromRule(o: Base & { family: FamilyOrGeneric; map: Affine; prompt?: string; faded?: boolean }): Question {
+export function stepsFromRule(o: Base & { family: FamilyOrGeneric; map: Affine; prompt?: string; rule?: Node; faded?: boolean }): Question {
   const m = o.map;
   const node = imageOf(o.family, m);
   const std = standardSteps(m);
@@ -342,6 +355,7 @@ export function stepsFromRule(o: Base & { family: FamilyOrGeneric; map: Affine; 
     ],
     marks,
     marking: marks === 2 ? ['Method: the dilations and reflections', 'Answer: a complete, correct sequence'] : undefined,
+    verify: { kind: 'sequence', f: parentText(o.family), rule: tex(o.rule ?? node), steps: std.map(claimStep) },
   };
 }
 
@@ -366,19 +380,20 @@ export function rangeQuestion(o: Base & { family: FamilyId; map: Affine }): Ques
     slips.push({ slip: 'range-endpoint', set: { kind: 'realsExcept', points: [m.q] } });
   }
   const parentRange = FAMILIES[o.family].range;
-  const parentText = parentRange === 'reals' ? 'R' : parentRange === 'realsExcept0' ? 'R \\ {0}' : `${parentRange.loClosed ? '[' : '('}${ratText(parentRange.lo)}, inf)`;
+  const parentSet = parentRange === 'reals' ? 'R' : parentRange === 'realsExcept0' ? 'R \\ {0}' : `${parentRange.loClosed ? '[' : '('}${ratText(parentRange.lo)}, inf)`;
   return {
     id: o.id, template: o.template, track: o.track, exam: o.exam ?? 1,
     prompt: `State the range of $${ruleText(node)}$.`,
     graph: { family: o.family, map: m },
     answer: { kind: 'range', target, slips },
-    hints: ['Only the vertical changes move the range: the factor in front, any minus sign, and the constant at the end.', `Start from the range of $${FAMILIES[o.family].rule}$, which is $${parentText}$, and send each y-value through $y → ${linearText(m.r, 'y', m.s)}$.`],
+    hints: ['Only the vertical changes move the range: the factor in front, any minus sign, and the constant at the end.', `Start from the range of $${FAMILIES[o.family].rule}$, which is $${parentSet}$, and send each y-value through $y → ${linearText(m.r, 'y', m.s)}$.`],
     solution: [
-      { step: `The range of $${FAMILIES[o.family].rule}$ is $${parentText}$.`, why: 'Start from the parent graph.' },
+      { step: `The range of $${FAMILIES[o.family].rule}$ is $${parentSet}$.`, why: 'Start from the parent graph.' },
       { step: `Vertically, $y → ${linearText(m.r, 'y', m.s)}$.`, why: m.r < 0 ? 'The minus sign flips the range over.' : 'Horizontal changes never move the range.' },
       { step: `So the range is $${setTextFor(target)}$.`, why: 'Square bracket if the endpoint is reached, round if not, and always round at ∞.' },
     ],
     marks: o.marks ?? 1,
+    verify: { kind: 'range', rule: tex(node), set: setTextFor(target) },
   };
 }
 
@@ -391,7 +406,7 @@ export function setTextFor(v: SetValue): string {
 }
 
 /** Multiple choice, with the engine confirming exactly one option is right. */
-export function choiceQuestion(o: Base & { prompt: string; options: { text: string; right: boolean; slip?: SlipId }[]; hints: [string, string]; solution: WorkedStep[]; graph?: Question['graph'] }): Question {
+export function choiceQuestion(o: Base & { prompt: string; options: { text: string; right: boolean; slip?: SlipId }[]; hints: [string, string]; solution: WorkedStep[]; graph?: Question['graph']; verify?: Question['verify'] }): Question {
   const rights = o.options.filter((x) => x.right).length;
   if (rights !== 1) throw new Error(`${o.template}: ${rights} correct options`);
   return {
@@ -402,6 +417,7 @@ export function choiceQuestion(o: Base & { prompt: string; options: { text: stri
     hints: o.hints,
     solution: o.solution,
     marks: o.marks ?? 1,
+    verify: o.verify,
   };
 }
 

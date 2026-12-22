@@ -235,6 +235,77 @@ export const SLIPS: Record<SlipId, Slip> = {
     fix: { wrong: 'Normal to $y = x^2$ at $(1, 1)$: $y = 2x - 1$', right: 'Normal to $y = x^2$ at $(1, 1)$: $y = -x/2 + 3/2$', note: 'Same point, perpendicular gradient.' },
     kind: 'conceptual', misconception: 'tn-perp',
   },
+  // ------------------------------------------------------------ earlier skills
+  'composite-order': {
+    name: 'Put the functions together the wrong way round',
+    coach: '$f(g(x))$ means g acts first, and its whole output goes into f. Read it from the inside out.',
+    examiner: 'The answer mark goes, and in calculus it makes the chain rule start from the wrong inside function.',
+    fix: { wrong: '$f(x) = sqrt(x)$, $g(x) = x + 9$: $f(g(x)) = sqrt(x) + 9$', right: '$f(x) = sqrt(x)$, $g(x) = x + 9$: $f(g(x)) = sqrt(x + 9)$', note: 'Replace the x in f with all of g(x), in brackets.' },
+    kind: 'conceptual', misconception: 'co-order',
+  },
+  'index-multiply': {
+    name: 'Multiplied the indices instead of adding them',
+    coach: 'Multiplying powers of the same base adds the indices. Indices only multiply when a power is raised to a power.',
+    examiner: 'The answer mark goes, and every derivative built on it is wrong.',
+    fix: { wrong: '$x^2 × x^3 = x^6$', right: '$x^2 × x^3 = x^5$', note: 'Count the factors: two x’s and three more make five.' },
+    kind: 'conceptual', misconception: 'il-multiply-powers',
+  },
+  'line-point-sign': {
+    name: 'Lost a sign putting the point into the line',
+    coach: 'The line through $(h, k)$ with gradient m is $y - k = m(x - h)$: subtract each coordinate, sign and all.',
+    examiner: 'The answer mark goes. Substituting the point back in takes seconds and catches it.',
+    fix: { wrong: 'Through $(2, 1)$, gradient 3: $y = 3(x + 2) + 1$', right: 'Through $(2, 1)$, gradient 3: $y = 3(x - 2) + 1$', note: 'At $x = 2$ the right line gives 1. The wrong one gives 13.' },
+    kind: 'procedural',
+  },
+  'exact-sign': {
+    name: 'Right size, wrong sign for the quadrant',
+    coach: 'The special triangles give the size. The quadrant gives the sign: cosine is the x-coordinate on the unit circle, sine is the y-coordinate, and tangent is y over x.',
+    examiner: 'The answer mark goes.',
+    fix: { wrong: '$cos(2pi/3) = 1/2$', right: '$cos(2pi/3) = -1/2$', note: '$2pi/3$ is in the second quadrant, left of the y-axis, so its x-coordinate is negative.' },
+    kind: 'conceptual', misconception: 'ev-sign',
+  },
+  'exact-swap': {
+    name: 'Swapped the sine and cosine values',
+    coach: 'At $pi/6$ the point on the unit circle is wide and low, so cosine is the larger one. At $pi/3$ it is narrow and high, so sine is.',
+    examiner: 'The answer mark goes.',
+    fix: { wrong: '$sin(pi/6) = sqrt(3)/2$', right: '$sin(pi/6) = 1/2$', note: 'A small angle has a small sine.' },
+    kind: 'procedural', misconception: 'ev-swap',
+  },
+  'log-divide': {
+    name: 'Divided inside the logarithm',
+    coach: 'Take the logarithm of both sides first, then divide the whole logarithm: $kx = ln(a)$ gives $x = ln(a)/k$.',
+    examiner: 'The answer mark goes.',
+    fix: { wrong: '$e^(2x) = 6$: $x = ln(3)$', right: '$e^(2x) = 6$: $x = ln(6)/2$', note: 'The 2 multiplies x, not the 6.' },
+    kind: 'procedural',
+  },
+  'log-add': {
+    name: 'Added inside the logarithm',
+    coach: 'Adding logarithms multiplies what is inside: $ln(a) + ln(b) = ln(ab)$. A number in front becomes a power.',
+    examiner: 'The answer mark goes. Reports name this in most years.',
+    fix: { wrong: '$ln(2) + ln(3) = ln(5)$', right: '$ln(2) + ln(3) = ln(6)$', note: 'Logarithms are indices, and multiplying numbers adds their indices.' },
+    kind: 'conceptual', misconception: 'll-log-sum',
+  },
+  'square-binomial': {
+    name: 'Lost the middle term when squaring',
+    coach: 'Squaring a bracket means multiplying it by itself, so the cross term appears twice: $(a + b)^2 = a^2 + 2ab + b^2$.',
+    examiner: 'The answer mark goes, and it usually spoils everything after it.',
+    fix: { wrong: '$(x + 3)^2 = x^2 + 9$', right: '$(x + 3)^2 = x^2 + 6x + 9$', note: 'Try $x = 1$: $4^2 = 16$, but $1 + 9 = 10$.' },
+    kind: 'conceptual', misconception: 'ab-square-binomial',
+  },
+  'domain-sign': {
+    name: 'Solved the inside inequality the wrong way',
+    coach: 'Set what is inside the root to be at least zero (or, inside a logarithm, more than zero), then solve. Dividing by a negative turns the inequality around.',
+    examiner: 'The answer mark goes. Test one x-value from your interval in the function.',
+    fix: { wrong: 'Domain of $ln(2 - x)$: $(2, inf)$', right: 'Domain of $ln(2 - x)$: $(-inf, 2)$', note: 'Try $x = 3$: $ln(-1)$ does not exist.' },
+    kind: 'procedural', misconception: 'dr-log-domain',
+  },
+  'constant-kept': {
+    name: 'Kept the constant when differentiating',
+    coach: 'A constant only moves the graph up or down, so it adds nothing to the gradient. Its derivative is 0.',
+    examiner: 'The answer mark goes.',
+    fix: { wrong: 'd/dx of $x^2 + 5$: $2x + 5$', right: 'd/dx of $x^2 + 5$: $2x$', note: '$y = x^2$ and $y = x^2 + 5$ have the same steepness at every x.' },
+    kind: 'conceptual', misconception: 'pd-constant',
+  },
 };
 
 const TRANSFORM_KINDS: Partial<Record<SlipId, SlipKind>> = {
