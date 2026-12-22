@@ -83,8 +83,14 @@ export const MEMORY = {
 // ---------------------------------------------------------------- mastery
 
 export const MASTERY = {
-  /** "Can do it" means right at least 80% of the time on a routine exam question: log(0.8 / 0.2). */
-  threshold: Math.log(0.8 / 0.2),
+  /**
+   * Secure on the day means right at least 70% of the time on routine exam questions, and
+   * gold means at least 80%, shown after a gap. The first bar is lower on purpose: piling
+   * up more questions in one sitting adds little that lasts (Rohrer and Taylor, 2006), so
+   * the climb from 70 to 80 is left to spaced reviews.
+   */
+  threshold: Math.log(0.7 / 0.3),
+  goldThreshold: Math.log(0.8 / 0.2),
   /**
    * How sure Cadence must be before it says a skill is secure. Passing a student who is not
    * ready costs them every later lesson; one more short check costs minutes. Weighing the
