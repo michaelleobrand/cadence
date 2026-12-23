@@ -1,33 +1,16 @@
 // The course's AI, from the browser side. Each part (Coach, Rival, Classmate, Examiner)
-// sends only the maths: the question, the verified solution, the engine's verdict and the
-// student's own words as data. No names, emails or ages. If live AI is unavailable
-// (offline preview, signed out, no key, daily cap, any error) every call resolves to null
-// and the course shows its preset feedback instead, saying so on screen.
+// says only which question it is about and what the student typed; the server looks up the
+// maths. No names, emails or ages. If live AI is unavailable (offline preview, signed out,
+// no key, daily cap, any error) every call resolves to null and the course shows its preset
+// feedback instead, saying so on screen.
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { CLOUD_ENABLED, supabase } from '../../cloud/client';
 import { useSignedIn } from '../../cloud/auth';
+import { type TutorAsk, aboutAsk } from '../tutor/ask';
+import { CARE_MESSAGE, needsCare } from '../tutor/care';
 
-export type AiRole = 'coach' | 'ask' | 'why' | 'rival' | 'classmate' | 'examiner';
-
-export interface AiRequest {
-  role: AiRole;
-  /** The question as the course writes it. */
-  question: string;
-  /** Verified worked solution lines. */
-  solution: string[];
-  /** The verified final answer, so the server can stop replies that give it away. */
-  answer?: string;
-  /** The engine's tag, when the student's work matches a known slip. */
-  slip?: { name: string; preset: string };
-  /** The student's own line, answer, question or explanation. Treated as data. */
-  student?: string;
-  /** What the engine decided, in words. */
-  verdict?: string;
-  /** Role-specific extras, such as the step being asked about or the points an explanation should cover. */
-  extra?: Record<string, string>;
-}
-
-export interface AiReply { text: string; followUp?: string; note?: string }
+/** `care` marks the message for a student who may be in trouble: Cadence's own words, not the AI's. */
+export interface AiReply { text: string; care?: boolean }
 
 export type AiStatus =
   | { live: true }
@@ -35,8 +18,8 @@ export type AiStatus =
 
 interface AiCtx {
   status: AiStatus;
-  call: (req: AiRequest) => Promise<AiReply | null>;
-  report: (text: string, context: string) => Promise<boolean>;
+  call: (ask: TutorAsk) => Promise<AiReply | null>;
+  report: (reply: string, ask: TutorAsk) => Promise<boolean>;
 }
 
 const Ctx = createContext<AiCtx | null>(null);
@@ -75,7 +58,9 @@ export function AiProvider({ children }: { children: ReactNode }) {
     return () => { cancelled = true; };
   }, [signedIn]);
 
-  const call = useCallback(async (req: AiRequest): Promise<AiReply | null> => {
+  const call = useCallback(async (ask: TutorAsk): Promise<AiReply | null> => {
+    // Works with live AI off, too.
+    if ('student' in ask && needsCare(ask.student)) return { text: CARE_MESSAGE, care: true };
     if (!status.live) return null;
     const t = await token();
     if (!t) return null;
@@ -85,27 +70,27 @@ export function AiProvider({ children }: { children: ReactNode }) {
       const r = await fetch('/api/tutor', {
         method: 'POST',
         headers: { 'content-type': 'application/json', authorization: `Bearer ${t}` },
-        body: JSON.stringify(req),
+        body: JSON.stringify(ask),
         signal: ctrl.signal,
       });
       clearTimeout(timer);
       if (r.status === 429) { setStatus({ live: false, reason: 'limit' }); return null; }
       if (!r.ok) return null;
       const j = (await r.json()) as Partial<AiReply>;
-      return typeof j.text === 'string' && j.text.trim() ? { text: j.text.trim(), followUp: j.followUp, note: j.note } : null;
+      return typeof j.text === 'string' && j.text.trim() ? { text: j.text.trim(), ...(j.care === true && { care: true }) } : null;
     } catch {
       return null;
     }
   }, [status.live]);
 
-  const report = useCallback(async (text: string, context: string): Promise<boolean> => {
+  const report = useCallback(async (reply: string, ask: TutorAsk): Promise<boolean> => {
     const t = await token();
     if (!t) return false;
     try {
       const r = await fetch('/api/tutor', {
         method: 'POST',
         headers: { 'content-type': 'application/json', authorization: `Bearer ${t}` },
-        body: JSON.stringify({ role: 'report', question: context.slice(0, 2000), solution: [], student: text.slice(0, 2000) }),
+        body: JSON.stringify({ part: 'report', about: aboutAsk(ask), reply }),
       });
       return r.ok;
     } catch {

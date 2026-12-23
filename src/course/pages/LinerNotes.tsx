@@ -9,7 +9,7 @@ import { useCourseState } from '../state/CourseProvider';
 import { Rich } from '../components/MathView';
 
 export function LinerNotes() {
-  const { state, dispatch } = useCourseState();
+  const { state, dispatch, now } = useCourseState();
   return (
     <div className="page course-page liner-notes">
       <header className="course-head no-print">
@@ -22,16 +22,16 @@ export function LinerNotes() {
       <section key={rec.id} className="liner-record">
       <h2 className="liner-record-title">Record {rec.number} · {rec.title}</h2>
       {rec.tracks.map((t) => {
-        const p = state.tracks[t.id];
-        const mine = [...new Set(state.attempts.filter((a) => a.track === t.id && a.slip).map((a) => a.slip as SlipId))];
+        const p = state.lessons[t.id];
+        const mine = [...new Set(state.events.flatMap((e): SlipId[] => (e.track === t.id && e.slip ? [e.slip] : [])))];
         return (
           <section key={t.id} className="liner">
             <h3 className="liner-title">A{t.number} · {t.title}</h3>
             <div className="liner-rule"><span className="hint-tag">Key rule</span> <Rich text={t.learn.rule} /></div>
             <div className="liner-words">
               <span className="hint-tag">In my words</span>
-              {p.note !== undefined || p.pressedAt ? (
-                <textarea className="note-edit" rows={3} value={p.note ?? ''} placeholder="Add your own explanation…" aria-label={`My explanation for ${t.title}`} onChange={(e) => dispatch({ type: 'note', track: t.id, note: e.target.value })} />
+              {p.note !== undefined || p.done ? (
+                <textarea className="note-edit" rows={3} value={p.note ?? ''} placeholder="Add your own explanation…" aria-label={`My explanation for ${t.title}`} onChange={(e) => dispatch({ type: 'note', track: t.id, note: e.target.value, now: now() })} />
               ) : (
                 <p className="fine">Play the track to add your own explanation.</p>
               )}

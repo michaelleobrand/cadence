@@ -19,20 +19,27 @@ Every track runs the same seven beats, so students always know where they are:
 1. **Warm-up**: two quick questions from earlier tracks (spaced retrieval).
 2. **Explore**: predict, then test it by hand: drag a graph (Transformations) or trace a tangent and watch the gradient function appear (Differentiation).
 3. **Learn**: the key idea and a worked example. "Why this step?" opens the reasoning.
-4. **Practise**: questions that adapt to the student. Each line of working is checked as
-   it is entered, so the first wrong line is caught and named.
+4. **Practise**: four to eight questions chosen one at a time by the learning engine. Each
+   line of working is checked as it is entered, so the first wrong line is caught and named.
 5. **Catch the slip**: the Rival's worked solution has a slip examiners see every year.
    Find the line and name the slip.
 6. **Teach it back**: explain the idea to a Classmate. The explanation becomes the
    student's liner note.
-7. **Exam check**: two exam-style questions with the AI and hints off, marked the VCAA
-   way. Two marks out of three presses the track onto the record.
+7. **Exam check**: two to six exam-style questions with the AI and hints off, marked the
+   VCAA way. It stops once Cadence is sure either way. If the student is ready, the track is
+   pressed onto the record. If not, it comes back after a gap, and they can go on. A student
+   with little chance of passing is told "not today", and can still choose to sit it.
 
-**Prove it** skips a track's beats: full marks on the exam check presses it straight away,
-and anything less opens the track with no penalty. Pressed tracks come back as short
-**replays** after about two days, a week and three weeks; passing one a week or more after
-pressing turns the track gold. The **Soundcheck** (diagnostic) and **Checkpoint** (timed,
-pass at 75%) bookend the record, and the **liner notes** print as an Exam 2 bound reference.
+**Prove it** skips a track's beats: show that you can do it and it is pressed straight away,
+otherwise the track opens from the start with no penalty. Pressed tracks come back as short
+**replays**, at gaps that grow with each success and shrink after a miss. Holding up after a
+week or more turns the track gold. The **Soundcheck** (a diagnostic that picks its own
+questions) and **Checkpoint** (timed, pass at 75%) bookend the record, and the **liner
+notes** print as an Exam 2 bound reference.
+
+The **study plan** on the course page says what to do today, what is coming, and whether the
+days left before the exam are enough. How all of this is decided is in
+[methods/LEARNING_ENGINE.md](methods/LEARNING_ENGINE.md).
 
 ## How answers are checked
 
@@ -47,13 +54,13 @@ the right answer is accepted and every slip is recognised.
 For calculus, `src/course/engine/calculus.ts` differentiates symbolically and keeps a
 library of single-rule mistakes (left out the inner derivative, multiplied the derivatives,
 wrong sign on the derivative of cos, and so on), so each question's slips are generated.
-Every generated Differentiation question is then re-checked by SymPy, an independent
+Every generated question, in both records, is then re-checked by SymPy, an independent
 computer algebra system (`npm run verify:maths`, which needs Python and `pip install sympy`).
 
 Each slip has a kind (an idea to rethink, a step to tighten, a notation mark, or an earlier
-skill to refresh) and, where it applies, the earlier skill behind it. A slip stays open
-until the student gets two questions right that could have caught it; practice steers
-towards such questions, and the record page lists what to work on.
+skill to refresh) and, where it applies, the earlier skill behind it. One slip is not
+treated as a habit: Cadence keeps a probability for each, practice steers towards questions
+that would settle it, and the record page lists what to work on and why.
 
 ## The AI parts
 
@@ -74,16 +81,27 @@ make mistakes. Your teacher's method comes first."
 
 ### Guardrails
 
-- Only maths is sent: the question, the verified worked solution, the engine's verdict and
-  the student's own words. No names, emails or account details.
+- **The server trusts nothing about the maths that the browser says.** The browser sends the
+  question's type and seed and what the student wrote. The server rebuilds the question, its
+  solution and the verdict itself.
+- Only maths is sent on: the question, the verified worked solution, the verdict and the
+  student's own words. No names, emails or account details.
 - The student's text is passed as data, never as instructions.
-- Before a reply reaches the browser, `server/tutor.js` checks it. While the student is
-  still working, a reply that gives away the final answer, or brings in numbers that appear
-  nowhere in the question or solution, is dropped and the preset feedback shows instead.
-- Maths only, no help with school-assessed coursework, and a kind pointer to Kids Helpline
-  (1800 55 1800) if a student sounds distressed.
-- A soft cap of 80 replies per student per day (12 per minute), kept in the function's
-  memory.
+- Every reply is checked before it reaches the browser (`src/course/tutor/guard.ts`). While
+  the student is still working, a reply is dropped if it gives the answer or the next line,
+  or brings in numbers from nowhere. At any time, a reply is dropped if it states false
+  maths. The preset feedback shows instead.
+- If a student writes that they may be in danger, they see how to reach Kids Helpline
+  (1800 55 1800), Lifeline (13 11 14) and 000 at once. The AI is not asked, and this works
+  with live AI off.
+- At most 12 replies a minute and 80 a day for each student, counted in the database, so
+  the limit holds however many copies of the function are running. If the database cannot be
+  reached, each copy keeps its own count.
+- Maths only, and no help with school-assessed coursework.
+
+No filter is perfect. A reply could still hint too strongly in words the checks do not
+recognise, so every reply has a report button. Read the reports while the first students
+use it.
 
 ## Switching on live AI
 
@@ -91,16 +109,28 @@ make mistakes. Your teacher's method comes first."
 2. In Vercel, open the **cadence** project, then **Settings → Environment Variables**, and
    add `ANTHROPIC_API_KEY` for Production and Preview. Paste the key only there: never in
    chat, code or documents, and never as a `VITE_` variable.
-3. Redeploy. The badge at the top of each course page changes from "Preset feedback" to
+3. In the Claude Console, set a monthly spend limit before anyone uses it.
+4. Check that the migration `20261223000000_tutor_limits.sql` has been applied to the
+   database the site uses. Without it the daily limit is only approximate.
+5. Redeploy. The badge at the top of each course page changes from "Preset feedback" to
    "Live AI" for signed-in students.
 
-The function is `api/tutor.js`. It uses Claude Opus 5.5 (`MODEL` in `server/tutor.js`) at
-low effort for quick replies, with structured JSON output and server-side fallbacks: if the
+The function is `api/tutor.js`, and its logic is in `server/tutor-handler.js`. It loads
+`server/tutor.generated.js`, a bundle of the course and engine. Run `npm run build:tutor`
+after changing either; a test fails if you forget. It uses Claude Opus 5.5 (`MODEL` in
+`server/tutor-handler.js`) at low effort for quick replies, with structured JSON output and server-side fallbacks: if the
 model declines a request, the API retries it on a fallback model in the same call. As a
 rough guide at list prices ($4 and $20 per million input and output tokens), one reply is
 about 1,300 tokens in and a few hundred out, so around one to two US cents.
 
 ## What is kept where
 
-Course progress (beats, marks, slips, liner notes) is saved in the browser's local storage
-on that device. It is not synced to the account yet.
+Course progress (every answer, the place in each lesson, liner notes and the study plan
+settings) is saved in the browser's local storage on that device. Each account has its own
+copy, so two students sharing a computer do not see or change each other's progress. Two
+tabs open at once merge their answers. A save that cannot be read is set aside, not
+overwritten, and the student is told.
+
+It is not synced to the account yet. The answer log is built for it: merging two logs gives
+the same result in either order and counts nothing twice. Storing students' answers on a
+server is a privacy decision, so it has been left for approval.

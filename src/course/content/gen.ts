@@ -10,7 +10,8 @@ import {
   mapPoint, sameImage, sameMap, standardSteps,
 } from '../engine/transform';
 import type { SetValue } from '../engine/answers';
-import type { Answer, FamilyOrGeneric, Question, SlipId, TrackId, WorkedStep } from './types';
+import type { Answer, ClaimMap, ClaimStep, FamilyOrGeneric, Question, SlipId, TrackId, WorkedStep, Wrong } from './types';
+import { addWrong } from './wrongAnswers';
 
 // ---------------------------------------------------------------- random values
 
@@ -116,19 +117,18 @@ export function derivedSlipMaps(m: Affine): { slip: SlipId; map: Affine }[] {
 const PRIORITY_DEFAULT: SlipId[] = ['inside-sign', 'vertical-sign', 'dilation-reciprocal', 'dilation-axis', 'reflection-axis', 'order', 'dropped-brackets', 'factorise-inside', 'xy-swap', 'missed-translation', 'mapping-swap'];
 
 /** Distinct wrong maps, in priority order, none landing on the right graph. */
-export function slipMaps(family: FamilyOrGeneric, steps: Step[] | null, target: Affine, priority: SlipId[] = PRIORITY_DEFAULT, extra: SlipId[] = []): { slip: SlipId; map: Affine }[] {
+export function slipMaps(family: FamilyOrGeneric, steps: Step[] | null, target: Affine, priority: SlipId[] = PRIORITY_DEFAULT, extra: SlipId[] = []): Wrong<{ map: Affine }>[] {
   const all: { slip: SlipId; map: Affine }[] = [];
   if (steps) for (const mu of mutations(steps)) all.push({ slip: mu.slip, map: compose(mu.steps) });
   for (const d of derivedSlipMaps(target)) if (extra.includes(d.slip)) all.push(d);
   const rank = (s: SlipId) => { const i = priority.indexOf(s); return i < 0 ? 99 : i; };
   all.sort((a, b) => rank(a.slip) - rank(b.slip));
   const fam = family;
-  const kept: { slip: SlipId; map: Affine }[] = [];
+  const kept: Wrong<{ map: Affine }>[] = [];
   for (const c of all) {
     if (!priority.includes(c.slip) && !extra.includes(c.slip)) continue;
     if (sameImage(fam, c.map, target)) continue;
-    if (kept.some((k) => sameImage(fam, k.map, c.map))) continue;
-    kept.push(c);
+    addWrong(kept, c, (k) => sameImage(fam, k.map, c.map));
   }
   return kept;
 }
@@ -161,30 +161,60 @@ export function stepsSolution(family: FamilyOrGeneric, steps: Step[]): WorkedSte
 
 export const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
+// ---------------------------------------------------------------- claims for the independent check
+
+/** The parent rule's right-hand side, such as "sqrt(x)" or "f(x)". */
+const parentText = (family: FamilyOrGeneric) => parentRule(family).replace(/^y = /, '');
+export const claimStep = (s: Step): ClaimStep =>
+  s.kind === 'translate' ? { ...s, by: ratText(s.by) } : s.kind === 'dilate' ? { ...s, factor: ratText(s.factor) } : { ...s };
+export const claimMap = (m: Affine): ClaimMap => ({ p: ratText(m.p), q: ratText(m.q), r: ratText(m.r), s: ratText(m.s) });
+const claimPoint = (p: [number, number]): [string, string] => [ratText(p[0]), ratText(p[1])];
+
 // ---------------------------------------------------------------- builders
 
 interface Base { id: string; template: string; track: TrackId; exam?: 1 | 2; marks?: number }
+
+/** Every order of a short list. */
+function orders<T>(xs: T[]): T[][] {
+  return xs.length <= 1 ? [xs] : xs.flatMap((x, i) => orders([...xs.slice(0, i), ...xs.slice(i + 1)]).map((rest) => [x, ...rest]));
+}
+
+/**
+ * The correct lines on the way to the image rule. Steps that can be swapped without
+ * changing the graph (such as a move across and a move up) give more than one correct
+ * path, and a student may take any of them.
+ */
+function partWay(family: FamilyOrGeneric, steps: Step[], target: Affine): { node: Node; note: string }[] {
+  const out: { node: Node; note: string }[] = [];
+  for (const path of orders(steps)) {
+    if (!sameMap(compose(path), target)) continue;
+    path.slice(0, -1).forEach((st, i) => {
+      const node = imageOf(family, compose(path.slice(0, i + 1)));
+      if (!out.some((s) => equivalent(s.node, node))) out.push({ node, note: `after ${shortNote(st)}` });
+    });
+  }
+  return out;
+}
 
 /** "Find the rule of the image" for a described sequence. Lines of working are checked step by step. */
 export function ruleFromSteps(o: Base & { family: FamilyOrGeneric; steps: Step[]; prompt?: string; faded?: boolean; priority?: SlipId[] }): Question {
   const target = compose(o.steps);
   const node = imageOf(o.family, target);
-  const stages = o.steps.slice(0, -1).map((st, i) => ({ node: imageOf(o.family, compose(o.steps.slice(0, i + 1))), note: `after ${shortNote(st)}` }));
-  const slips: { slip: SlipId; node: Node }[] = [];
+  const stages = partWay(o.family, o.steps, target);
+  const slips: Wrong<{ node: Node }>[] = [];
   const priority = o.priority ?? PRIORITY_DEFAULT;
   const finals = slipMaps(o.family, o.steps, target, priority);
   for (const f of finals) {
     const n = imageOf(o.family, f.map);
     // A wrong final answer that equals a correct line part-way through is progress, not a slip.
-    if (!stages.some((s) => equivalent(s.node, n))) slips.push({ slip: f.slip, node: n });
+    if (!stages.some((s) => equivalent(s.node, n))) slips.push({ slip: f.slip, also: f.also, node: n });
   }
   // Wrong lines part-way through: prefixes of each mutated sequence from the slip onwards.
   for (const mu of mutations(o.steps)) {
     if (!priority.includes(mu.slip)) continue;
     for (let k = mu.at + 1; k < mu.steps.length; k++) {
       const n = imageOf(o.family, compose(mu.steps.slice(0, k)));
-      const clash = equivalent(n, node) || stages.some((s) => equivalent(s.node, n)) || slips.some((s) => equivalent(s.node, n));
-      if (!clash) slips.push({ slip: mu.slip, node: n });
+      if (!equivalent(n, node) && !stages.some((s) => equivalent(s.node, n))) addWrong(slips, { slip: mu.slip, node: n }, (s) => equivalent(s.node, n));
     }
   }
   const first = o.steps[0];
@@ -205,6 +235,7 @@ export function ruleFromSteps(o: Base & { family: FamilyOrGeneric; steps: Step[]
     given: o.faded && o.steps.length > 1 ? [ruleText(stages[0].node)] : undefined,
     marks,
     marking: marks === 2 ? ['Method: a correct transformation applied to the rule', 'Answer: the image rule'] : undefined,
+    verify: { kind: 'image', f: parentText(o.family), steps: o.steps.map(claimStep), answer: tex(node), slips: slips.map((x) => ({ slip: x.slip, expr: tex(x.node) })) },
   };
 }
 
@@ -218,7 +249,7 @@ function shortNote(st: Step): string {
 export function pointQuestion(o: Base & { family: FamilyId | 'generic'; steps: Step[]; point: [number, number]; prompt: string }): Question {
   const m = compose(o.steps);
   const target = mapPoint(m, o.point);
-  const slips: { slip: SlipId; point: [number, number] }[] = [];
+  const slips: Wrong<{ point: [number, number] }>[] = [];
   const inverse: [number, number] = [(o.point[0] - m.q) / m.p, (o.point[1] - m.s) / m.r];
   const cands: { slip: SlipId; point: [number, number] }[] = [
     { slip: 'point-direction', point: inverse },
@@ -226,8 +257,7 @@ export function pointQuestion(o: Base & { family: FamilyId | 'generic'; steps: S
     ...mutations(o.steps).map((mu) => ({ slip: mu.slip === 'inside-sign' || mu.slip === 'vertical-sign' ? 'point-direction' as SlipId : mu.slip, point: mapPoint(compose(mu.steps), o.point) })),
   ];
   for (const c of cands) {
-    if (samePt(c.point, target) || slips.some((s) => samePt(s.point, c.point))) continue;
-    slips.push(c);
+    if (!samePt(c.point, target)) addWrong(slips, c, (s) => samePt(s.point, c.point));
   }
   return {
     id: o.id, template: o.template, track: o.track, exam: o.exam ?? 1,
@@ -240,6 +270,7 @@ export function pointQuestion(o: Base & { family: FamilyId | 'generic'; steps: S
       { step: `Substitute $${pointText(o.point)}$: the image is $${pointText(target)}$.`, why: 'Put the point in and read the image out. Coordinates take round brackets.' },
     ],
     marks: o.marks ?? 1,
+    verify: { kind: 'image-point', point: claimPoint(o.point), steps: o.steps.map(claimStep), answer: claimPoint(target), slips: slips.map((x) => ({ slip: x.slip, point: claimPoint(x.point) })) },
   };
 }
 
@@ -250,7 +281,7 @@ export function mappingQuestion(o: Base & { steps: Step[]; family?: FamilyOrGene
   const m = compose(o.steps);
   const slips = slipMaps('generic', o.steps, m, ['inside-sign', 'vertical-sign', 'dilation-reciprocal', 'dilation-axis', 'reflection-axis', 'order', 'xy-swap']);
   const inv: Affine = { p: 1 / m.p, q: -m.q / m.p, r: 1 / m.r, s: -m.s / m.r };
-  if (!sameMap(inv, m) && !slips.some((s) => sameMap(s.map, inv))) slips.push({ slip: 'point-direction', map: inv });
+  if (!sameMap(inv, m)) addWrong(slips, { slip: 'point-direction', map: inv }, (s) => sameMap(s.map, inv));
   return {
     id: o.id, template: o.template, track: o.track, exam: o.exam ?? 1,
     prompt: `Write the mapping for ${describeSeq(o.steps)}.`,
@@ -260,6 +291,7 @@ export function mappingQuestion(o: Base & { steps: Step[]; family?: FamilyOrGene
       ...o.steps.map((st, i) => ({ step: `${cap(describeStep(st))}: $${mappingText(compose(o.steps.slice(0, i + 1)))}$`, why: st.kind === 'translate' ? 'A translation adds to the coordinate.' : st.kind === 'dilate' ? 'A dilation multiplies the coordinate measured from that axis.' : 'A reflection changes the sign of one coordinate.' })),
     ],
     marks: o.marks ?? 1,
+    verify: { kind: 'mapping', steps: o.steps.map(claimStep), answer: claimMap(m), slips: slips.map((x) => ({ slip: x.slip, map: claimMap(x.map) })) },
   };
 }
 
@@ -272,11 +304,10 @@ export function ruleFromMapping(o: Base & { family: FamilyOrGeneric; map: Affine
     ...(m.q !== 0 ? [{ slip: 'inside-sign' as SlipId, map: { ...m, q: -m.q } }] : []),
     ...(m.s !== 0 ? [{ slip: 'vertical-sign' as SlipId, map: { ...m, s: -m.s } }] : []),
   ];
-  const kept: { slip: SlipId; node: Node }[] = [];
+  const kept: Wrong<{ node: Node }>[] = [];
   for (const c of cands) {
     const n = imageOf(o.family, c.map);
-    if (equivalent(n, node) || kept.some((k) => equivalent(k.node, n))) continue;
-    kept.push({ slip: c.slip, node: n });
+    if (!equivalent(n, node)) addWrong(kept, { slip: c.slip, node: n }, (k) => equivalent(k.node, n));
   }
   const xs = m.q === 0 ? (m.p === 1 ? 'x' : `x/${ratText(m.p)}`) : m.p === 1 ? `x ${m.q > 0 ? '-' : '+'} ${ratText(Math.abs(m.q))}` : `(x ${m.q > 0 ? '-' : '+'} ${ratText(Math.abs(m.q))})/${ratText(m.p)}`;
   const ys = m.s === 0 ? (m.r === 1 ? "y'" : `y'/${ratText(m.r)}`) : m.r === 1 ? `y' ${m.s > 0 ? '-' : '+'} ${ratText(Math.abs(m.s))}` : `(y' ${m.s > 0 ? '-' : '+'} ${ratText(Math.abs(m.s))})/${ratText(m.r)}`;
@@ -294,6 +325,7 @@ export function ruleFromMapping(o: Base & { family: FamilyOrGeneric; map: Affine
     ],
     marks,
     marking: marks === 2 ? ['Method: the original x and y written in terms of the image coordinates', 'Answer: the image rule'] : undefined,
+    verify: { kind: 'image-of-mapping', f: parentText(o.family), map: claimMap(m), answer: tex(node), slips: kept.map((x) => ({ slip: x.slip, expr: tex(x.node) })) },
   };
 }
 
@@ -304,7 +336,7 @@ function linearText(a: number, v: string, b: number): string {
 }
 
 /** "Describe a sequence of transformations" from a parent to a given image rule. */
-export function stepsFromRule(o: Base & { family: FamilyOrGeneric; map: Affine; prompt?: string; faded?: boolean }): Question {
+export function stepsFromRule(o: Base & { family: FamilyOrGeneric; map: Affine; prompt?: string; rule?: Node; faded?: boolean }): Question {
   const m = o.map;
   const node = imageOf(o.family, m);
   const std = standardSteps(m);
@@ -323,6 +355,7 @@ export function stepsFromRule(o: Base & { family: FamilyOrGeneric; map: Affine; 
     ],
     marks,
     marking: marks === 2 ? ['Method: the dilations and reflections', 'Answer: a complete, correct sequence'] : undefined,
+    verify: { kind: 'sequence', f: parentText(o.family), rule: tex(o.rule ?? node), steps: std.map(claimStep) },
   };
 }
 
@@ -347,19 +380,20 @@ export function rangeQuestion(o: Base & { family: FamilyId; map: Affine }): Ques
     slips.push({ slip: 'range-endpoint', set: { kind: 'realsExcept', points: [m.q] } });
   }
   const parentRange = FAMILIES[o.family].range;
-  const parentText = parentRange === 'reals' ? 'R' : parentRange === 'realsExcept0' ? 'R \\ {0}' : `${parentRange.loClosed ? '[' : '('}${ratText(parentRange.lo)}, inf)`;
+  const parentSet = parentRange === 'reals' ? 'R' : parentRange === 'realsExcept0' ? 'R \\ {0}' : `${parentRange.loClosed ? '[' : '('}${ratText(parentRange.lo)}, inf)`;
   return {
     id: o.id, template: o.template, track: o.track, exam: o.exam ?? 1,
     prompt: `State the range of $${ruleText(node)}$.`,
     graph: { family: o.family, map: m },
     answer: { kind: 'range', target, slips },
-    hints: ['Only the vertical changes move the range: the factor in front, any minus sign, and the constant at the end.', `Start from the range of $${FAMILIES[o.family].rule}$, which is $${parentText}$, and send each y-value through $y → ${linearText(m.r, 'y', m.s)}$.`],
+    hints: ['Only the vertical changes move the range: the factor in front, any minus sign, and the constant at the end.', `Start from the range of $${FAMILIES[o.family].rule}$, which is $${parentSet}$, and send each y-value through $y → ${linearText(m.r, 'y', m.s)}$.`],
     solution: [
-      { step: `The range of $${FAMILIES[o.family].rule}$ is $${parentText}$.`, why: 'Start from the parent graph.' },
+      { step: `The range of $${FAMILIES[o.family].rule}$ is $${parentSet}$.`, why: 'Start from the parent graph.' },
       { step: `Vertically, $y → ${linearText(m.r, 'y', m.s)}$.`, why: m.r < 0 ? 'The minus sign flips the range over.' : 'Horizontal changes never move the range.' },
       { step: `So the range is $${setTextFor(target)}$.`, why: 'Square bracket if the endpoint is reached, round if not, and always round at ∞.' },
     ],
     marks: o.marks ?? 1,
+    verify: { kind: 'range', rule: tex(node), set: setTextFor(target) },
   };
 }
 
@@ -367,11 +401,12 @@ export function setTextFor(v: SetValue): string {
   if (v.kind === 'reals') return 'R';
   if (v.kind === 'realsExcept') return `R \\ {${v.points.map(ratText).join(', ')}}`;
   const f = (x: number) => (x === Infinity ? 'inf' : x === -Infinity ? '-inf' : ratText(x));
-  return `${v.loClosed ? '[' : '('}${f(v.lo)}, ${f(v.hi)}${v.hiClosed ? ']' : ')'}`;
+  const parts = v.kind === 'union' ? v.parts : [v];
+  return parts.map((i) => `${i.loClosed ? '[' : '('}${f(i.lo)}, ${f(i.hi)}${i.hiClosed ? ']' : ')'}`).join(' ∪ ');
 }
 
 /** Multiple choice, with the engine confirming exactly one option is right. */
-export function choiceQuestion(o: Base & { prompt: string; options: { text: string; right: boolean; slip?: SlipId }[]; hints: [string, string]; solution: WorkedStep[]; graph?: Question['graph'] }): Question {
+export function choiceQuestion(o: Base & { prompt: string; options: { text: string; right: boolean; slip?: SlipId }[]; hints: [string, string]; solution: WorkedStep[]; graph?: Question['graph']; verify?: Question['verify'] }): Question {
   const rights = o.options.filter((x) => x.right).length;
   if (rights !== 1) throw new Error(`${o.template}: ${rights} correct options`);
   return {
@@ -382,6 +417,7 @@ export function choiceQuestion(o: Base & { prompt: string; options: { text: stri
     hints: o.hints,
     solution: o.solution,
     marks: o.marks ?? 1,
+    verify: o.verify,
   };
 }
 

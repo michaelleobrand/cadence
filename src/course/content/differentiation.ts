@@ -10,7 +10,9 @@ import { type Bug, buggyDerivatives, derivative } from '../engine/calculus';
 import { X, add, mul, num, paren, ratText, sub, tex } from '../engine/build';
 import { type Rng, rng, shuffled, choiceQuestion } from './gen';
 import { SKILL_BY_ID } from './curriculum';
-import type { DifferentiationTrackId, Difficulty, Question, QuestionMeta, SlipId, Template, TrackContent, WorkedStep } from './types';
+import type { DifferentiationTrackId, Question, QuestionMeta, SlipId, Template, TrackContent, WorkedStep, Wrong } from './types';
+import { type Tag, questionMeta } from './meta';
+import { addWrong } from './wrongAnswers';
 
 const id = (t: string, seed: number) => `${t}-${seed}`;
 
@@ -44,7 +46,7 @@ function term(c: number, body: string): string {
 }
 
 /** A sum of terms with tidy signs: "3x^2 - 2e^(2x) + 1". Zero terms are left out. */
-function sum(terms: [number, string][]): string {
+export function sum(terms: [number, string][]): string {
   let out = '';
   for (const [c, body] of terms) {
     if (Math.abs(c) < 1e-12) continue;
@@ -60,7 +62,7 @@ const xp = (n: number) => (n === 1 ? 'x' : n === 0 ? '' : Number.isInteger(n) &&
 /** kx inside a function: "x", "3x", "-2x". */
 const kx = (k: number) => (k === 1 ? 'x' : k === -1 ? '-x' : `${ratText(k)}x`);
 /** ax + b, tidy. */
-const lin = (a: number, b: number) => sum([[a, 'x'], [b, '']]);
+export const lin = (a: number, b: number) => sum([[a, 'x'], [b, '']]);
 
 // Exact values in the first rotation, as rational × √surd, for evaluating trig derivatives without a calculator.
 type Exact = [number, number];
@@ -83,15 +85,14 @@ const lineNode = (g: number, a: number, y0: number): Node => add(numNode(y0), mu
 /** "x - 2", "x + 3", "x" for the line through x = a. */
 const xMinusText = (aText: string, a: number) => (Math.abs(a) < 1e-12 ? 'x' : aText.startsWith('-') ? `x + ${aText.slice(1)}` : `x - ${aText}`);
 /** (base)^k, leaving out a power of 1. */
+/** A number written after a multiplication sign. A negative one needs brackets: 5 × (-3), never 5 × -3. */
+const timesText = (v: number) => (v < 0 ? `(${ratText(v)})` : ratText(v));
+
 const powText = (base: string, k: number) => (k === 1 ? `(${base})` : `(${base})^${k}`);
 
 // ================================================================ metadata
 
-const objective = (skill: DifferentiationTrackId | string, i = 0) => SKILL_BY_ID[skill]?.objectives[i] ?? SKILL_BY_ID[skill]?.title ?? skill;
-
-function meta(skill: string, o: { sub: string; obj?: number; d: Difficulty; pre: string[]; tech?: QuestionMeta['technology']; min: number }): QuestionMeta {
-  return { subtopic: o.sub, objective: objective(skill, o.obj ?? 0), difficulty: o.d, prerequisites: o.pre, technology: o.tech ?? 'free', minutes: o.min };
-}
+const meta = (skill: string, o: Omit<Tag, 'skill'>): QuestionMeta => questionMeta({ skill, ...o });
 
 // ================================================================ builders
 
@@ -108,14 +109,14 @@ interface Base {
 }
 
 /** "Find f′(x)": the answer must equal the engine's derivative of f, or generation fails loudly. */
-function derivQ(o: Base & { f: string; answer: string; prompt?: string; bugs?: Bug[]; rewrite?: string }): Question {
+export function derivQ(o: Base & { f: string; answer: string; prompt?: string; bugs?: Bug[]; rewrite?: string }): Question {
   const f = parse(o.f);
   const target = parse(o.answer);
   if (!equivalent(target, derivative(f))) throw new Error(`${o.template}: ${o.answer} is not the derivative of ${o.f}`);
-  const slips: { slip: SlipId; node: Node }[] = [];
+  const slips: Wrong<{ node: Node }>[] = [];
   for (const b of buggyDerivatives(f, o.bugs)) {
-    if (equivalent(b.node, target) || equivalent(b.node, f) || slips.some((s) => equivalent(s.node, b.node))) continue;
-    slips.push({ slip: b.slip, node: b.node });
+    if (equivalent(b.node, target) || equivalent(b.node, f)) continue;
+    addWrong(slips, { slip: b.slip, node: b.node }, (s) => equivalent(s.node, b.node));
   }
   // Rewriting f in index form first is a correct line of working, not a wrong answer.
   const stages = o.rewrite && !equivalent(f, target) ? [{ node: f, note: 'rewriting f(x) first', lhs: 'f(x)' }] : [];
@@ -137,12 +138,12 @@ function slopeQ(o: Base & { f: string; a: string; value: string; prompt: string;
   const target = evaluate(parse(o.value));
   const truth = evaluate(derivative(f), { x: a });
   if (!(Math.abs(truth - target) < 1e-9)) throw new Error(`${o.template}: f'(${o.a}) is ${truth}, not ${o.value}`);
-  const slips: { slip: SlipId; value: number }[] = [];
+  const slips: Wrong<{ value: number }>[] = [];
   for (const b of buggyDerivatives(f, o.bugs)) {
     const raw = evaluate(b.node, { x: a });
     const v = Math.abs(raw) < 1e-12 ? 0 : raw;
-    if (!Number.isFinite(v) || Math.abs(v - target) < 1e-9 || slips.some((s) => Math.abs(s.value - v) < 1e-9)) continue;
-    slips.push({ slip: b.slip, value: v });
+    if (!Number.isFinite(v) || Math.abs(v - target) < 1e-9) continue;
+    addWrong(slips, { slip: b.slip, value: v }, (s) => Math.abs(s.value - v) < 1e-9);
   }
   const marks = o.marks ?? 1;
   return {
@@ -201,8 +202,8 @@ function lineQ(o: Base & { f: string; a: number; aText?: string; line: 'tangent'
     cands.push({ slip: 'normal-perpendicular', node: lineThrough(-m) });
     cands.push({ slip: 'normal-reciprocal', node: lineThrough(1 / m) });
   }
-  const slips: { slip: SlipId; node: Node }[] = [];
-  for (const c of cands) if (!equivalent(c.node, target) && !slips.some((s) => equivalent(s.node, c.node))) slips.push(c);
+  const slips: Wrong<{ node: Node }>[] = [];
+  for (const c of cands) if (!equivalent(c.node, target)) addWrong(slips, c, (s) => equivalent(s.node, c.node));
   const marks = o.marks ?? 1;
   return {
     id: o.id, template: o.template, track: o.track, exam: o.exam ?? 1,
@@ -234,7 +235,7 @@ const preIndex: Template = (seed) => {
     hints: ['Dividing by a power is the same as multiplying by the negative power.', root ? '$sqrt(x) = x^(1/2)$, so dividing by it gives a negative index.' : `$1/x^${n} = x^(-${n})$.`],
     solution: [{ step: root ? `$${a}/sqrt(x) = ${a}x^(-1/2)$, so $n = -1/2$.` : `$${a}/x^${n} = ${a}x^(-${n})$, so $k = -${n}$.`, why: 'Index laws: $1/x^m = x^(-m)$ and $sqrt(x) = x^(1/2)$.' }],
     marks: 1,
-    meta: meta('index-laws', { sub: 'Index form before differentiating', d: 1, pre: ['index-laws'], min: 1 }),
+    meta: meta('index-laws', { sub: 'Index form before differentiating', d: 1, pre: [], min: 1 }),
     verify: { kind: 'identity', lhs: root ? `${a}/sqrt(x)` : `${a}/x^${n}`, rhs: `${a}x^(${ratText(target)})` },
   };
 };
@@ -252,7 +253,7 @@ const preExact: Template = (seed) => {
     hints: ['Picture the unit circle, or the special triangles.', 'Cosine is the x-coordinate on the unit circle; sine is the y-coordinate.'],
     solution: [{ step: `$${fn}(${e.angle}) = ${value}$.`, why: 'An exact value from the unit circle.' }],
     marks: 1,
-    meta: meta('exact-values', { sub: 'Exact values', d: 1, pre: ['trig-ratios'], min: 1 }),
+    meta: meta('exact-values', { sub: 'Exact values', d: 1, pre: [], min: 1 }),
     verify: { kind: 'identity', lhs: `${fn}(${e.angle})`, rhs: value },
   };
 };
@@ -268,10 +269,10 @@ const d1Power: Template = (seed) => {
     hints: [n < 0 ? 'Write it as a power of x first: dividing by $x^m$ is multiplying by $x^(-m)$.' : 'Bring the power down in front, then lower the power by one.', `$d/dx(x^n) = n x^(n - 1)$, with $n = ${n}$. The coefficient ${a} just multiplies.`],
     solution: [
       ...(n < 0 ? [{ step: `$f(x) = ${term(a, xp(n))}$`, why: 'Index form, so the power rule applies.' }] : []),
-      { step: `$f'(x) = ${a} × ${n}x^(${n - 1})$`, why: 'Power rule: multiply by the index, then subtract one from it.', deeper: 'The power rule comes from first principles: $(x + h)^n$ expands to $x^n + n x^(n - 1)h$ plus terms in $h^2$ and higher. Divide the change by h and let h shrink: only $n x^(n - 1)$ survives.' },
+      { step: `$f'(x) = ${a} × ${n < 0 ? `(${n}x^(${n - 1}))` : `${n}x^(${n - 1})`}$`, why: 'Power rule: multiply by the index, then subtract one from it.', deeper: 'The power rule comes from first principles: $(x + h)^n$ expands to $x^n + n x^(n - 1)h$ plus terms in $h^2$ and higher. Divide the change by h and let h shrink: only $n x^(n - 1)$ survives.' },
       { step: `$f'(x) = ${ans}$`, why: n < 0 ? 'Back to fraction form, as answers are usually written.' : 'Tidy up the coefficient.' },
     ],
-    meta: meta(D1, { sub: 'Power rule', d: 1, pre: ['polynomial-derivatives', 'index-laws'], min: 1 }),
+    meta: meta(D1, { sub: 'Power rule', d: 1, pre: ['polynomial-derivatives'], min: 1 }),
     bugs: ['power-up', 'power-coefficient'],
   });
 };
@@ -321,7 +322,7 @@ function stdPair(seed: number, template: string, level: 2 | 3): Question {
       ...parts.map((p) => ({ step: `$d/dx(${STD_FAMILY[p.fam].f(p.c, p.k)}) = ${term(...STD_FAMILY[p.fam].d(p.c, p.k))}$`, why: p.fam === 'ln' ? 'The k cancels: $ln(kx) = ln(k) + ln(x)$, and $ln(k)$ is a constant.' : p.fam === 'cos' ? 'Cosine differentiates to minus sine, and the inner k comes out in front.' : 'The inner k comes out in front.', deeper: p.fam === 'exp' ? '$e^x$ is the one function that is its own gradient function; that is how e is defined. Stretching it by $1/k$ horizontally makes it k times as steep.' : undefined })),
       { step: `$f'(x) = ${ans}$`, why: 'Add the derivatives of the terms.' },
     ],
-    meta: meta(D1, { sub: 'Exponential, logarithmic and circular functions', d: level, pre: ['exponential-log-intro', 'trig-ratios'], min: 2 }),
+    meta: meta(D1, { sub: 'Exponential, logarithmic and circular functions', d: level, pre: [], min: 2 }),
     bugs: ['omit-inner', 'trig-sign', 'log-k', 'exp-power', 'power-coefficient'],
   });
 }
@@ -420,7 +421,7 @@ const c1Linear: Template = (seed) => {
     solution: [
       { step: `Let $u = ${inner}$, so $y = u^(${n})$.`, why: 'Name the inner function.' },
       { step: `$dy/du = ${n}u^(${n - 1})$ and $du/dx = ${a}$`, why: 'Differentiate the outer and the inner functions separately.' },
-      { step: `$dy/dx = ${n}(${inner})^(${n - 1}) × ${a} = ${ans}$`, why: 'Chain rule: multiply, then put $u$ back.', deeper: `The inside changes ${Math.abs(a)} times as fast as x${a < 0 ? ', in the opposite direction' : ''}, so every change in the outer function is multiplied by ${a}.` },
+      { step: `$dy/dx = ${n}(${inner})^(${n - 1}) × ${timesText(a)} = ${ans}$`, why: 'Chain rule: multiply, then put $u$ back.', deeper: `The inside changes ${Math.abs(a)} times as fast as x${a < 0 ? ', in the opposite direction' : ''}, so every change in the outer function is multiplied by ${a}.` },
     ],
     meta: meta(D2, { sub: 'Linear inner functions', obj: 1, d: 2, pre: ['derivative-toolkit', 'composite'], min: 2 }),
     bugs: ['omit-inner', 'power-up', 'power-coefficient'],
@@ -443,7 +444,7 @@ const c2Trans: Template = (seed) => {
       { step: kind === 'exp' ? '$d/du(e^u) = e^u$' : kind === 'sin' ? '$d/du(sin(u)) = cos(u)$' : kind === 'cos' ? '$d/du(cos(u)) = -sin(u)$' : '$d/du(ln(u)) = 1/u$', why: 'The outer function, differentiated with u left alone inside it.' },
       { step: `$f'(x) = ${ans}$`, why: 'Multiply by the inner derivative.', deeper: kind === 'ln' ? 'This is the pattern $d/dx(ln(g(x))) = g′(x)/g(x)$: derivative of the inside over the inside.' : 'The inside stays exactly as it was. The inner derivative appears once, as a multiplier.' },
     ],
-    meta: meta(D2, { sub: 'Exponential, log and circular outer functions', obj: 1, d: 2, pre: ['derivative-toolkit'], min: 2 }),
+    meta: meta(D2, { sub: 'Exponential, log and circular outer functions', obj: 1, d: 2, pre: ['derivative-toolkit', 'composite'], min: 2 }),
     bugs: ['omit-inner', 'inner-differentiated', 'trig-sign', 'exp-power'],
   });
 };
@@ -463,7 +464,7 @@ const c3Root: Template = (seed) => {
       { step: `$f'(x) = 1/2 (${inner})^(-1/2) × ${term(2 * a, 'x')}$`, why: 'Chain rule: power rule on the outside, times the inner derivative.' },
       { step: `$f'(x) = ${ans}$`, why: 'The 2 cancels, and a negative half power is one over a square root.' },
     ],
-    meta: meta(D2, { sub: 'Roots of functions', obj: 1, d: 3, pre: ['index-laws'], min: 3 }),
+    meta: meta(D2, { sub: 'Roots of functions', obj: 1, d: 3, pre: ['index-laws', 'composite'], min: 3 }),
     bugs: ['omit-inner', 'power-up', 'power-coefficient'],
   });
 };
@@ -501,7 +502,7 @@ const c4Nested: Template = (seed) => {
     id: id('c4-nested', seed), template: 'c4-nested', track: D2, f: fText, answer: ans,
     hints: ['Work from the outside in. What is the outermost function?', `${steps[0].step}`],
     solution: [...steps, { step: `$f'(x) = ${ans}$`, why: kind === 'ln-cos' ? `$sin(${k}x)/cos(${k}x) = tan(${k}x)$.` : 'Tidy: numbers and simpler factors first.' }],
-    meta: meta(D2, { sub: 'Nested functions', obj: 1, d: 4, pre: ['derivative-toolkit'], min: 3 }),
+    meta: meta(D2, { sub: 'Nested functions', obj: 1, d: 4, pre: ['derivative-toolkit', 'composite'], min: 3 }),
     bugs: ['omit-inner', 'inner-differentiated', 'trig-sign'],
   });
 };
@@ -522,7 +523,7 @@ const c5Slope: Template = (seed) => {
       { step: `$f'(x) = 1/2 (${lin(a, b)})^(-1/2) × ${a} = ${a}/(2sqrt(${lin(a, b)}))$`, why: 'Chain rule with a linear inside.' },
       { step: `$f'(${c}) = ${a}/(2sqrt(${s * s})) = ${frac(a, 2 * s)}$`, why: `At $x = ${c}$ the inside is ${s * s}, a perfect square.` },
     ],
-    meta: meta(D2, { sub: 'Gradient at a point', obj: 1, d: 3, pre: ['index-laws'], min: 2 }),
+    meta: meta(D2, { sub: 'Gradient at a point', obj: 1, d: 3, pre: ['index-laws', 'composite'], min: 2 }),
     bugs: ['omit-inner', 'power-up', 'power-coefficient'],
   });
 };
@@ -543,9 +544,9 @@ const c2Exam1: Template = (seed) => {
       { step: `$dy/dx = ${n}(${inner})^${n - 1} × ${term(2 * a, 'x')}$`, why: 'Chain rule, with $y = ' + fText + '$.' },
       { step: `$dy/dx = ${ans}$`, why: 'Collect the numbers.' },
     ],
-    meta: meta(D2, { sub: 'Polynomial inner functions', obj: 1, d: 3, pre: ['derivative-toolkit'], min: 2 }),
+    meta: meta(D2, { sub: 'Polynomial inner functions', obj: 1, d: 3, pre: ['polynomial-derivatives', 'composite'], min: 2 }),
     bugs: ['omit-inner', 'power-up', 'power-coefficient'],
-    marking: ['Method: outer derivative times an inner derivative', 'Answer: correct and simplified'],
+    marking: ['Method: outer derivative times an inner derivative', 'Answer: a correct derivative'],
   });
 };
 
@@ -564,7 +565,7 @@ const c2Exam2: Template = (seed) => {
       { step: `$f'(x) = ${term(2 * a, 'x')}/(${inner})$`, why: 'Chain rule with log_e on the outside.' },
       { step: `$f'(${c}) = ${2 * a * c}/${a * c * c + b} = ${frac(2 * a * c, a * c * c + b)}$`, why: 'Substitute.' },
     ],
-    meta: meta(D2, { sub: 'Gradient at a point', obj: 1, d: 3, pre: ['derivative-toolkit'], min: 2 }),
+    meta: meta(D2, { sub: 'Gradient at a point', obj: 1, d: 3, pre: ['derivative-toolkit', 'composite'], min: 2 }),
     bugs: ['omit-inner', 'log-k'],
   });
 };
@@ -632,7 +633,7 @@ const p3Quotient: Template = (seed) => {
       { step: `$f'(x) = (${a}(${bottom}) - ${c}(${top}))/(${bottom})^2$`.replace('- -', '+ '), why: 'Quotient rule, with the derivative of the top first.' },
       { step: `$f'(x) = ${ans}$`, why: 'The x terms cancel in the numerator.', deeper: `Expanding: $${a}(${bottom}) - ${c}(${top}) = ${a * d - b * c}$. A constant numerator means the graph never has a stationary point: it is a hyperbola.` },
     ],
-    meta: meta(D3, { sub: 'Quotient rule', d: 2, pre: ['derivative-toolkit'], min: 3 }),
+    meta: meta(D3, { sub: 'Quotient rule', d: 2, pre: ['polynomial-derivatives', 'algebra-basics'], min: 3 }),
     bugs: ['quotient-order', 'quotient-square', 'product-of-derivatives'],
   });
 };
@@ -694,7 +695,7 @@ const p6Stationary: Template = (seed) => {
       { step: `$f'(x) = e^(-${k}x)(1 - ${k}x)$`, why: 'Factorise.' },
       { step: `$e^(-${k}x) > 0$, so $1 - ${k}x = 0$ and $x = 1/${k}$`, why: 'An exponential is never zero, so only the other factor can be.' },
     ],
-    meta: meta(D3, { sub: 'Setting a product-rule derivative to zero', obj: 1, d: 4, pre: ['algebra-basics'], min: 3 }),
+    meta: meta(D3, { sub: 'Setting a product-rule derivative to zero', obj: 1, d: 4, pre: ['derivative-toolkit', 'algebra-basics'], min: 3 }),
   });
 };
 
@@ -722,7 +723,7 @@ const p3Exam2: Template = (seed) => {
       { step: `At $x = ${aText}$ the inside is $${fn === 'cos' ? 'pi' : 'pi/2'}$, where $${fn === 'cos' ? 'cos(pi) = -1$ and $sin(pi) = 0' : 'sin(pi/2) = 1$ and $cos(pi/2) = 0'}$.`, why: 'One of the two terms vanishes.' },
       { step: `$f'(${aText}) = ${value}$`, why: 'An exact answer in terms of π.' },
     ],
-    meta: meta(D3, { sub: 'Product rule at a point', d: 3, pre: ['exact-values'], min: 2 }),
+    meta: meta(D3, { sub: 'Product rule at a point', d: 3, pre: ['derivative-toolkit', 'exact-values'], min: 2 }),
     bugs: ['product-of-derivatives', 'trig-sign', 'omit-inner'],
   });
 };
@@ -761,7 +762,7 @@ const t1Tangent: Template = (seed) => {
     id: id('t1-tangent', seed), template: 't1-tangent', track: D4, f: fText, a, line: 'tangent',
     prompt: `Find the equation of the tangent to $y = ${fText}$ at the point where $x = ${a}$.`,
     hints: lineHints('tangent'), solution: lineSolution(fText, fp, a, String(a), 'tangent'),
-    meta: meta(D4, { sub: 'Tangent to a polynomial', d: 2, pre: ['coordinate-geometry'], min: 3 }),
+    meta: meta(D4, { sub: 'Tangent to a polynomial', d: 2, pre: ['polynomial-derivatives', 'coordinate-geometry'], min: 3 }),
     bugs: ['power-coefficient'],
   });
 };
@@ -776,7 +777,7 @@ const t2Normal: Template = (seed) => {
     id: id('t2-normal', seed), template: 't2-normal', track: D4, f: fText, a, line: 'normal',
     prompt: `Find the equation of the normal to $y = ${fText}$ at the point where $x = ${a}$.`,
     hints: lineHints('normal'), solution: lineSolution(fText, sum([[3, 'x^2'], [b, '']]), a, String(a), 'normal'),
-    meta: meta(D4, { sub: 'Normal to a polynomial', obj: 1, d: 3, pre: ['coordinate-geometry'], min: 3 }),
+    meta: meta(D4, { sub: 'Normal to a polynomial', obj: 1, d: 3, pre: ['polynomial-derivatives', 'coordinate-geometry'], min: 3 }),
     bugs: ['power-coefficient'],
   });
 };
@@ -792,7 +793,7 @@ const t3Transcendental: Template = (seed) => {
       prompt: `Find the equation of the tangent to $y = ${fText}$ at the point where it crosses the y-axis.`,
       hints: ['It crosses the y-axis where $x = 0$.', `$dy/dx = ${k}e^(${k}x)$, which is ${k} at $x = 0$.`],
       solution: lineSolution(fText, `${k}e^(${k}x)`, 0, '0', 'tangent'),
-      meta: meta(D4, { sub: 'Tangents to exponential, log and circular graphs', d: 3, pre: ['derivative-toolkit'], min: 3 }),
+      meta: meta(D4, { sub: 'Tangents to exponential, log and circular graphs', d: 3, pre: ['derivative-toolkit', 'coordinate-geometry'], min: 3 }),
       bugs: ['omit-inner', 'exp-power'],
     });
   }
@@ -803,7 +804,7 @@ const t3Transcendental: Template = (seed) => {
       prompt: `Find the equation of the tangent to $y = ${fText}$ at its x-intercept.`,
       hints: ['$ln(x) = 0$ when $x = 1$.', `$dy/dx = ${k}/x$, which is ${k} at $x = 1$.`],
       solution: lineSolution(fText, `${k}/x`, 1, '1', 'tangent'),
-      meta: meta(D4, { sub: 'Tangents to exponential, log and circular graphs', d: 3, pre: ['derivative-toolkit'], min: 3 }),
+      meta: meta(D4, { sub: 'Tangents to exponential, log and circular graphs', d: 3, pre: ['derivative-toolkit', 'coordinate-geometry'], min: 3 }),
     });
   }
   const fText = `sin(${k}x)`;
@@ -837,7 +838,7 @@ const t4Parallel: Template = (seed) => {
       { step: `$dy/dx = ${lin(2, b)}$`, why: 'The gradient of the tangent at any x.' },
       { step: `$${lin(2, b)} = ${m}$, so $x = ${ratText(x)}$`, why: 'Parallel means equal gradients.' },
     ],
-    meta: meta(D4, { sub: 'Tangent with a given gradient', obj: 2, d: 3, pre: ['coordinate-geometry'], min: 2 }),
+    meta: meta(D4, { sub: 'Tangent with a given gradient', obj: 2, d: 3, pre: ['polynomial-derivatives', 'coordinate-geometry'], min: 2 }),
   });
 };
 
@@ -862,7 +863,7 @@ const t5Intercept: Template = (seed) => {
       { step: `Set $y = 0$: $x = ${ratText(x0)}$`, why: 'On the x-axis, y is 0.', deeper: "This is one step of Newton's method for solving $f(x) = 0$: the tangent's x-intercept is usually a better estimate of the root than the starting value. It comes back in Using derivatives." },
     ],
     marks: 1,
-    meta: meta(D4, { sub: 'Using a tangent', obj: 2, d: 4, pre: ['coordinate-geometry'], min: 4 }),
+    meta: meta(D4, { sub: 'Using a tangent', obj: 2, d: 4, pre: ['polynomial-derivatives', 'coordinate-geometry'], min: 4 }),
     verify: { kind: 'line-intercept', f: fText, a: String(a), line: 'tangent', axis: 'x', value: ratText(x0) },
   };
 };
@@ -880,11 +881,11 @@ const t6NormalIntercept: Template = (seed) => {
     solution: [
       { step: `Point $(${a}, ${a * a})$, tangent gradient $${2 * a}$`, why: '$dy/dx = 2x$.' },
       { step: `Normal gradient: $${ratText(-1 / (2 * a))}$`, why: 'Negative reciprocal.' },
-      { step: `Normal: $y = ${sum([[-1 / (2 * a), 'x'], [yInt, '']])}$`, why: `Through $(${a}, ${a * a})$: $${a * a} + ${ratText(1 / (2 * a))} × ${a} = ${ratText(yInt)}$.`.replace('+ -', '- ') },
+      { step: `Normal: $y = ${sum([[-1 / (2 * a), 'x'], [yInt, '']])}$`, why: `Through $(${a}, ${a * a})$: $${a * a} + ${ratText(1 / (2 * a))} × ${timesText(a)} = ${ratText(yInt)}$.`.replace('+ -', '- ') },
       { step: `At $x = 0$, $y = ${ratText(yInt)}$`, why: 'The y-intercept.', deeper: 'Whatever the point, the answer is $a^2 + 1/2$: the normal always meets the y-axis half a unit above the point\'s height.' },
     ],
     marks: 1,
-    meta: meta(D4, { sub: 'Using a normal', obj: 1, d: 4, pre: ['coordinate-geometry'], min: 3 }),
+    meta: meta(D4, { sub: 'Using a normal', obj: 1, d: 4, pre: ['polynomial-derivatives', 'coordinate-geometry'], min: 3 }),
     verify: { kind: 'line-intercept', f: 'x^2', a: String(a), line: 'normal', axis: 'y', value: ratText(yInt) },
   };
 };
@@ -895,7 +896,7 @@ const t4Exam1: Template = (seed) => {
   const c = r.int(1, 4);
   const fText = `${c === 1 ? "" : c}e^(${k}x) + x`;
   return lineQ({
-    id: id('t4-exam1', seed), template: 't4-exam1', track: D4, f: fText, a: 0, line: 'tangent', marks: 2,
+    id: id('tn-exam1', seed), template: 'tn-exam1', track: D4, f: fText, a: 0, line: 'tangent', marks: 2,
     prompt: `Find the equation of the tangent to the graph of $y = ${fText}$ at the point where $x = 0$.`,
     hints: lineHints('tangent'), solution: lineSolution(fText, `${c * k}e^(${k}x) + 1`, 0, '0', 'tangent'),
     meta: meta(D4, { sub: 'Tangent equation', d: 3, pre: ['derivative-toolkit', 'coordinate-geometry'], min: 3 }),
@@ -909,10 +910,10 @@ const t4Exam2: Template = (seed) => {
   const b = r.pick([-3, -1, 2, 3]);
   const fText = sum([[1, 'x^2'], [b, 'x']]);
   return lineQ({
-    id: id('t4-exam2', seed), template: 't4-exam2', track: D4, f: fText, a, line: 'normal',
+    id: id('tn-exam2', seed), template: 'tn-exam2', track: D4, f: fText, a, line: 'normal',
     prompt: `Find the equation of the normal to $y = ${fText}$ at the point where $x = ${a}$.`,
     hints: lineHints('normal'), solution: lineSolution(fText, lin(2, b), a, String(a), 'normal'),
-    meta: meta(D4, { sub: 'Normal equation', obj: 1, d: 3, pre: ['coordinate-geometry'], min: 3 }),
+    meta: meta(D4, { sub: 'Normal equation', obj: 1, d: 3, pre: ['polynomial-derivatives', 'coordinate-geometry'], min: 3 }),
   });
 };
 
@@ -930,7 +931,7 @@ const t0WhichGradient: Template = (seed) => {
       { text: `$${ratText(m)}$`, right: false },
     ]),
     hints: ['Perpendicular gradients multiply to −1.', `So the answer times $${ratText(m)}$ must be $-1$.`],
-    solution: [{ step: `$${ratText(m)} × ${ratText(-1 / m)} = -1$`, why: 'Negative reciprocal.' }],
+    solution: [{ step: `$${ratText(m)} × ${timesText(-1 / m)} = -1$`, why: 'Negative reciprocal.' }],
   });
 };
 const t0Perp: Template = (seed) => {
@@ -939,7 +940,7 @@ const t0Perp: Template = (seed) => {
   const m = q.prompt.match(/gradient \$([^$]+)\$/)![1];
   return {
     ...q,
-    meta: meta('coordinate-geometry', { sub: 'Perpendicular gradients', d: 1, pre: ['coordinate-geometry'], min: 1 }),
+    meta: meta('coordinate-geometry', { sub: 'Perpendicular gradients', d: 1, pre: [], min: 1 }),
     verify: { kind: 'identity', lhs: `(${m})*(${a.options[a.correct].replace(/\$/g, '')})`, rhs: '-1' },
   };
 };

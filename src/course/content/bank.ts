@@ -1,13 +1,16 @@
 // The question bank as plain data: every template of every playable record, generated
 // over a range of seeds, with its metadata and the claims an independent computer algebra
 // system re-checks (scripts/verify_questions.py). Used by tests and by `npm run verify:maths`.
-import type { Question, RecordId } from './types';
+import type { Question, Template } from './types';
 import { ALL_TEMPLATES as DIFFERENTIATION } from './differentiation';
-import { tex } from '../engine/build';
+import { ALL_TEMPLATES as TRANSFORMATIONS } from './transformations';
+import { ALL_TEMPLATES as REFRESHERS } from './refreshers';
+import { ratText, tex } from '../engine/build';
+import { mappingText, setTextFor } from './gen';
 
 export interface BankEntry {
   id: string;
-  record: RecordId;
+  record: string;
   template: string;
   track: string;
   exam: 1 | 2;
@@ -24,18 +27,21 @@ function answerOf(q: Question): string {
     case 'rule': return tex(a.target);
     case 'number': return a.exact ?? String(a.target);
     case 'choice': return a.options[a.correct];
-    default: return '';
+    case 'point': return `(${ratText(a.target[0])}, ${ratText(a.target[1])})`;
+    case 'range': return setTextFor(a.target);
+    case 'mapping':
+    case 'steps': return mappingText(a.target);
   }
 }
 
-/** Records whose templates carry verification claims. Transformations is checked by its own engine tests. */
-export const VERIFIED_RECORDS: Partial<Record<RecordId, Record<string, (seed: number) => Question>>> = {
-  differentiation: DIFFERENTIATION,
+/** Every template a student can meet, by where it belongs. */
+export const SOURCES: Record<string, Record<string, Template>> = {
+  transformations: TRANSFORMATIONS, differentiation: DIFFERENTIATION, refreshers: REFRESHERS,
 };
 
 export function buildBank(seeds: number[]): BankEntry[] {
   const out: BankEntry[] = [];
-  for (const [record, templates] of Object.entries(VERIFIED_RECORDS) as [RecordId, Record<string, (seed: number) => Question>][]) {
+  for (const [record, templates] of Object.entries(SOURCES)) {
     for (const make of Object.values(templates)) {
       for (const seed of seeds) {
         const q = make(seed);

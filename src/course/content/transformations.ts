@@ -5,9 +5,10 @@ import type { Node } from '../engine/expr';
 import { FAMILIES, type FamilyId, X, add, call, linear, mul, neg, rat, ratText, sub, tex } from '../engine/build';
 import { type Affine, type Step, compose, mapPoint, sameImage, shortStep } from '../engine/transform';
 import {
-  type Rng, cap, choiceQuestion, describeSeq, imageOf, mappingQuestion, mappingText, nz, parentRule, pointQuestion,
+  type Rng, cap, choiceQuestion, claimMap, claimStep, describeSeq, imageOf, mappingQuestion, mappingText, nz, parentRule, pointQuestion,
   pointText, rangeQuestion, rng, ruleFromMapping, ruleFromSteps, ruleText, setTextFor, shuffled, stepsFromRule, stepsSolution,
 } from './gen';
+import { type Tag, taggedFrom } from './meta';
 import type { FamilyOrGeneric, Question, SlipId, Template, TrackContent, TrackId } from './types';
 
 const tr = (axis: 'x' | 'y', by: number): Step => ({ kind: 'translate', axis, by });
@@ -55,15 +56,66 @@ function choiceFrom(q: Question, r: Rng, fmt: (v: unknown) => string, extras: un
     seen.add(t);
     opts.push({ text: t, right: false, slip: w.slip });
   }
-  return choiceQuestion({ id: q.id, template: q.template, track: q.track, exam: 2, prompt: q.prompt, graph: q.graph, options: shuffled(r, opts), hints: q.hints, solution: q.solution });
+  return choiceQuestion({ id: q.id, template: q.template, track: q.track, exam: 2, prompt: q.prompt, graph: q.graph, options: shuffled(r, opts), hints: q.hints, solution: q.solution, verify: q.verify });
 }
 
 const ptOpt = (v: unknown) => `$${pointText(v as [number, number])}$`;
 const setOpt = (v: unknown) => `$${setTextFor(v as Parameters<typeof setTextFor>[0])}$`;
 
+// ================================================================ what each question assesses
+//
+// Reviewed by hand. `pre` names only skills whose weakness would plausibly make a student
+// get this question wrong; the learner model shares the blame for a mistake among them.
+
+const TAGS: Record<string, Tag> = {
+  'pre-eval': { skill: 'function-notation', sub: 'Evaluating f(x − h)', d: 1, pre: [], min: 1 },
+  'pre-asym': { skill: 'power-functions', sub: 'Asymptotes of 1/x', d: 1, pre: [], min: 1 },
+
+  't1-rule-easy': { skill: 'translations', sub: 'Image rule, everyday wording', d: 1, pre: [], min: 1 },
+  't1-rule': { skill: 'translations', sub: 'Image rule, exam wording', d: 2, pre: [], min: 1 },
+  't1-point': { skill: 'translations', sub: 'Image of a point', d: 1, pre: [], min: 1 },
+  't1-describe': { skill: 'translations', sub: 'Naming the translations', d: 2, pre: [], min: 1 },
+  't1-mapping': { skill: 'translations', sub: 'Writing the mapping', d: 2, pre: [], min: 1 },
+  't1-range': { skill: 'translations', sub: 'Range of the image', d: 3, pre: ['domain-range'], min: 1 },
+  't1-generic': { skill: 'translations', sub: 'Image of y = f(x)', d: 3, pre: ['function-notation'], min: 1 },
+  't1-asym': { skill: 'translations', sub: 'Asymptotes of the image', d: 2, pre: ['power-functions'], tech: 'either', min: 1 },
+  't1-exam1': { skill: 'translations', sub: 'Image rule', d: 3, pre: [], min: 2 },
+  't1-exam2': { skill: 'translations', sub: 'Image of a point', d: 2, pre: [], tech: 'either', min: 1 },
+
+  't2-rule-easy': { skill: 'dilations', sub: 'Image rule, one step given', d: 1, pre: [], min: 1 },
+  't2-rule': { skill: 'dilations', sub: 'Image rule', d: 2, pre: [], min: 1 },
+  't2-point': { skill: 'dilations', sub: 'Image of a point', d: 1, pre: [], min: 1 },
+  't2-which': { skill: 'dilations', sub: 'Matching a dilation to its rule', d: 2, pre: ['function-notation'], tech: 'either', min: 1 },
+  't2-mapping': { skill: 'dilations', sub: 'Writing the mapping', d: 2, pre: [], min: 1 },
+  't2-describe': { skill: 'dilations', sub: 'Naming the dilations and reflections', d: 3, pre: [], min: 2 },
+  't2-generic': { skill: 'dilations', sub: 'Image of y = f(x)', d: 3, pre: ['function-notation'], min: 1 },
+  't2-exam1': { skill: 'dilations', sub: 'Image rule', d: 3, pre: [], min: 2 },
+  't2-exam2': { skill: 'dilations', sub: 'Image of a point', d: 2, pre: [], tech: 'either', min: 1 },
+
+  't3-rule-easy': { skill: 'combining', sub: 'Image rule, one step given', d: 2, pre: ['translations', 'dilations'], min: 2 },
+  't3-mapping': { skill: 'combining', sub: 'Writing the mapping', d: 2, pre: ['translations', 'dilations'], min: 2 },
+  't3-from-mapping': { skill: 'combining', sub: 'Image rule from a mapping', d: 3, pre: ['algebra-basics'], min: 2 },
+  't3-point': { skill: 'combining', sub: 'Image of a point', d: 2, pre: ['translations', 'dilations'], min: 1 },
+  't3-describe': { skill: 'combining', sub: 'Describing a sequence', d: 3, pre: ['translations', 'dilations'], min: 2 },
+  't3-generic': { skill: 'combining', sub: 'Image of y = f(x)', d: 3, pre: ['function-notation'], min: 1 },
+  't3-order': { skill: 'combining', sub: 'Order of steps', d: 3, pre: ['translations', 'dilations'], tech: 'either', min: 2 },
+  't3-exam1': { skill: 'combining', sub: 'Image rule from a mapping', d: 3, pre: ['algebra-basics'], min: 2 },
+  't3-exam2': { skill: 'combining', sub: 'Order of steps', d: 3, pre: ['translations', 'dilations'], tech: 'either', min: 2 },
+
+  't4-describe-easy': { skill: 'backwards', sub: 'Describing a sequence, factorised for you', d: 2, pre: ['combining'], min: 2 },
+  't4-translation': { skill: 'backwards', sub: 'Reading the translation', d: 2, pre: ['algebra-basics'], min: 1 },
+  't4-range': { skill: 'backwards', sub: 'Range from a rule', d: 3, pre: ['domain-range'], min: 1 },
+  't4-range-recip': { skill: 'backwards', sub: 'Range from a rule', d: 3, pre: ['domain-range'], min: 1 },
+  't4-describe-neg': { skill: 'backwards', sub: 'Describing a sequence with a negative inside', d: 4, pre: ['combining', 'algebra-basics'], min: 3 },
+  't4-mapping': { skill: 'backwards', sub: 'Mapping from a rule', d: 4, pre: ['combining', 'algebra-basics'], min: 2 },
+  't4-exam1': { skill: 'backwards', sub: 'Describing a sequence', d: 3, pre: ['combining', 'algebra-basics'], min: 3 },
+  't4-exam2': { skill: 'backwards', sub: 'Range from a rule', d: 3, pre: ['domain-range'], tech: 'either', min: 1 },
+};
+const tagged = taggedFrom(TAGS);
+
 // ================================================================ prerequisites (warm-ups for track 1)
 
-const preEval: Template = (seed) => {
+const preEval = tagged((seed) => {
   const r = rng(seed);
   const h = r.int(1, 4);
   const x = r.int(h + 1, h + 4);
@@ -75,10 +127,11 @@ const preEval: Template = (seed) => {
     hints: ['Work out the input first: what is $x - ' + h + '$ when $x = ' + x + '$?', `The input is $${x} - ${h} = ${x - h}$. Now square it.`],
     solution: [{ step: `Input: $${x} - ${h} = ${x - h}$.`, why: 'f acts on whatever is in the bracket.' }, { step: `$f(${x - h}) = ${x - h}^2 = ${v}$.`, why: 'Then apply the rule.' }],
     marks: 1,
+    verify: { kind: 'identity', lhs: `(${x} - ${h})^2`, rhs: String(v) },
   };
-};
+});
 
-const preAsymptote: Template = (seed) => {
+const preAsymptote = tagged((seed) => {
   const r = rng(seed);
   return choiceQuestion({
     id: id('pre-asym', seed), template: 'pre-asym', track: 'translations', exam: 1,
@@ -91,48 +144,49 @@ const preAsymptote: Template = (seed) => {
     ]),
     hints: ['Which x-value can you never put into $1/x$?', 'You can never divide by zero, and $1/x$ is never exactly zero.'],
     solution: [{ step: '$x = 0$ is not allowed, and $1/x$ never equals 0.', why: 'So the graph approaches both axes without touching them.' }],
+    verify: { kind: 'asymptotes', rule: '1/x', x: '0', y: '0' },
   });
-};
+});
 
 // ================================================================ track 1: translations
 
 const T1: TrackId = 'translations';
 const T1_FAMS: FamilyId[] = ['square', 'cube', 'sqrt', 'recip'];
 
-const t1RuleEveryday: Template = (seed) => {
+const t1RuleEveryday = tagged((seed) => {
   const r = rng(seed);
   const family = r.pick(T1_FAMS);
   const steps = [tr('x', nz(r, 4)), tr('y', nz(r, 5))];
   return ruleFromSteps({ id: id('t1-rule-easy', seed), template: 't1-rule-easy', track: T1, family, steps, faded: true, prompt: `The graph of $${parentRule(family)}$ is moved ${everyday(steps)}. Find the rule of the image.` });
-};
+});
 
-const t1Rule: Template = (seed) => {
+const t1Rule = tagged((seed) => {
   const r = rng(seed);
   const family = r.pick(T1_FAMS);
   return ruleFromSteps({ id: id('t1-rule', seed), template: 't1-rule', track: T1, family, steps: [tr('x', nz(r, 4)), tr('y', nz(r, 5))] });
-};
+});
 
-const t1Point: Template = (seed) => {
+const t1Point = tagged((seed) => {
   const r = rng(seed);
   const family = r.pick(T1_FAMS);
   const pt = FAMILIES[family].point;
   const steps = [tr('x', nz(r, 4)), tr('y', nz(r, 5))];
   return pointQuestion({ id: id('t1-point', seed), template: 't1-point', track: T1, family, steps, point: pt, prompt: `The point $${pointText(pt)}$ lies on $${parentRule(family)}$. Find its image under the translation $${mappingText(compose(steps))}$.` });
-};
+});
 
-const t1Describe: Template = (seed) => {
+const t1Describe = tagged((seed) => {
   const r = rng(seed);
   const family = r.pick<FamilyId>(['sqrt', 'recip', 'cube']);
   const m: Affine = { p: 1, q: nz(r, 4), r: 1, s: nz(r, 5) };
   return stepsFromRule({ id: id('t1-describe', seed), template: 't1-describe', track: T1, family, map: m, prompt: `Describe the translations that map $${parentRule(family)}$ onto $${ruleText(imageOf(family, m))}$.` });
-};
+});
 
-const t1Mapping: Template = (seed) => {
+const t1Mapping = tagged((seed) => {
   const r = rng(seed);
   return mappingQuestion({ id: id('t1-mapping', seed), template: 't1-mapping', track: T1, steps: [tr('x', nz(r, 4)), tr('y', nz(r, 5))] });
-};
+});
 
-const t1Range: Template = (seed) => {
+const t1Range = tagged((seed) => {
   const r = rng(seed);
   const family = r.pick<FamilyId>(['recip', 'sqrt', 'recip2']);
   let q = nz(r, 4);
@@ -140,19 +194,20 @@ const t1Range: Template = (seed) => {
   if (q === s) s = -s;
   if (q === s) q += 1;
   return rangeQuestion({ id: id('t1-range', seed), template: 't1-range', track: T1, family, map: { p: 1, q, r: 1, s } });
-};
+});
 
-const t1Generic: Template = (seed) => {
+const t1Generic = tagged((seed) => {
   const r = rng(seed);
   return ruleFromMapping({ id: id('t1-generic', seed), template: 't1-generic', track: T1, family: 'generic', map: { p: 1, q: nz(r, 4), r: 1, s: nz(r, 5) } });
-};
+});
 
-const t1Asymptotes: Template = (seed) => {
+const t1Asymptotes = tagged((seed) => {
   const r = rng(seed);
   const h = nz(r, 4);
   let k = nz(r, 5);
   if (Math.abs(k) === Math.abs(h)) k = k > 0 ? k + 1 : k - 1;
-  const rule = ruleText(imageOf('recip', { p: 1, q: h, r: 1, s: k }));
+  const image = imageOf('recip', { p: 1, q: h, r: 1, s: k });
+  const rule = ruleText(image);
   return choiceQuestion({
     id: id('t1-asym', seed), template: 't1-asym', track: T1, exam: 2,
     prompt: `What are the asymptotes of $${rule}$?`,
@@ -164,22 +219,23 @@ const t1Asymptotes: Template = (seed) => {
     ]),
     hints: ['The asymptotes of $y = 1/x$ are $x = 0$ and $y = 0$. They move with the graph.', 'Read the horizontal translation from inside the bracket (backwards) and the vertical one from outside (forwards).'],
     solution: [{ step: `$${rule}$ is $y = 1/x$ moved ${shortStep(tr('x', h)).replace(/\$/g, '')} and ${shortStep(tr('y', k)).replace(/\$/g, '')}.`, why: 'Inside works backwards, outside works forwards.' }, { step: `So the asymptotes are $x = ${h}$ and $y = ${k}$.`, why: 'The asymptotes move by the same translation as the graph.' }],
+    verify: { kind: 'asymptotes', rule: tex(image), x: String(h), y: String(k) },
   });
-};
+});
 
-const t1Exam1: Template = (seed) => {
+const t1Exam1 = tagged((seed) => {
   const r = rng(seed);
   const family = r.pick<FamilyId>(['sqrt', 'cube', 'recip']);
   return ruleFromSteps({ id: id('t1-exam1', seed), template: 't1-exam1', track: T1, family, steps: [tr('x', nz(r, 4)), tr('y', nz(r, 5))], marks: 2, exam: 1 });
-};
+});
 
-const t1Exam2: Template = (seed) => {
+const t1Exam2 = tagged((seed) => {
   const r = rng(seed);
   const pt: [number, number] = [nz(r, 4), nz(r, 4)];
   const steps = [tr('x', nz(r, 4)), tr('y', nz(r, 5))];
   const base = pointQuestion({ id: id('t1-exam2', seed), template: 't1-exam2', track: T1, family: 'generic', steps, point: pt, prompt: `The point $${pointText(pt)}$ lies on the graph of $y = f(x)$. Under the translation $${mappingText(compose(steps))}$, its image is:` });
   return choiceFrom(base, r, ptOpt, [[pt[0] + 1, pt[1] - 1], [pt[1], pt[0]]]);
-};
+});
 
 // ================================================================ track 2: dilations and reflections
 
@@ -194,44 +250,44 @@ function dilationPair(r: Rng, family: FamilyId): Step[] {
   return [dil(from, factor), ref(axis)];
 }
 
-const t2RuleFaded: Template = (seed) => {
+const t2RuleFaded = tagged((seed) => {
   const r = rng(seed);
   const family = r.pick<FamilyId>(['sqrt', 'square', 'recip']);
   return ruleFromSteps({ id: id('t2-rule-easy', seed), template: 't2-rule-easy', track: T2, family, steps: dilationPair(r, family), faded: true });
-};
+});
 
-const t2Point: Template = (seed) => {
+const t2Point = tagged((seed) => {
   const r = rng(seed);
   const family = r.pick<FamilyId>(['square', 'sqrt', 'cube']);
   const pt: [number, number] = family === 'square' ? [2, 4] : family === 'sqrt' ? [4, 2] : [2, 8];
   const steps = [dil(r.pick(['x-axis', 'y-axis'] as const), r.pick([2, 3, 1 / 2]))];
   return pointQuestion({ id: id('t2-point', seed), template: 't2-point', track: T2, family, steps, point: pt, prompt: `The point $${pointText(pt)}$ lies on $${parentRule(family)}$. Find its image under ${describeSeq(steps)}.` });
-};
+});
 
-const t2Mapping: Template = (seed) => {
+const t2Mapping = tagged((seed) => {
   const r = rng(seed);
   return mappingQuestion({ id: id('t2-mapping', seed), template: 't2-mapping', track: T2, steps: [dil(r.pick(['x-axis', 'y-axis'] as const), r.pick(FACTORS)), ref(r.pick(['x-axis', 'y-axis'] as const))] });
-};
+});
 
-const t2Rule: Template = (seed) => {
+const t2Rule = tagged((seed) => {
   const r = rng(seed);
   const family = r.pick<FamilyId>(['recip2', 'recip', 'sqrt', 'cube']);
   return ruleFromSteps({ id: id('t2-rule', seed), template: 't2-rule', track: T2, family, steps: [dil('y-axis', r.pick(FACTORS)), ref(family === 'recip2' ? 'x-axis' : r.pick(['x-axis', 'y-axis'] as const))] });
-};
+});
 
-const t2Describe: Template = (seed) => {
+const t2Describe = tagged((seed) => {
   const r = rng(seed);
   const family = r.pick<FamilyId>(['sqrt', 'recip']);
   const m: Affine = { p: r.sign() * r.pick([1, 2, 3]), q: 0, r: r.sign() * r.pick([2, 3]), s: 0 };
   return stepsFromRule({ id: id('t2-describe', seed), template: 't2-describe', track: T2, family, map: m });
-};
+});
 
-const t2Generic: Template = (seed) => {
+const t2Generic = tagged((seed) => {
   const r = rng(seed);
   return ruleFromSteps({ id: id('t2-generic', seed), template: 't2-generic', track: T2, family: 'generic', steps: [dil('y-axis', r.pick([2, 3, 1 / 2])), ref(r.pick(['x-axis', 'y-axis'] as const))] });
-};
+});
 
-const t2Which: Template = (seed) => {
+const t2Which = tagged((seed) => {
   const r = rng(seed);
   const b = r.pick([2, 3, 4]);
   return choiceQuestion({
@@ -245,64 +301,65 @@ const t2Which: Template = (seed) => {
     ]),
     hints: ['"From the y-axis" means the graph stretches sideways. Does that change x or y?', `Every x-coordinate is multiplied by ${b}, so the inside works backwards: x becomes x/${b}.`],
     solution: [{ step: `A point $(a, b)$ goes to $(${b}a, b)$.`, why: 'Sideways stretch: x-coordinates multiply.' }, { step: `So $y = f(x/${b})$.`, why: `At the new x, the input must be x/${b} to give the old y-value.` }],
+    verify: { kind: 'image', f: 'f(x)', steps: [claimStep(dil('y-axis', b))], answer: `f(x/${b})`, slips: [{ slip: 'dilation-reciprocal', expr: `f(${b}x)` }, { slip: 'dilation-axis', expr: `${b}f(x)` }, { slip: 'dilation-axis', expr: `f(x)/${b}` }] },
   });
-};
+});
 
-const t2Exam1: Template = (seed) => {
+const t2Exam1 = tagged((seed) => {
   const r = rng(seed);
   const family = r.pick<FamilyId>(['square', 'sqrt', 'recip']);
   return ruleFromSteps({ id: id('t2-exam1', seed), template: 't2-exam1', track: T2, family, steps: [dil('y-axis', r.pick(FACTORS)), ref('x-axis')], marks: 2, exam: 1, priority: ['dilation-reciprocal', 'dilation-axis', 'reflection-axis', 'order'] });
-};
+});
 
-const t2Exam2: Template = (seed) => {
+const t2Exam2 = tagged((seed) => {
   const r = rng(seed);
   const pt: [number, number] = [r.int(1, 4), r.int(2, 6)];
   const a = r.pick([2, 3, 4]);
   const base = pointQuestion({ id: id('t2-exam2', seed), template: 't2-exam2', track: T2, family: 'generic', steps: [dil('x-axis', a)], point: pt, prompt: `The point $${pointText(pt)}$ lies on $y = f(x)$. The graph is dilated by a factor of $${a}$ from the $x$-axis. Which point lies on the image?` });
   return choiceFrom(base, r, ptOpt, [[pt[0] * a, pt[1] * a], [pt[0], pt[1] / a], [pt[0] / a, pt[1]]]);
-};
+});
 
 // ================================================================ track 3: combining transformations
 
 const T3: TrackId = 'combining';
 
-const t3RuleFaded: Template = (seed) => {
+const t3RuleFaded = tagged((seed) => {
   const r = rng(seed);
   const family = r.pick<FamilyId>(['sqrt', 'square', 'recip']);
   const steps = [dil(r.pick(['x-axis', 'y-axis'] as const), r.pick([2, 3, 1 / 2])), tr('x', nz(r, 3)), tr('y', nz(r, 4))];
   return ruleFromSteps({ id: id('t3-rule-easy', seed), template: 't3-rule-easy', track: T3, family, steps, faded: true, priority: ['order', 'inside-sign', 'vertical-sign', 'dilation-reciprocal', 'dilation-axis', 'xy-swap', 'missed-translation'] });
-};
+});
 
-const t3Mapping: Template = (seed) => {
+const t3Mapping = tagged((seed) => {
   const r = rng(seed);
   return mappingQuestion({ id: id('t3-mapping', seed), template: 't3-mapping', track: T3, steps: [dil(r.pick(['x-axis', 'y-axis'] as const), r.pick([2, 3, 1 / 2])), ref(r.pick(['x-axis', 'y-axis'] as const)), tr(r.pick(['x', 'y'] as const), nz(r, 4))] });
-};
+});
 
-const t3FromMapping: Template = (seed) => {
+const t3FromMapping = tagged((seed) => {
   const r = rng(seed);
   const family = r.pick<FamilyId>(['cube', 'square', 'sqrt']);
   return ruleFromMapping({ id: id('t3-from-mapping', seed), template: 't3-from-mapping', track: T3, family, map: { p: r.pick([2, 3]), q: nz(r, 3), r: r.sign() * r.pick([1, 2, 3]), s: r.pick([0, nz(r, 4)]) } });
-};
+});
 
-const t3Point: Template = (seed) => {
+const t3Point = tagged((seed) => {
   const r = rng(seed);
   const family = r.pick<FamilyId>(['recip', 'square', 'sqrt']);
   const pt = FAMILIES[family].point;
   const steps = [ref(r.pick(['x-axis', 'y-axis'] as const)), dil(r.pick(['x-axis', 'y-axis'] as const), r.pick([2, 3])), tr('x', nz(r, 4))];
   return pointQuestion({ id: id('t3-point', seed), template: 't3-point', track: T3, family, steps, point: pt, prompt: `The point $${pointText(pt)}$ lies on $${parentRule(family)}$. Find its image under ${describeSeq(steps)}.` });
-};
+});
 
-const t3Describe: Template = (seed) => {
+const t3Describe = tagged((seed) => {
   const r = rng(seed);
   const family = r.pick<FamilyId>(['square', 'sqrt', 'recip']);
   const m: Affine = { p: 1, q: nz(r, 3), r: r.sign() * r.pick([2, 3, 1 / 2]), s: nz(r, 4) };
   return stepsFromRule({ id: id('t3-describe', seed), template: 't3-describe', track: T3, family, map: m });
-};
+});
 
-const t3Generic: Template = (seed) => {
+const t3Generic = tagged((seed) => {
   const r = rng(seed);
   return ruleFromSteps({ id: id('t3-generic', seed), template: 't3-generic', track: T3, family: 'generic', steps: [ref('y-axis'), tr('x', nz(r, 4))], priority: ['dropped-brackets', 'order', 'inside-sign', 'reflection-axis', 'missed-translation'] });
-};
+});
 
 /** Which described sequence lands on the given graph? Distractors are checked to be wrong. */
 function sequenceChoice(seed: number, template: string, exam: 1 | 2): Question {
@@ -321,24 +378,27 @@ function sequenceChoice(seed: number, template: string, exam: 1 | 2): Question {
     { steps: [dil('x-axis', a), tr('x', k), tr('y', h)], slip: 'xy-swap' },
   ];
   const wrong = cands.filter((c) => !sameImage(family, compose(c.steps), target)).slice(0, 4);
-  const rule = ruleText(imageOf(family, target));
+  const image = imageOf(family, target);
+  const rule = ruleText(image);
+  const options = shuffled(r, [{ steps: right, right: true }, ...wrong.map((w) => ({ steps: w.steps, right: false, slip: w.slip }))] as { steps: Step[]; right: boolean; slip?: SlipId }[]);
   return choiceQuestion({
     id: id(template, seed), template, track: T3, exam,
     prompt: `Which sequence of transformations maps the graph of $${parentRule(family)}$ onto the graph of $${rule}$?`,
-    options: shuffled(r, [{ text: cap(describeSeq(right)), right: true }, ...wrong.map((w) => ({ text: cap(describeSeq(w.steps)), right: false, slip: w.slip }))]),
+    options: options.map((x) => ({ text: cap(describeSeq(x.steps)), right: x.right, slip: x.slip })),
     hints: ['Read the rule: the factor in front, the number with x inside the bracket, and the constant at the end.', 'Check each option by applying its steps in order. Watch for a dilation that comes after a translation.'],
     solution: stepsSolution(family, right),
+    verify: { kind: 'sequence-choice', f: parentRule(family).replace('y = ', ''), rule: tex(image), options: options.map((x) => x.steps.map(claimStep)), correct: options.findIndex((x) => x.right) },
   });
 }
 
-const t3Order: Template = (seed) => sequenceChoice(seed, 't3-order', 2);
+const t3Order = tagged((seed) => sequenceChoice(seed, 't3-order', 2));
 
-const t3Exam1: Template = (seed) => {
+const t3Exam1 = tagged((seed) => {
   const r = rng(seed);
   return ruleFromMapping({ id: id('t3-exam1', seed), template: 't3-exam1', track: T3, family: 'sqrt', map: { p: r.pick([2, 3]), q: nz(r, 3), r: r.pick([2, 3]), s: nz(r, 3) }, marks: 2, exam: 1 });
-};
+});
 
-const t3Exam2: Template = (seed) => sequenceChoice(seed, 't3-exam2', 2);
+const t3Exam2 = tagged((seed) => sequenceChoice(seed, 't3-exam2', 2));
 
 // ================================================================ track 4: reading a rule backwards
 
@@ -352,15 +412,15 @@ function backwardsMap(r: Rng, opts: { negInside?: boolean; vertical?: boolean } 
   return { p: 1 / n, q: h, r: a, s: k };
 }
 
-const t4DescribeFaded: Template = (seed) => {
+const t4DescribeFaded = tagged((seed) => {
   const r = rng(seed);
   const family = r.pick<FamilyId>(['square', 'cube', 'sqrt']);
   const m = backwardsMap(r);
-  const q = stepsFromRule({ id: id('t4-describe-easy', seed), template: 't4-describe-easy', track: T4, family, map: m, prompt: `Describe a sequence of transformations that maps $${parentRule(family)}$ onto $${ruleText(expandedImage(family, m))}$.` });
+  const q = stepsFromRule({ id: id('t4-describe-easy', seed), template: 't4-describe-easy', track: T4, family, map: m, rule: expandedImage(family, m), prompt: `Describe a sequence of transformations that maps $${parentRule(family)}$ onto $${ruleText(expandedImage(family, m))}$.` });
   return { ...q, given: [ruleText(imageOf(family, m))] };
-};
+});
 
-const t4Translation: Template = (seed) => {
+const t4Translation = tagged((seed) => {
   const r = rng(seed);
   const n = r.pick([2, 3, 4]);
   const h = nz(r, 3);
@@ -378,31 +438,32 @@ const t4Translation: Template = (seed) => {
     ]),
     hints: ['Factorise the inside so that x stands alone in a bracket.', `$${tex(linear(n, X, -n * h))} = ${n}(${tex(linear(1, X, -h))})$. Now read the translation.`],
     solution: [{ step: `$${tex(linear(n, X, -n * h))} = ${n}(${tex(linear(1, X, -h))})$`, why: 'Take the coefficient of x out first.' }, { step: `So the translation is ${dir(h)}.`, why: 'Inside the bracket, signs work backwards.' }],
+    verify: { kind: 'sequence', f: 'x^3', rule: tex(expandedImage('cube', m)), steps: [claimStep(dil('y-axis', 1 / n)), claimStep(tr('x', h))] },
   });
-};
+});
 
-const t4Range: Template = (seed) => {
+const t4Range = tagged((seed) => {
   const r = rng(seed);
   const family = r.pick<FamilyId>(['sqrt', 'square']);
   return rangeQuestion({ id: id('t4-range', seed), template: 't4-range', track: T4, family, map: { p: 1, q: nz(r, 4), r: r.sign() * r.pick([2, 3]), s: nz(r, 5) } });
-};
+});
 
-const t4RangeRecip: Template = (seed) => {
+const t4RangeRecip = tagged((seed) => {
   const r = rng(seed);
   const family = r.pick<FamilyId>(['recip2', 'recip']);
   let q = nz(r, 3);
   const s = nz(r, 4);
   if (q === s) q = -q;
   return rangeQuestion({ id: id('t4-range-recip', seed), template: 't4-range-recip', track: T4, family, map: { p: 1, q, r: r.sign() * r.pick([1, 2]), s } });
-};
+});
 
-const t4DescribeNeg: Template = (seed) => {
+const t4DescribeNeg = tagged((seed) => {
   const r = rng(seed);
   const m = backwardsMap(r, { negInside: true });
-  return stepsFromRule({ id: id('t4-describe-neg', seed), template: 't4-describe-neg', track: T4, family: 'sqrt', map: m, prompt: `Describe a sequence of transformations that maps $y = sqrt(x)$ onto $${ruleText(expandedImage('sqrt', m))}$.` });
-};
+  return stepsFromRule({ id: id('t4-describe-neg', seed), template: 't4-describe-neg', track: T4, family: 'sqrt', map: m, rule: expandedImage('sqrt', m), prompt: `Describe a sequence of transformations that maps $y = sqrt(x)$ onto $${ruleText(expandedImage('sqrt', m))}$.` });
+});
 
-const t4Mapping: Template = (seed) => {
+const t4Mapping = tagged((seed) => {
   const r = rng(seed);
   const m = backwardsMap(r, { vertical: true });
   const rule = ruleText(expandedImage('generic', m));
@@ -422,17 +483,18 @@ const t4Mapping: Template = (seed) => {
       { step: `Mapping: $${mappingText(m)}$.`, why: 'Inside works backwards (divide, then add the translation); outside works forwards.' },
     ],
     marks: 1,
+    verify: { kind: 'mapping-to-rule', f: 'f(x)', rule: tex(expandedImage('generic', m)), answer: claimMap(m), slips: slips.map((x) => ({ slip: x.slip, map: claimMap(x.map) })) },
   };
-};
+});
 
-const t4Exam1: Template = (seed) => {
+const t4Exam1 = tagged((seed) => {
   const r = rng(seed);
   const family = r.pick<FamilyId>(['square', 'sqrt']);
   const m = backwardsMap(r, { vertical: true });
-  return stepsFromRule({ id: id('t4-exam1', seed), template: 't4-exam1', track: T4, family, map: m, marks: 2, exam: 1, prompt: `Describe a sequence of transformations that maps the graph of $${parentRule(family)}$ onto the graph of $${ruleText(expandedImage(family, m))}$.` });
-};
+  return stepsFromRule({ id: id('t4-exam1', seed), template: 't4-exam1', track: T4, family, map: m, rule: expandedImage(family, m), marks: 2, exam: 1, prompt: `Describe a sequence of transformations that maps the graph of $${parentRule(family)}$ onto the graph of $${ruleText(expandedImage(family, m))}$.` });
+});
 
-const t4Exam2: Template = (seed) => {
+const t4Exam2 = tagged((seed) => {
   const r = rng(seed);
   const family = r.pick<FamilyId>(['recip2', 'sqrt']);
   let q = nz(r, 3);
@@ -440,7 +502,7 @@ const t4Exam2: Template = (seed) => {
   if (q === s) q = -q;
   const base = rangeQuestion({ id: id('t4-exam2', seed), template: 't4-exam2', track: T4, family, map: { p: 1, q, r: r.sign() * r.pick([2, 3]), s }, exam: 2 });
   return choiceFrom(base, r, setOpt, [{ kind: 'realsExcept', points: [s] }, { kind: 'reals' }]);
-};
+});
 
 // ================================================================ the four tracks
 

@@ -5,35 +5,39 @@ import { useState } from 'react';
 import { Check } from 'lucide-react';
 import type { TrackContent } from '../content/types';
 import { Rich } from '../components/MathView';
-import { AiNote, PartNote } from '../components/Feedback';
+import { AiNote, CareNote, PartNote } from '../components/Feedback';
 import { useAi } from '../ai/client';
+import { CARE_MESSAGE, needsCare } from '../tutor/care';
 import { useCourseState } from '../state/CourseProvider';
 import { playSfx } from '../../audio/sfx';
 
 const wordCount = (s: string) => s.trim().split(/\s+/).filter(Boolean).length;
 
 export function TeachBeat({ track, onNext }: { track: TrackContent; onNext: () => void }) {
-  const { state, dispatch } = useCourseState();
+  const { state, dispatch, now } = useCourseState();
   const ai = useAi();
   const t = track.teach;
   const [text, setText] = useState('');
   const [phase, setPhase] = useState<'write' | 'followup' | 'note'>('write');
   const [answer, setAnswer] = useState('');
   const [follow, setFollow] = useState<{ preset: string; live: string | null; pending: boolean } | null>(null);
-  const [note, setNote] = useState(state.tracks[track.id].note ?? '');
+  const [note, setNote] = useState(state.lessons[track.id].note ?? '');
   const [tidy, setTidy] = useState<{ text: string | null; pending: boolean }>({ text: null, pending: false });
   const [nudge, setNudge] = useState<string | null>(null);
+  const [care, setCare] = useState(false);
 
   const missing = (s: string) => t.points.filter((p) => !p.test.test(s.replace(/\$/g, '')));
 
   const tidyUp = async (all: string) => {
     if (!ai.status.live) return;
     setTidy({ text: null, pending: true });
-    const reply = await ai.call({ role: 'classmate', question: t.prompt, solution: [t.model], student: all, extra: { mode: 'tidy', keyRule: t.keyRule } });
+    const reply = await ai.call({ part: 'tidy', track: track.id, student: all });
     setTidy({ text: reply?.text ?? null, pending: false });
   };
 
   const explain = async () => {
+    setCare(needsCare(text));
+    if (needsCare(text)) return;
     if (wordCount(text) < 8) { setNudge('Two or three sentences, in your own words. It does not need to be perfect.'); return; }
     setNudge(null);
     const gaps = missing(text);
@@ -47,12 +51,14 @@ export function TeachBeat({ track, onNext }: { track: TrackContent; onNext: () =
     setPhase('followup');
     setFollow({ preset: gaps[0].followUp, live: null, pending: ai.status.live });
     if (ai.status.live) {
-      const reply = await ai.call({ role: 'classmate', question: t.prompt, solution: [t.model], student: text.trim(), extra: { mode: 'followup', missing: gaps.map((g) => g.followUp).join(' | ') } });
-      setFollow({ preset: gaps[0].followUp, live: reply?.followUp ?? reply?.text ?? null, pending: false });
+      const reply = await ai.call({ part: 'followup', track: track.id, student: text.trim() });
+      setFollow({ preset: gaps[0].followUp, live: reply?.text ?? null, pending: false });
     }
   };
 
   const afterFollowUp = () => {
+    setCare(needsCare(answer));
+    if (needsCare(answer)) return;
     const all = `${text.trim()} ${answer.trim()}`.trim();
     setNote(all);
     setPhase('note');
@@ -61,7 +67,7 @@ export function TeachBeat({ track, onNext }: { track: TrackContent; onNext: () =
   };
 
   const save = () => {
-    dispatch({ type: 'note', track: track.id, note: note.trim() });
+    dispatch({ type: 'note', track: track.id, note: note.trim(), now: now() });
     onNext();
   };
 
@@ -72,6 +78,7 @@ export function TeachBeat({ track, onNext }: { track: TrackContent; onNext: () =
         <p className="part-who">Classmate</p>
         <Rich as="p" text={t.prompt} />
       </div>
+      {care && <CareNote text={CARE_MESSAGE} />}
       {phase === 'write' && (
         <>
           <label className="field teach-field">
@@ -88,7 +95,7 @@ export function TeachBeat({ track, onNext }: { track: TrackContent; onNext: () =
       {phase === 'followup' && follow && (
         <>
           <blockquote className="your-words">{text}</blockquote>
-          <PartNote who="Classmate" live={follow.live} pending={follow.pending} context={`${t.prompt}\nStudent: ${text}`}>
+          <PartNote who="Classmate" live={follow.live ? { text: follow.live, ask: { part: 'followup', track: track.id, student: text.trim() } } : null} pending={follow.pending}>
             {!follow.live && <Rich as="p" text={follow.preset} />}
             {follow.live && <p className="muted fine">The Classmate's question is below.</p>}
           </PartNote>
@@ -111,7 +118,7 @@ export function TeachBeat({ track, onNext }: { track: TrackContent; onNext: () =
               {tidy.pending && <p className="fine">The Classmate is tidying your note…</p>}
               {tidy.text && (
                 <div className="tidy">
-                  <AiNote text={tidy.text} who="Classmate" context={`${t.prompt}\nStudent: ${note}`} />
+                  <AiNote text={tidy.text} who="Classmate" ask={{ part: 'tidy', track: track.id, student: note }} />
                   <button type="button" className="btn btn-outline btn-sm" onClick={() => setNote(tidy.text!)}>Use the tidied version</button>
                 </div>
               )}

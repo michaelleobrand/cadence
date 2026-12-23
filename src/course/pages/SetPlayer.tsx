@@ -1,31 +1,44 @@
-// AI-off sets: the Soundcheck that places a student, the timed Checkpoint that closes a
-// record, and short mixed replays that bring dusty tracks back (and can turn them gold).
-import { useEffect, useMemo, useState } from 'react';
+// AI-off sets. The Soundcheck finds a starting point, one well-chosen question at a time.
+// The Checkpoint is a fixed, timed paper that closes a record. Replays bring back skills
+// that are about to fade (and can turn a track gold). Mixed practice draws on every track
+// worked through, starting with the one that has most to gain.
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Check, ShieldOff, Timer, X as XIcon } from 'lucide-react';
-import { RECORD_CONTENT, TRACK_CONTENT as TRACK_BY_ID } from '../content/records';
-import { COURSE_PATH, isRecordId, recordOfTrack, recordPath } from '../content/ids';
+import { ArrowLeft, ShieldOff, Timer } from 'lucide-react';
+import { RECORD_CONTENT, TRACK_CONTENT } from '../content/records';
+import { COURSE_PATH, TRACK_ORDER, isRecordId, isTrackId, recordPath } from '../content/ids';
 import type { Question, RecordId, TrackId } from '../content/types';
-import { rng, shuffled } from '../content/gen';
+import type { EventMode } from '../learning/events';
+import { itemById } from '../learning/items';
+import { MASTERY } from '../learning/params';
+import { judge, nextReview, standing } from '../learning/learner';
+import { listed, sayDay } from '../learning/explain';
+import { chooseMixed, chooseReview, mix, nextInDiagnostic, replaySkills } from '../learning/select';
+import { skillTitle } from '../learning/skills';
 import { NotFound } from '../../pages/NotFound';
-import { SLIPS } from '../content/slips';
 import { markAnswer } from '../engine/check';
-import { QuestionCard, answerText, type QuestionResult } from '../components/QuestionCard';
-import { Rich } from '../components/MathView';
+import { MarkedList, topicOf } from '../components/MarkedList';
+import { QuestionCard, type FirstAnswer, type QuestionResult } from '../components/QuestionCard';
 import { useCourseState } from '../state/CourseProvider';
-import { GOLD_AFTER_DAYS, DAY, type Mode, dueTracks } from '../state/progress';
+import { useRecordAnswer } from '../state/record';
+import type { SetResult } from '../state/course';
+import { dueReplay } from '../state/standing';
 import { AiPill } from './TrackPlayer';
 import { playSfx } from '../../audio/sfx';
 
-export type SetKind = 'soundcheck' | 'checkpoint' | 'replay';
-
-const newSeed = () => Math.floor(Math.random() * 1_000_000_000);
+export type SetKind = 'soundcheck' | 'checkpoint' | 'replay' | 'mixed';
+const MODE: Record<SetKind, EventMode> = { soundcheck: 'soundcheck', checkpoint: 'checkpoint', replay: 'replay', mixed: 'replay' };
+const MIXED_LENGTH = 6;
 
 function copyFor(kind: SetKind, record: RecordId | null): { title: string; intro: string; back: string; backTo: string } {
   const rec = record ? RECORD_CONTENT[record] : null;
-  if (kind === 'soundcheck') return { title: 'Soundcheck', intro: 'Six quick questions across the record. There is no penalty and no AI: it just shows where you are, which tracks you could Prove, and which slips the Coach should watch for.', back: rec!.title, backTo: recordPath(rec!.id) };
-  if (kind === 'checkpoint') return { title: 'Checkpoint', intro: `Six exam-style questions. Aim for about ${rec!.checkpointMinutes} minutes, with the AI off, like the real exam. Pass with 75% to close the record.`, back: rec!.title, backTo: recordPath(rec!.id) };
-  return { title: 'Replay', intro: 'A short mixed set from the tracks gathering dust, with the AI off and the questions shuffled across topics, the way an exam mixes them. Get a track right a week or more after you pressed it and it turns gold.', back: 'Mathematical Methods', backTo: COURSE_PATH };
+  const course = { back: 'Mathematical Methods', backTo: COURSE_PATH };
+  switch (kind) {
+    case 'soundcheck': return { title: 'Soundcheck', intro: 'Four to ten quick questions across the record, each one chosen from how you did on the last. There is no penalty and no AI: it just shows where you are, which tracks you could Prove, and which slips to watch for.', back: rec!.title, backTo: recordPath(rec!.id) };
+    case 'checkpoint': return { title: 'Checkpoint', intro: `Six exam-style questions. Aim for about ${rec!.checkpointMinutes} minutes, with the AI off, like the real exam. Pass with 75% to close the record.`, back: rec!.title, backTo: recordPath(rec!.id) };
+    case 'replay': return { title: 'Replay', intro: 'A short mixed set on what is about to fade, with the AI off and the topics shuffled together, the way an exam mixes them. Hold up a week or more after your last go and a track turns gold.', ...course };
+    case 'mixed': return { title: 'Mixed exam practice', intro: 'Six exam-level questions from the tracks you have worked through, starting where you have the most to gain. AI off, marked at the end.', ...course };
+  }
 }
 
 function Elapsed({ since }: { since: number }) {
@@ -35,130 +48,128 @@ function Elapsed({ since }: { since: number }) {
   return <span className="elapsed"><Timer aria-hidden="true" /> {Math.floor(s / 60)}:{String(s % 60).padStart(2, '0')}</span>;
 }
 
+interface Ask { q: Question; seed: number }
+interface Answered { q: Question; r: QuestionResult }
+
 export function SetPlayer({ kind }: { kind: SetKind }) {
   const { recordId } = useParams();
   const record: RecordId | null = isRecordId(recordId) ? recordId : null;
-  const { state, dispatch, now } = useCourseState();
-  const navigate = useNavigate();
-  const [seed] = useState(newSeed);
-  const [dueAtStart] = useState(() => dueTracks(state, now()));
-  const questions: Question[] = useMemo(() => {
-    if (kind !== 'replay') {
-      if (!record) return [];
-      const rec = RECORD_CONTENT[record];
-      return (kind === 'soundcheck' ? rec.soundcheck : rec.checkpoint).map((m, i) => m(seed + i * 7919));
-    }
-    // Replays draw on every record and are shuffled, so topics are interleaved.
-    const per = dueAtStart.length >= 3 ? 1 : 2;
-    const picked = dueAtStart.slice(0, 5).flatMap((id, j) => {
-      const pool = RECORD_CONTENT[recordOfTrack(id)].replayPool[id] ?? [];
-      if (!pool.length) return [];
-      return Array.from({ length: per }, (_, k) => pool[(seed + j * 3 + k * 5) % pool.length](seed + j * 101 + k * 7919));
-    }).slice(0, 5);
-    return shuffled(rng(seed), picked);
-  }, [kind, seed, dueAtStart, record]);
-  const [started, setStarted] = useState<number | null>(null);
-  const [results, setResults] = useState<QuestionResult[]>([]);
-  if (kind !== 'replay' && !record) return <NotFound />;
-  const copy = copyFor(kind, record);
-  const CHECKPOINT_PASS = record ? RECORD_CONTENT[record].checkpointPass : 0.75;
-  const done = started !== null && results.length === questions.length;
+  if ((kind === 'soundcheck' || kind === 'checkpoint') && !record) return <NotFound />;
+  return <OneSet key={`${kind}-${record}`} kind={kind} record={record} />;
+}
 
-  const finish = (all: QuestionResult[]) => {
-    const t = now();
-    const mode: Mode = kind;
-    const marks = all.map((r, i) => markAnswer(questions[i], r.verdict));
-    all.forEach((r, i) => dispatch({ type: 'attempt', attempt: { at: t, track: questions[i].track, template: questions[i].template, mode, correct: r.correct, firstTry: r.correct, hints: 0, slip: r.slips[0] } }));
-    const perTrack: Partial<Record<TrackId, { got: number; of: number }>> = {};
-    questions.forEach((q, i) => {
-      const cur = perTrack[q.track] ?? { got: 0, of: 0 };
-      perTrack[q.track] = { got: cur.got + marks[i].got, of: cur.of + marks[i].of };
-    });
+function OneSet({ kind, record }: { kind: SetKind; record: RecordId | null }) {
+  const { state, learner, dispatch, now } = useCourseState();
+  const recordAnswer = useRecordAnswer();
+  const navigate = useNavigate();
+  const copy = copyFor(kind, record);
+  const [started, setStarted] = useState<number | null>(null);
+  const [answers, setAnswers] = useState<Answered[]>([]);
+  const [done, setDone] = useState(false);
+  // What the set is about is settled when it is opened, not changed by the answers.
+  const [plan] = useState(() => ({
+    count: learner.count,
+    skills: kind === 'replay' ? replaySkills(learner, dueReplay(state, learner, now()), now()) : [],
+    tracks: TRACK_ORDER.filter((t) => state.lessons[t].done),
+    gold: new Set(TRACK_ORDER.filter((t) => standing(learner, t) === 'gold')),
+  }));
+
+  const nextAsk = (): Ask | null => {
+    const i = answers.length;
+    const from = (p: { item: { make: (s: number) => Question }; seed: number }): Ask => ({ q: p.item.make(p.seed), seed: p.seed });
+    switch (kind) {
+      case 'checkpoint': {
+        const make = RECORD_CONTENT[record!].checkpoint[i];
+        const seed = mix('checkpoint', record!, plan.count, i);
+        return make ? { q: make(seed), seed } : null;
+      }
+      case 'soundcheck': {
+        const s = nextInDiagnostic(learner, record!, answers.map((a) => a.q.template), now());
+        return s.done ? null : from(s.pick);
+      }
+      case 'replay': return plan.skills[i] ? from(chooseReview(learner, plan.skills[i], now())) : null;
+      case 'mixed': return i < MIXED_LENGTH && plan.tracks.length ? from(chooseMixed(learner, plan.tracks, now())) : null;
+    }
+  };
+  // Fixed while it is on screen: it changes only when an answer has been added.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const ask = useMemo(nextAsk, [answers.length]);
+
+  const finished = useRef(false);
+  useEffect(() => {
+    if (ask || finished.current || !answers.length) return;
+    finished.current = true;
+    const marks = answers.map((a) => markAnswer(a.q, a.r.verdict, a.r.working));
     const got = marks.reduce((n, m) => n + m.got, 0);
     const of = marks.reduce((n, m) => n + m.of, 0);
-    if (kind === 'soundcheck' && record) dispatch({ type: 'soundcheck', record, result: { at: t, got, of, perTrack } });
-    if (kind === 'checkpoint' && record) dispatch({ type: 'checkpoint', record, result: { at: t, got, of, perTrack }, pass: CHECKPOINT_PASS });
-    if (kind === 'replay') dispatch({ type: 'replay', now: t, results: dueAtStart.filter((id) => questions.some((q) => q.track === id)).map((id) => ({ track: id, passed: !!perTrack[id] && perTrack[id]!.got === perTrack[id]!.of })) });
-    playSfx(got / Math.max(1, of) >= 0.75 ? 'allDone' : 'tap');
-  };
+    const perTrack: SetResult['perTrack'] = {};
+    answers.forEach((a, i) => { const cur = perTrack[a.q.track] ?? { got: 0, of: 0 }; perTrack[a.q.track] = { got: cur.got + marks[i].got, of: cur.of + marks[i].of }; });
+    const result: SetResult = { at: now(), got, of, perTrack };
+    if (kind === 'soundcheck') dispatch({ type: 'soundcheck', record: record!, result });
+    if (kind === 'checkpoint') dispatch({ type: 'checkpoint', record: record!, result, pass: RECORD_CONTENT[record!].checkpointPass });
+    playSfx(got / of >= 0.75 ? 'allDone' : 'tap');
+    setDone(true);
+  });
 
-  const onDone = (r: QuestionResult) => {
-    const next = [...results, r];
-    setResults(next);
-    if (next.length === questions.length) finish(next);
-  };
+  const onFirst = (f: FirstAnswer) => { if (ask) recordAnswer(ask.q, f, { seed: ask.seed, track: itemById(ask.q.template)?.home ?? ask.q.track, mode: MODE[kind] }); };
+  const onDone = (r: QuestionResult) => { if (ask) setAnswers((a) => [...a, { q: ask.q, r }]); };
 
-  if (kind === 'replay' && questions.length === 0) {
-    return (
-      <div className="page course-page set-page">
-        <header className="course-head"><Link className="back-link" to={copy.backTo}><ArrowLeft aria-hidden="true" /> {copy.back}</Link></header>
-        <section className="beat-panel">
-          <h1 className="page-title sm">No replays due</h1>
-          <p>Nothing is gathering dust yet. Replays appear about two days after you press a track, then after a week and three weeks.</p>
-          <Link className="btn btn-primary" to={copy.backTo}>Back to the course</Link>
-        </section>
-      </div>
-    );
-  }
-
+  const total = kind === 'checkpoint' ? RECORD_CONTENT[record!].checkpoint.length : kind === 'replay' ? plan.skills.length : kind === 'mixed' ? MIXED_LENGTH : null;
   let body;
-  if (started === null) {
+  if (!ask && !answers.length) {
+    body = (
+      <section className="beat-panel">
+        <h1 className="page-title sm">{kind === 'mixed' ? 'Nothing to mix yet' : 'No replays due'}</h1>
+        <p>{kind === 'mixed' ? 'Work through a track first, and its exam-level questions join the mix.' : 'Nothing is gathering dust yet. The first replay comes about two days after you use a skill, and the gap grows each time you hold on to it.'}</p>
+        <Link className="btn btn-primary" to={copy.backTo}>Back to the course</Link>
+      </section>
+    );
+  } else if (started === null) {
     body = (
       <section className="beat-panel">
         <h1 className="page-title sm">{copy.title}</h1>
         <p>{copy.intro}</p>
-        {kind === 'replay' && <p className="fine">Tracks in this replay: {[...new Set(questions.map((q) => q.track))].map((id) => TRACK_BY_ID[id].title).join(', ')}.</p>}
+        {kind === 'replay' && <p className="fine">In this replay: {plan.skills.map((k) => (isTrackId(k) ? TRACK_CONTENT[k].title : skillTitle(k))).join(', ')}.</p>}
         <p className="ai-off"><ShieldOff aria-hidden="true" /> AI and hints are off for the whole set.</p>
-        <button type="button" className="btn btn-primary" onClick={() => setStarted(Date.now())}>Start · {questions.length} questions</button>
+        <button type="button" className="btn btn-primary" onClick={() => setStarted(Date.now())}>Start{total ? ` · ${total} question${total === 1 ? '' : 's'}` : ''}</button>
       </section>
     );
   } else if (!done) {
-    const i = results.length;
-    const q = questions[i];
-    body = (
+    const i = answers.length;
+    body = ask && (
       <section className="beat-panel">
         <div className="set-progress">
-          <span>{copy.title} · question {i + 1} of {questions.length}</span>
+          <span>{copy.title} · question {i + 1}{total ? ` of ${total}` : ''}</span>
           {kind === 'checkpoint' && <Elapsed since={started} />}
         </div>
-        <QuestionCard key={q.id} q={q} mode="test" label={`${TRACK_BY_ID[q.track].title}`} onDone={onDone} />
+        <QuestionCard key={`${i}-${ask.q.id}`} q={ask.q} mode="test" label={topicOf(ask.q)} onFirst={onFirst} onDone={onDone} />
       </section>
     );
   } else {
-    const marks = results.map((r, i) => markAnswer(questions[i], r.verdict));
+    const marks = answers.map((a) => markAnswer(a.q, a.r.verdict, a.r.working));
     const got = marks.reduce((n, m) => n + m.got, 0);
     const of = marks.reduce((n, m) => n + m.of, 0);
-    const passed = got >= of * CHECKPOINT_PASS;
     const t = now();
+    const provable: TrackId[] = kind === 'soundcheck' ? RECORD_CONTENT[record!].tracks.map((x) => x.id).filter((id) => !state.lessons[id].done && judge(learner, id).sure >= MASTERY.sure) : [];
     body = (
       <section className="beat-panel">
         <h1 className="page-title sm">{copy.title}: {got} out of {of}</h1>
-        {kind === 'checkpoint' && <p className="part-lead">{passed ? 'Passed. This record is closed, and its tracks keep coming back as replays.' : 'Not this time. The tracks with lost marks are worth a replay before you try again.'}</p>}
+        {kind === 'checkpoint' && <p className="part-lead">{got >= of * RECORD_CONTENT[record!].checkpointPass ? 'Passed. This record is closed, and its tracks keep coming back as replays.' : 'Not this time. The tracks with lost marks are worth another look before you try again.'}</p>}
+        {kind === 'soundcheck' && <p className="part-lead">{provable.length ? `You look ready to prove ${listed(provable.map((id) => TRACK_CONTENT[id].title))}.` : 'Play the tracks in order. Practice will start at the right level for you.'}</p>}
         {kind === 'replay' && (
           <ul className="replay-results">
-            {dueAtStart.filter((id) => questions.some((q) => q.track === id)).map((id) => {
-              const tr = state.tracks[id];
-              const turnedGold = !!tr.goldAt && t - tr.goldAt < 60_000;
-              return <li key={id}>{TRACK_BY_ID[id].title}: {tr.review && tr.review.dueAt > t ? (turnedGold ? 'gold. It held up a week later with the AI off.' : `back on the shelf until around ${new Date(tr.review.dueAt).toLocaleDateString(undefined, { day: 'numeric', month: 'long' })}.`) : 'not yet. It comes back in two days.'}{!tr.goldAt && tr.pressedAt && t - tr.pressedAt < GOLD_AFTER_DAYS * DAY ? ' Gold needs a pass at least a week after pressing.' : ''}</li>;
+            {plan.skills.slice(0, answers.length).map((k, i) => {
+              const title = isTrackId(k) ? TRACK_CONTENT[k].title : skillTitle(k);
+              const back = nextReview(learner, k);
+              const right = marks[i].got === marks[i].of;
+              const gold = isTrackId(k) && standing(learner, k) === 'gold' && !plan.gold.has(k);
+              return <li key={k}>{title}: {gold ? 'gold. It held up after a week or more, with the AI off.' : right ? 'still there.' : 'faded, so it comes back sooner.'}{back ? ` Next replay ${sayDay(back, t)}.` : ''}</li>;
             })}
           </ul>
         )}
-        <ol className="marked-list">
-          {questions.map((q, i) => (
-            <li key={q.id} className={`marked ${marks[i].got === marks[i].of ? 'is-full' : marks[i].got > 0 ? 'is-part' : 'is-zero'}`}>
-              <p className="marked-head">{marks[i].got === marks[i].of ? <Check aria-hidden="true" /> : <XIcon aria-hidden="true" />} {TRACK_BY_ID[q.track].title}: {marks[i].got} of {marks[i].of}</p>
-              <Rich as="p" className="marked-q" text={q.prompt} />
-              {marks[i].got < marks[i].of && (
-                <>
-                  <p><span className="hint-tag">Answer</span> <Rich text={q.answer.kind === 'choice' || q.answer.kind === 'steps' ? answerText(q) : `$${answerText(q)}$`} /></p>
-                  {results[i].slips[0] && <p className="fine"><strong>{SLIPS[results[i].slips[0]].name}.</strong> {SLIPS[results[i].slips[0]].coach}</p>}
-                </>
-              )}
-            </li>
-          ))}
-        </ol>
+        <MarkedList answers={answers} topics />
         <div className="beat-actions">
-          <button type="button" className="btn btn-primary" onClick={() => navigate(copy.backTo)}>{kind === 'replay' ? 'Back to the course' : 'Back to the record'}</button>
+          <button type="button" className="btn btn-primary" onClick={() => navigate(copy.backTo)}>{copy.backTo === COURSE_PATH ? 'Back to the course' : 'Back to the record'}</button>
         </div>
       </section>
     );

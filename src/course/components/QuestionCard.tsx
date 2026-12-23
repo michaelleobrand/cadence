@@ -2,27 +2,42 @@
 // it is entered, the Coach responds to slips, and help climbs a four-rung ladder. In
 // "test" mode (exam checks, Soundcheck, Checkpoint, replays) the AI is off and the
 // answer is simply saved for marking.
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Check, Lightbulb, MessageCircleQuestion, Shuffle, X as XIcon } from 'lucide-react';
 import type { Question, SlipId } from '../content/types';
-import { type AnswerInput, type LineVerdict, type Verdict, checkAnswer, checkRuleLine } from '../engine/check';
-import { type Step, compose, standardSteps } from '../engine/transform';
-import { describeSeq, imageOf, mappingText, pointText, ruleText, setTextFor } from '../content/gen';
+import { type AnswerInput, type LineVerdict, type Verdict, checkAnswer, checkNextLine, checkRuleLine } from '../engine/check';
+import { type Step, compose } from '../engine/transform';
+import { imageOf, mappingText, pointText, ruleText } from '../content/gen';
+import { inputText } from '../content/text';
 import { SLIPS } from '../content/slips';
 import { recordOfTrack } from '../content/ids';
 import { useAi } from '../ai/client';
+import type { TutorAsk } from '../tutor/ask';
 import { playSfx } from '../../audio/sfx';
 import { MathInput } from './MathInput';
 import { TransformBuilder } from './TransformBuilder';
 import { Graph } from './Graph';
 import { Rich, TexMath } from './MathView';
-import { AiNote, PartNote, SlipCause, SlipFix } from './Feedback';
+import { AiNote, CareNote, PartNote, SlipCause, SlipFix } from './Feedback';
+
+/** The first answer given: the only one that says what the student could do alone. */
+export interface FirstAnswer {
+  verdict: Verdict;
+  /** Lines of working entered before it, for the method mark. */
+  working: string[];
+  /** Help open at the time. A question that started half done counts as one hint. */
+  hints: number;
+  opened: boolean;
+  response: string;
+  seconds: number;
+}
 
 export interface QuestionResult {
   correct: boolean;
   firstTry: boolean;
   attempts: number;
   hints: number;
+  working: string[];
   usedSolution: boolean;
   slips: SlipId[];
   verdict: Verdict;
@@ -30,32 +45,11 @@ export interface QuestionResult {
   studentText: string;
 }
 
-/** The verified answer as course text. */
-export function answerText(q: Question): string {
-  const a = q.answer;
-  switch (a.kind) {
-    case 'rule': return a.lhs ? `${a.lhs} = ${ruleText(a.target).slice(4)}` : ruleText(a.target);
-    case 'point': return pointText(a.target);
-    case 'range': return setTextFor(a.target);
-    case 'mapping': return mappingText(a.target);
-    case 'steps': return describeSeq(standardSteps(a.target));
-    case 'choice': return a.options[a.correct];
-    case 'number': return a.exact ?? String(a.target);
-  }
-}
-
-export function inputText(q: Question, input: AnswerInput): string {
-  if (q.answer.kind === 'steps') return Array.isArray(input) && input.length ? describeSeq(input as Step[]) : '(no steps)';
-  if (q.answer.kind === 'choice') return q.answer.options[Number(input)] ?? '';
-  if (q.answer.kind === 'mapping') { const m = input as { x: string; y: string }; return `(x, y) → (${m.x}, ${m.y})`; }
-  return String(input);
-}
-
 const PRAISE: Record<Question['answer']['kind'], string> = {
   rule: 'Right rule, brackets and all.',
   steps: 'That sequence lands exactly on the graph.',
   point: 'Right point, round brackets and all.',
-  range: 'Right range, brackets and all.',
+  range: 'Right, brackets and all.',
   mapping: 'Right mapping.',
   choice: 'Right.',
   number: 'Right.',
@@ -74,31 +68,52 @@ const EXACT_KEYS = [
   { label: 'π', insert: 'pi', aria: 'pi' },
 ];
 
+/** What a written rule is, going by its left-hand side. */
+function ruleKind(lhs: string | undefined): 'graph' | 'equation' | 'derivative' | 'expression' {
+  if (!lhs) return 'graph';
+  if (lhs === 'y') return 'equation';
+  return /[′']|^d/.test(lhs) ? 'derivative' : 'expression';
+}
+const RULE_PRAISE = { graph: PRAISE.rule, equation: 'Right equation.', derivative: 'Right derivative.', expression: 'Right.' };
+const RULE_WRONG = {
+  graph: 'That line does not match the answer, or a correct step towards it. Try tracking one point through the steps.',
+  equation: 'That is not the line. Check the point (from f) and the gradient (from f′ at the point).',
+  derivative: 'That is not the derivative, or a correct step towards it. Check each term against the rules, or take a hint.',
+  expression: 'That does not match the answer, or a correct step towards it. Put in a simple number for x and compare.',
+};
+
 const STATUS_LABEL: Record<LineVerdict['status'], string> = {
   final: 'Correct',
   stage: 'Correct step',
   slip: 'Slip',
+  carried: 'Follows, but the slip is still there',
   wrong: 'Does not follow',
   unreadable: 'Unreadable',
 };
 
 export function QuestionCard({
-  q, mode, onDone, onRemix, label, coach = false, doneLabel = 'Next',
+  q, mode, onDone, onFirst, onRemix, label, coach, doneLabel = 'Next',
 }: {
   q: Question;
   mode: 'learn' | 'test';
   onDone: (r: QuestionResult) => void;
+  /** Called once, when the first answer is given. */
+  onFirst?: (f: FirstAnswer) => void;
   onRemix?: () => void;
   label?: string;
-  /** Live Coach replies (practice only). Warm-ups use preset feedback. */
-  coach?: boolean;
+  /** Live Coach replies, practice only. The seed lets the server rebuild this exact question. */
+  coach?: { seed: number };
   doneLabel?: string;
 }) {
   const ai = useAi();
+  const openedAt = useRef(Date.now());
+  const answered = useRef(false);
   const a = q.answer;
   const lhs = a.kind === 'rule' ? a.lhs ?? 'y' : 'y';
   const calculus = recordOfTrack(q.track) === 'differentiation';
-  const [lines, setLines] = useState<{ text: string; v: LineVerdict }[]>(() => (q.given ?? []).map((g) => ({ text: g, v: a.kind === 'rule' ? checkRuleLine(a, g) : { status: 'stage' as const } })));
+  // Practice can start half done. A test never does.
+  const given = mode === 'learn' ? q.given ?? [] : [];
+  const [lines, setLines] = useState<{ text: string; v: LineVerdict }[]>(() => given.map((g) => ({ text: g, v: a.kind === 'rule' ? checkRuleLine(a, g) : { status: 'stage' as const } })));
   const [draft, setDraft] = useState('');
   const [mapX, setMapX] = useState('');
   const [mapY, setMapY] = useState('');
@@ -111,12 +126,12 @@ export function QuestionCard({
   const [note, setNote] = useState<string | null>(null);
   const [solved, setSolved] = useState(false);
   const [submitted, setSubmitted] = useState(false);
-  const [coachReply, setCoachReply] = useState<{ text: string | null; pending: boolean }>({ text: null, pending: false });
+  const [coachReply, setCoachReply] = useState<{ live: { text: string; ask: TutorAsk } | null; pending: boolean }>({ live: null, pending: false });
   const [aiCalls, setAiCalls] = useState(0);
   const [stepsPreview, setStepsPreview] = useState<string | null>(null);
   const [askOpen, setAskOpen] = useState(false);
   const [ask, setAsk] = useState('');
-  const [askReply, setAskReply] = useState<{ text: string | null; pending: boolean }>({ text: null, pending: false });
+  const [askReply, setAskReply] = useState<{ live: { text: string; ask: TutorAsk } | null; note: string | null; care: boolean; pending: boolean }>({ live: null, note: null, care: false, pending: false });
 
   const learn = mode === 'learn';
   const usedSolution = rung >= 4;
@@ -131,30 +146,25 @@ export function QuestionCard({
     }
   };
 
-  const studentWork = (): string => {
-    if (a.kind === 'rule' && learn) return [...lines.map((l) => l.text), draft].filter(Boolean).join('\n');
-    return inputText(q, currentInput());
+  // A marked line of working counts towards the method mark; one started for the student does not.
+  const working = lines.slice(given.length).map((l) => l.text);
+  const first = (v: Verdict, input: AnswerInput) => {
+    if (answered.current) return;
+    answered.current = true;
+    onFirst?.({ verdict: v, working, hints: Math.max(rung, given.length ? 1 : 0), opened: usedSolution, response: inputText(q, input), seconds: Math.round((Date.now() - openedAt.current) / 1000) });
   };
 
   const result = (v: Verdict, input: AnswerInput, tries: number, slipList: SlipId[]): QuestionResult => ({
-    correct: v.ok, firstTry: v.ok && tries === 1 && rung === 0, attempts: tries, hints: rung, usedSolution, slips: slipList, verdict: v, input, studentText: inputText(q, input),
+    working, correct: v.ok, firstTry: v.ok && tries === 1 && rung === 0, attempts: tries, hints: rung, usedSolution, slips: slipList, verdict: v, input, studentText: inputText(q, input),
   });
 
-  const askCoach = async (v: Verdict, work: string) => {
+  const askCoach = async (v: Verdict, input: AnswerInput, before: string[]) => {
     if (!coach || !ai.status.live || aiCalls >= 2 || v.ok) return;
     setAiCalls((n) => n + 1);
-    setCoachReply({ text: null, pending: true });
-    const slip = !v.ok && v.kind === 'slip' ? SLIPS[v.slip] : null;
-    const reply = await ai.call({
-      role: 'coach',
-      question: q.prompt,
-      solution: q.solution.map((s) => s.step),
-      answer: answerText(q),
-      slip: slip ? { name: slip.name, preset: slip.coach } : undefined,
-      student: work,
-      verdict: slip ? `Matches the known slip: ${slip.name}` : 'Not equivalent to the answer or to any correct step',
-    });
-    setCoachReply({ text: reply?.text ?? null, pending: false });
+    setCoachReply({ live: null, pending: true });
+    const ask: TutorAsk = { part: 'coach', item: q.template, seed: coach.seed, lines: before, answer: input };
+    const reply = await ai.call(ask);
+    setCoachReply({ live: reply && { text: reply.text, ask }, pending: false });
   };
 
   const submit = () => {
@@ -165,23 +175,27 @@ export function QuestionCard({
       if (!v.ok && v.kind === 'unreadable') { setNote(v.note); return; }
       setSubmitted(true);
       playSfx('press');
+      first(v, input);
       onDone(result(v, input, 1, !v.ok && v.kind === 'slip' ? [v.slip] : []));
       return;
     }
     let v: Verdict;
     let input: AnswerInput = currentInput();
     if (a.kind === 'rule') {
-      const lv = checkRuleLine(a, draft);
+      const lv = checkNextLine(a, lines, draft);
       if (lv.status === 'unreadable') { setNote(lv.note ?? 'I could not read that line.'); return; }
       setLines((ls) => [...ls, { text: draft, v: lv }]);
       input = draft;
       setDraft('');
       if (lv.status === 'stage') { playSfx('check'); setVerdict(null); return; }
-      v = lv.status === 'final' ? { ok: true } : lv.status === 'slip' ? { ok: false, kind: 'slip', slip: lv.slip! } : { ok: false, kind: 'wrong' };
+      // The same mistake written another way is one mistake, not two.
+      if (lv.status === 'carried') { setNote('That line follows from the one before, so the slip is further up. Change the line where it started.'); return; }
+      v = lv.status === 'final' ? { ok: true } : lv.status === 'slip' ? { ok: false, kind: 'slip', slip: lv.slip!, also: lv.also } : { ok: false, kind: 'wrong' };
     } else {
       v = checkAnswer(q, input);
       if (!v.ok && v.kind === 'unreadable') { setNote(v.note); return; }
     }
+    first(v, input);
     const tries = attempts + 1;
     setAttempts(tries);
     setVerdict(v);
@@ -196,7 +210,7 @@ export function QuestionCard({
       playSfx('correct');
     } else {
       playSfx('wrong');
-      void askCoach(v, a.kind === 'rule' ? [...lines.map((l) => l.text), String(input)].join('\n') : inputText(q, input));
+      void askCoach(v, input, a.kind === 'rule' ? lines.map((l) => l.text) : []);
     }
   };
 
@@ -207,11 +221,23 @@ export function QuestionCard({
   };
 
   const sendAsk = async () => {
-    if (!ask.trim()) return;
-    setAskReply({ text: null, pending: true });
-    const reply = await ai.call({ role: 'ask', question: q.prompt, solution: q.solution.map((s) => s.step), answer: answerText(q), student: ask.trim(), extra: { work: studentWork() } });
-    setAskReply({ text: reply?.text ?? 'The Coach could not answer just now. The hints below still work.', pending: false });
+    if (!ask.trim() || !coach) return;
+    setAskReply({ live: null, note: null, care: false, pending: true });
+    const request: TutorAsk = { part: 'ask', item: q.template, seed: coach.seed, lines: a.kind === 'rule' ? [...lines.map((l) => l.text), draft].filter((l) => l.trim()) : [inputText(q, currentInput())].filter((l) => l.trim()), student: ask.trim() };
+    const reply = await ai.call(request);
+    setAskReply({ live: reply && !reply.care ? { text: reply.text, ask: request } : null, care: !!reply?.care, note: reply?.care ? reply.text : reply ? null : 'The Coach could not answer just now. The hints below still work.', pending: false });
   };
+
+  /** Tests: keep a line of working. It is not marked until the end, and can only help. */
+  const keepLine = () => {
+    if (a.kind !== 'rule' || !draft.trim()) return;
+    const v = checkRuleLine(a, draft);
+    if (v.status === 'unreadable') { setNote(v.note ?? 'I could not read that line.'); return; }
+    setNote(null);
+    setLines((ls) => [...ls, { text: draft, v }]);
+    setDraft('');
+  };
+  const takesWorking = mode === 'test' && a.kind === 'rule' && q.marks >= 2;
 
   const repeatSlip = slips.find((s, i) => slips.indexOf(s) !== i);
   const locked = solved || submitted;
@@ -224,10 +250,10 @@ export function QuestionCard({
         {learn && lines.length > 0 && (
           <ol className="working-lines">
             {lines.map((l, i) => (
-              <li key={i} className={`working-line is-${l.v.status} ${i < (q.given?.length ?? 0) ? 'is-given' : ''}`}>
+              <li key={i} className={`working-line is-${l.v.status} ${i < given.length ? 'is-given' : ''}`}>
                 <span className="working-math"><TexMath src={l.text.includes('=') ? l.text : `${(l.v.status === 'stage' && a.stages[l.v.stage ?? -1]?.lhs) || lhs} = ${l.text}`} /></span>
                 <span className="working-verdict">
-                  {i < (q.given?.length ?? 0) ? 'Started for you' : <>{l.v.status === 'final' || l.v.status === 'stage' ? <Check aria-hidden="true" /> : <XIcon aria-hidden="true" />} {STATUS_LABEL[l.v.status]}{l.v.status === 'stage' && l.v.note ? ` ${l.v.note}` : ''}{l.v.status === 'slip' && l.v.slip ? `: ${SLIPS[l.v.slip].name.toLowerCase()}` : ''}</>}
+                  {i < given.length ? 'Started for you' : <>{l.v.status === 'final' || l.v.status === 'stage' ? <Check aria-hidden="true" /> : <XIcon aria-hidden="true" />} {STATUS_LABEL[l.v.status]}{l.v.status === 'stage' && l.v.note ? ` ${l.v.note}` : ''}{l.v.status === 'slip' && l.v.slip ? `: ${SLIPS[l.v.slip].name.toLowerCase()}` : ''}</>}
                 </span>
               </li>
             ))}
@@ -247,6 +273,12 @@ export function QuestionCard({
             extraKeys={calculus ? CALCULUS_KEYS : q.prompt.includes('f(x)') ? [{ label: 'f( )', insert: 'f()', back: 1, aria: 'f of' }] : []}
           />
         )}
+        {takesWorking && lines.length > 0 && (
+          <ol className="working-lines">
+            {lines.map((l, i) => <li key={i} className="working-line is-kept"><span className="working-math"><TexMath src={l.text.includes('=') ? l.text : `${lhs} = ${l.text}`} /></span><span className="working-verdict">Working</span></li>)}
+          </ol>
+        )}
+        {takesWorking && !locked && <p className="fine working-help">Two marks: one is for method. A correct line of working can keep it even if the final answer slips.</p>}
         {learn && !locked && <p className="fine working-help">Press Enter to check each line. Every correct step gets a tick; the first wrong one gets named.</p>}
       </div>
     );
@@ -312,10 +344,8 @@ export function QuestionCard({
   ) : null;
 
   const slip = verdict && !verdict.ok && verdict.kind === 'slip' ? verdict.slip : null;
-  const praise = a.kind === 'rule' && a.lhs ? (a.lhs === 'y' ? 'Right equation.' : 'Right derivative.') : PRAISE[a.kind];
-  const notFollow = a.kind === 'rule' && a.lhs
-    ? (a.lhs === 'y' ? 'That is not the line. Check the point (from f) and the gradient (from f′ at the point).' : 'That is not the derivative. Check each term against the rules, or take a hint.')
-    : 'That line does not follow from the one before. Try tracking one point through the steps.';
+  const praise = a.kind === 'rule' ? RULE_PRAISE[ruleKind(a.lhs)] : PRAISE[a.kind];
+  const notFollow = a.kind === 'rule' ? RULE_WRONG[ruleKind(a.lhs)] : '';
 
   return (
     <article className={`qcard ${solved ? 'is-solved' : ''}`} aria-label={label ?? 'Question'}>
@@ -332,7 +362,7 @@ export function QuestionCard({
       {note && <p className="qcard-note" role="status">{note}</p>}
 
       {learn && verdict && !verdict.ok && !solved && (
-        <PartNote who="Coach" tone="slip" live={coachReply.text} pending={coachReply.pending} context={`${q.prompt}\nStudent: ${studentWork()}`}>
+        <PartNote who="Coach" tone="slip" live={coachReply.live} pending={coachReply.pending}>
           {slip ? (
             <>
               <p className="part-lead">{SLIPS[slip].name}.{!verdict.ok && verdict.note ? ` ${verdict.note}` : ''}</p>
@@ -349,7 +379,7 @@ export function QuestionCard({
       {hintPanel}
 
       {learn && solved && (
-        <PartNote who="Coach" tone="good" context={q.prompt}>
+        <PartNote who="Coach" tone="good">
           <p className="part-lead"><Check aria-hidden="true" /> {praise}{slips.length > 0 ? ` And you fixed the slip: ${SLIPS[slips[slips.length - 1]].name.toLowerCase()}.` : attempts === 1 && rung === 0 ? ' First try.' : ''}</p>
           {stepsPreview && <p className="steps-preview">Your steps give <TexMath src={stepsPreview} />.</p>}
         </PartNote>
@@ -360,12 +390,14 @@ export function QuestionCard({
           <MathInput kind="expr" label="Ask the Coach about this question" value={ask} onChange={setAsk} onEnter={() => void sendAsk()} showKeys={false} />
           <button type="button" className="btn btn-outline btn-sm" onClick={() => void sendAsk()} disabled={askReply.pending}>Ask</button>
           {askReply.pending && <p className="fine">The Coach is thinking…</p>}
-          {askReply.text && <AiNote text={askReply.text} who="Coach" context={`${q.prompt}\nAsked: ${ask}`} />}
+          {askReply.live && <AiNote text={askReply.live.text} who="Coach" ask={askReply.live.ask} />}
+          {askReply.note && (askReply.care ? <CareNote text={askReply.note} /> : <p className="fine">{askReply.note}</p>)}
         </div>
       )}
 
       <footer className="qcard-actions">
         {mode === 'test' && !submitted && <button type="button" className="btn btn-primary" data-sfx="none" onClick={submit}>Save answer</button>}
+        {takesWorking && !submitted && <button type="button" className="btn btn-ghost btn-sm" disabled={!draft.trim()} onClick={keepLine}>Keep as working</button>}
         {mode === 'test' && submitted && <p className="muted qcard-saved"><Check aria-hidden="true" /> Answer saved</p>}
         {learn && !locked && <button type="button" className="btn btn-primary" data-sfx="none" onClick={submit}>{a.kind === 'rule' ? 'Check line' : 'Check'}</button>}
         {learn && (solved || usedSolution) && <button type="button" className="btn btn-primary" onClick={finish}>{doneLabel}</button>}

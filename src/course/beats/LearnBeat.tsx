@@ -7,19 +7,20 @@ import type { TrackContent } from '../content/types';
 import { Rich } from '../components/MathView';
 import { PartNote } from '../components/Feedback';
 import { useAi } from '../ai/client';
+import type { TutorAsk } from '../tutor/ask';
 
 export function LearnBeat({ track, onNext }: { track: TrackContent; onNext: () => void }) {
   const ai = useAi();
-  const [open, setOpen] = useState<Record<number, { text: string | null; pending: boolean }>>({});
+  const [open, setOpen] = useState<Record<number, { live: { text: string; ask: TutorAsk } | null; pending: boolean }>>({});
   const ex = track.learn.example;
 
   const why = async (i: number) => {
     if (open[i]) { setOpen((o) => { const n = { ...o }; delete n[i]; return n; }); return; }
-    setOpen((o) => ({ ...o, [i]: { text: null, pending: ai.status.live } }));
+    setOpen((o) => ({ ...o, [i]: { live: null, pending: ai.status.live } }));
     if (!ai.status.live) return;
-    const step = ex.steps[i];
-    const reply = await ai.call({ role: 'why', question: ex.question, solution: ex.steps.map((s) => s.step), extra: { step: step.step, reason: step.why, more: step.deeper ?? '' } });
-    setOpen((o) => ({ ...o, [i]: { text: reply?.text ?? null, pending: false } }));
+    const ask: TutorAsk = { part: 'why', track: track.id, step: i };
+    const reply = await ai.call(ask);
+    setOpen((o) => (o[i] ? { ...o, [i]: { live: reply && { text: reply.text, ask }, pending: false } } : o));
   };
 
   return (
@@ -44,7 +45,7 @@ export function LearnBeat({ track, onNext }: { track: TrackContent; onNext: () =
                   </button>
                 )}
                 {open[i] && (
-                  <PartNote who="Coach" live={open[i].text} pending={open[i].pending} context={`${ex.question}\nStep: ${s.step}`}>
+                  <PartNote who="Coach" live={open[i].live} pending={open[i].pending}>
                     {s.deeper ? <Rich as="p" text={s.deeper} /> : <p className="muted">{open[i].pending ? '' : 'The short reason above is the key point.'}</p>}
                   </PartNote>
                 )}

@@ -6,7 +6,9 @@ import { ArrowLeft, Disc3, NotebookPen, Sparkles, Zap } from 'lucide-react';
 import { RECORD_CONTENT, TRACK_CONTENT } from '../content/records';
 import { isTrackId, recordOfTrack, recordPath, trackPath } from '../content/ids';
 import { useCourseState } from '../state/CourseProvider';
-import { trackState } from '../state/progress';
+import { trackState } from '../state/standing';
+import { nextReview } from '../learning/learner';
+import { sayDay } from '../learning/explain';
 import { BeatBar, RecordDisc } from '../components/RecordDisc';
 import { Rich } from '../components/MathView';
 import { WarmupBeat, PractiseBeat } from '../beats/PractiseBeat';
@@ -31,10 +33,6 @@ export function AiPill() {
   );
 }
 
-function formatDay(ms: number) {
-  return new Date(ms).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
-}
-
 export function TrackPlayer() {
   const { trackId, recordId } = useParams();
   const track = isTrackId(trackId) && recordOfTrack(trackId) === recordId ? TRACK_CONTENT[trackId] : null;
@@ -43,10 +41,10 @@ export function TrackPlayer() {
   const [params, setParams] = useSearchParams();
   const prove = params.get('prove') === '1';
   const navigate = useNavigate();
-  const { state, dispatch, now } = useCourseState();
+  const { state, learner, dispatch, now } = useCourseState();
   const app = useAppState();
   const appDispatch = useDispatch();
-  const prog = track ? state.tracks[track.id] : null;
+  const prog = track ? state.lessons[track.id] : null;
   // 0 = intro, 1–7 = beats, 8 = pressed.
   const [beat, setBeat] = useState<number>(() => (prove ? 7 : prog && prog.beat >= 1 && prog.beat <= 7 ? prog.beat : 0));
   // Each new beat starts at the top of the page. (Opening the page is handled by the app shell.)
@@ -68,7 +66,7 @@ export function TrackPlayer() {
   };
 
   const start = () => {
-    if (state.withFocus && (app.timer.status === 'idle' || app.timer.status === 'finished') && app.timer.phase === 'focus') {
+    if (state.settings.withFocus && (app.timer.status === 'idle' || app.timer.status === 'finished') && app.timer.phase === 'focus') {
       appDispatch({ type: 'timer/start', now: Date.now() });
     }
     playSfx('start');
@@ -76,11 +74,11 @@ export function TrackPlayer() {
   };
 
   const next = TRACKS.find((t) => t.number === track.number + 1) ?? null;
-  const discTracks = TRACKS.map((t) => ({ title: t.title, state: trackState(state.tracks[t.id], now()), progress: Math.max(0, state.tracks[t.id].beat - 1) / 7 }));
+  const discTracks = TRACKS.map((t) => ({ title: t.title, state: trackState(state, learner, t.id, now()), progress: Math.max(0, state.lessons[t.id].beat - 1) / 7 }));
 
   let body;
   if (beat === 0) {
-    const st = trackState(prog, now());
+    const st = trackState(state, learner, track.id, now());
     body = (
       <section className="beat-panel track-intro">
         <div className="intro-grid">
@@ -97,9 +95,9 @@ export function TrackPlayer() {
               <button type="button" className="btn btn-primary btn-wide" data-sfx="none" onClick={start}><Disc3 aria-hidden="true" /> {st === 'playing' ? 'Pick up where you left off' : st === 'new' ? 'Drop the needle' : 'Play it again'}</button>
               {st !== 'pressed' && st !== 'gold' && <button type="button" className="btn btn-outline" onClick={() => { setParams({ prove: '1' }); setBeat(7); }}><Zap aria-hidden="true" /> Prove it</button>}
             </div>
-            <p className="fine">Prove it skips straight to two exam questions. Full marks presses the track; anything less opens it, with no penalty.</p>
+            <p className="fine">Prove it skips straight to a few exam questions. Show that you can do them and the track is pressed; if not, it opens from the start, with no penalty.</p>
             <div className="intro-focus">
-              <Toggle checked={state.withFocus} onChange={(on) => dispatch({ type: 'withFocus', on })} label="Start the record player too" />
+              <Toggle checked={state.settings.withFocus} onChange={(on) => dispatch({ type: 'withFocus', on, now: now() })} label="Start the record player too" />
               <p><strong>Start the record player too</strong><span className="fine">A focus session starts with the track. One track fits one session.</span></p>
             </div>
           </div>
@@ -108,7 +106,8 @@ export function TrackPlayer() {
       </section>
     );
   } else if (beat === 8) {
-    const fresh = state.tracks[track.id];
+    const fresh = state.lessons[track.id];
+    const back = nextReview(learner, track.id);
     body = (
       <section className="beat-panel pressed">
         <div className="intro-grid">
@@ -117,8 +116,8 @@ export function TrackPlayer() {
             <h1 className="page-title sm">{track.title} is on the record</h1>
             <dl className="intro-facts">
               <div><dt>What you can now do</dt><dd>{track.canDo}</dd></div>
-              {fresh.exam && <div><dt>Exam check</dt><dd>{fresh.exam.got} out of {fresh.exam.of}, with the AI off</dd></div>}
-              {fresh.review && <div><dt>It comes back</dt><dd>for a short replay around {formatDay(fresh.review.dueAt)}, then after a week and after three weeks. Pass a replay a week or more from now and the track turns gold.</dd></div>}
+              {fresh.exam && <div><dt>{fresh.provedIt ? 'Proved with' : 'Exam check'}</dt><dd>{fresh.exam.got} out of {fresh.exam.of}, with the AI off</dd></div>}
+              {back && <div><dt>It comes back</dt><dd>for a short replay {sayDay(back, now())}. Each time you hold on to it, the gap grows. Hold up after a week or more and the track turns gold.</dd></div>}
             </dl>
             {fresh.note && (
               <div className="liner-preview">
@@ -135,7 +134,7 @@ export function TrackPlayer() {
         </div>
       </section>
     );
-  } else if (beat === 1) body = <WarmupBeat templates={track.warmups} onNext={() => go(2)} />;
+  } else if (beat === 1) body = <WarmupBeat track={track.id} templates={track.warmups} onNext={() => go(2)} />;
   else if (beat === 2) body = 'kind' in track.explore ? <GradientExploreBeat key={track.id} spec={track.explore} onNext={() => go(3)} /> : <ExploreBeat key={track.id} spec={track.explore} onNext={() => go(3)} />;
   else if (beat === 3) body = <LearnBeat track={track} onNext={() => go(4)} />;
   else if (beat === 4) body = <PractiseBeat key={track.id} track={track} onNext={() => go(5)} />;
@@ -150,6 +149,7 @@ export function TrackPlayer() {
         onPassed={() => { playSfx('allDone'); if (prove) setParams({}); setBeat(8); }}
         onRetryTrack={() => { setParams({}); go(prog.beat >= 1 && prog.beat <= 7 ? prog.beat : 1, true); }}
         onBackToPractice={() => go(4)}
+        onLeave={() => navigate(RECORD_PATH)}
       />
     );
   }

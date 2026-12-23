@@ -1,15 +1,16 @@
 // Every banked question carries metadata and a verification claim. With EXPORT_BANK set to
 // a path, the bank is also written there for scripts/verify_questions.py (npm run verify:maths).
 import { describe, expect, it } from 'vitest';
-import { buildBank } from './bank';
+import { SOURCES, buildBank } from './bank';
 
 const SEEDS = Array.from({ length: 25 }, (_, i) => i * 37 + 1);
 
 describe('question bank', () => {
   const bank = buildBank(SEEDS);
+  const templates = Object.values(SOURCES).reduce((n, t) => n + Object.keys(t).length, 0);
 
   it('every question has metadata and a claim the CAS can check', () => {
-    expect(bank.length).toBeGreaterThan(500);
+    expect(bank.length).toBe(templates * SEEDS.length);
     for (const q of bank) {
       expect(q.meta, q.id).toBeTruthy();
       expect(q.verify, `${q.id} has no verification claim`).toBeTruthy();

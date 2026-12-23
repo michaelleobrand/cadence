@@ -24,14 +24,17 @@ test('a guest who tries Prove it and misses lands at the start of the track', as
   await expect(page.getByRole('heading', { name: 'Prove it' })).toBeVisible();
   await page.getByText('Not at all', { exact: true }).click();
   await page.getByRole('button', { name: 'Start' }).click();
-  // Question 1 asks for a rule; this one is wrong on purpose.
-  await page.getByRole('textbox').first().fill('0');
-  await page.getByRole('button', { name: 'Save answer' }).click();
-  // Question 2 is multiple choice.
-  await page.getByRole('radio').first().check({ force: true });
-  await page.getByRole('button', { name: 'Save answer' }).click();
-
-  await expect(page.getByRole('heading', { name: /^Marked: [0-2] out of 3$/ })).toBeVisible();
+  // Two to six questions: it stops once it is sure. The answers here are wrong on purpose.
+  const marked = page.getByRole('heading', { name: /^Marked: \d out of \d+$/ });
+  for (let i = 0; i < 6 && !(await marked.isVisible()); i++) {
+    await expect(page.getByText(`Question ${i + 1}`, { exact: true })).toBeVisible();
+    const box = page.getByRole('textbox').first();
+    if (await box.isVisible()) await box.fill('0'); else await page.getByRole('radio').first().check({ force: true });
+    await page.getByRole('button', { name: 'Save answer' }).click();
+    await expect(marked.or(page.getByText(`Question ${i + 2}`, { exact: true }))).toBeVisible();
+  }
+  await expect(page.getByText(/^Not secure yet/)).toBeVisible();
+  await expect(marked).toBeVisible();
   await page.getByRole('button', { name: 'Play the track' }).click();
   await expect(page.getByRole('heading', { name: 'Warm-up' })).toBeVisible();
 
@@ -101,6 +104,76 @@ test('a wrong chain rule line gets feedback, and the record page says what to wo
   const panel = page.locator('.work-on');
   await expect(panel.getByRole('heading', { name: 'What to work on' })).toBeVisible();
   await expect(panel.getByText('Earlier skill to refresh')).toBeVisible();
-  await expect(panel.getByText(/Refresh/)).toBeVisible();
+  await expect(panel.getByRole('link', { name: /^Refresh/ })).toBeVisible();
+  expect(problems).toEqual([]);
+});
+
+test('the study plan says what to do first, and keeps the student’s own timetable', async ({ page }) => {
+  const problems = watch(page);
+  await page.goto('/courses/methods');
+  const plan = page.locator('.study-plan');
+  await expect(plan.getByText('Start Translations')).toBeVisible();
+  await plan.getByText('Change my plan').click();
+  for (const day of ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']) await plan.getByLabel(day).fill('0');
+  await expect(plan.getByText('Nothing planned today.')).toBeVisible();
+  for (const day of ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']) await plan.getByLabel(day).fill('45');
+  await page.reload();
+  await plan.getByText('Change my plan').click();
+  await expect(plan.getByLabel('Monday')).toHaveValue('45');
+  await plan.getByRole('link', { name: 'Go: Start Translations' }).click();
+  await expect(page.getByRole('heading', { name: 'Translations', level: 1 })).toBeVisible();
+  expect(problems).toEqual([]);
+});
+
+test('answers given in two open tabs are both kept', async ({ page, context }) => {
+  const problems = watch(page);
+  await page.goto('/');
+  await page.evaluate(() => localStorage.setItem('cadence.course.methods.v1', JSON.stringify({ v: 1, tracks: { translations: { beat: 4 }, 'chain-rule': { beat: 4 } } })));
+  const other = await context.newPage();
+  await page.goto('/courses/methods/transformations/track/translations');
+  await other.goto('/courses/methods/differentiation/track/chain-rule');
+  for (const tab of [page, other]) {
+    await tab.getByRole('textbox').first().fill('0');
+    await tab.getByRole('button', { name: 'Check line' }).click();
+    await expect(tab.getByText('Does not follow', { exact: true })).toBeVisible();
+  }
+  await page.goto('/courses/methods/transformations');
+  await expect(page.getByText(/^Evidence: 0 of 1 question/)).toBeVisible();
+  await page.goto('/courses/methods/differentiation');
+  await expect(page.getByText(/^Evidence: 0 of 1 question/)).toBeVisible();
+  expect(problems).toEqual([]);
+});
+
+test('a damaged save is reported, kept aside, and does not stop the course', async ({ page }) => {
+  const problems = watch(page);
+  await page.goto('/');
+  await page.evaluate(() => localStorage.setItem('cadence.course.methods.v2', '{"v":2,"events":[{"id":'));
+  await page.goto('/courses/methods');
+  await expect(page.getByText(/saved progress on this device was damaged/)).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem('cadence.course.methods.v2.damaged'))).toContain('"events"');
+  await page.getByRole('button', { name: 'OK' }).click();
+  await expect(page.locator('.study-plan')).toBeVisible();
+  expect(problems).toEqual([]);
+});
+
+test('a student who is not ready is told "not today", and the lesson waits a day', async ({ page }) => {
+  const problems = watch(page);
+  await page.goto('/');
+  await page.evaluate((now) => {
+    const items = ['c1-linear', 'c2-trans', 'c3-root'];
+    const events = Array.from({ length: 8 }, (_, i) => ({ id: `miss-${i}`, at: now - 600_000 + i * 60_000, track: 'chain-rule', item: items[i % 3], seed: i + 1, mode: 'practice', score: 0, hints: 0 }));
+    localStorage.setItem('cadence.course.methods.v2', JSON.stringify({ v: 2, epoch: 0, events, lessons: { 'chain-rule': { beat: 7, done: false, at: now } } }));
+  }, Date.now());
+  await page.goto('/courses/methods/differentiation/track/chain-rule');
+  await expect(page.getByRole('heading', { name: 'Exam check: not today' })).toBeVisible();
+  await expect(page.getByText(/comes back tomorrow/)).toBeVisible();
+  // It is advice, not a locked door.
+  await page.getByRole('button', { name: 'Sit it anyway' }).click();
+  await expect(page.getByRole('heading', { name: 'Exam check', exact: true })).toBeVisible();
+  await page.reload();
+  await page.getByRole('button', { name: 'Leave it for now' }).click();
+  const row = page.locator('.track-row').filter({ hasText: 'Chain rule' });
+  await expect(row.getByText('Coming back')).toBeVisible();
+  await expect(row.getByText(/Best left until tomorrow/)).toBeVisible();
   expect(problems).toEqual([]);
 });

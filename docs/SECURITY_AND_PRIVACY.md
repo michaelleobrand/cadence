@@ -48,6 +48,7 @@ All 33 API functions are SECURITY DEFINER. Each one:
 | `record_offline_session`, `import_local_history` | own only. Plausibility checks. Stored unverified, no coins, no leaderboard credit |
 | `purchase_item`, `equip_item` | own ledger. Balance computed server-side. Row lock serialises spending |
 | `create_room`, `respond_room_invite`, `start_room`, `leave_room`, `get_my_rooms` | friends only, max 5 invitees, host-only start, members only. Non-friend members are not named |
+| `tutor_take` | counts the caller's own AI replies and reports. Refuses past 12 replies a minute or 80 a day, or 30 reports a day |
 | `export_my_data` | caller's own data only |
 | `delete_my_account` | no parameters. Deletes `auth.users where id = auth.uid()`, and cascades remove the student's data |
 
@@ -92,9 +93,28 @@ username lookups 60/hour · friend requests 20/day · invites created 10/day · 
 - The report dialog points to Kids Helpline (1800 55 1800) and 000 for immediate danger.
 - Parent accounts are not built. `profiles.account_type` and a separate future `parent_links` design are reserved so that parent permissions stay separate from student friendships.
 
-## 8. Test evidence
+## 8. The Methods course and its AI tutor
 
-- `supabase/tests/security_test.sql`: 116 checks (all passing) run as anon, a token without a user, and five students. They cover:
+- **Progress stays on the device**, in local storage under a separate key for each account.
+  It holds the student's typed answers. Anyone who can use that browser profile can read it,
+  so a shared computer needs separate browser profiles. Signing out does not delete it.
+- **The tutor needs a signed-in account.** The server checks the session with Supabase
+  before anything else, and then the limit.
+- **The browser is not trusted about the maths.** It names a question type and seed; the
+  server rebuilds the question, solution and verdict. A made-up question or a fake "verified
+  solution" cannot be sent through it.
+- **Replies are checked before they are shown**, for giving the answer away, false maths,
+  links and length. These checks lower the risk and do not remove it.
+- **Nothing is logged** about what a student wrote, only whether a reply was sent or refused
+  and why. A report sends the reply and question, not the account.
+- **Distress is handled in the browser**, without the AI: Kids Helpline, Lifeline and 000.
+  It matches words, so it can miss some messages and react to others that are harmless.
+
+Live AI is off until a key is added (see `docs/METHODS_COURSE.md`).
+
+## 9. Test evidence
+
+- `supabase/tests/security_test.sql`: 121 checks (all passing) run as anon, a token without a user, and five students. They cover:
   - a schema audit: RLS on every table, search_path on every definer function, no anon execute, no write grants;
   - friends, blocking, reporting, invites, privacy gating, presence;
   - sessions, rewards, offline sync and import;
@@ -103,12 +123,12 @@ username lookups 60/hour · friend requests 20/day · invites created 10/day · 
 
 Results are in `docs/LIMITATIONS_AND_READINESS.md` §4. Run locally with `supabase/tests/run_local.sh`.
 
-## 9. Australian compliance questions (for legal advice, not answered here)
+## 10. Australian compliance questions (for legal advice, not answered here)
 
 Cadence is aimed at secondary students, many under 16. Questions to put to a privacy or online-safety lawyer before launch:
 
 1. **Privacy Act 1988 / APPs.** Does Cadence fall under the Act? The small-business exemption may not apply once it handles children's data at scale or trades in personal information. What privacy policy, collection notices and APP 11 security steps are needed?
-2. **Children's Online Privacy Code.** The OAIC released an exposure draft in 2026 and the Code is due to be registered by 10 December 2026. Will Cadence be covered as a service "likely to be accessed by children"? What will it require for defaults, consent from parents of under-16s, data minimisation, and direct marketing?
+2. **Children's Online Privacy Code.** The Code was registered on 10 December 2026 and starts at least 12 months later. Will Cadence be covered as a service "likely to be accessed by children"? What will it require for defaults, consent from parents of under-16s, data minimisation, and direct marketing? It matters most before students' answers are stored on a server.
 3. **Social media minimum age (Online Safety Amendment (Social Media Minimum Age) Act 2024, in force since 10 December 2025).** Is a study app with friends, a friends-only leaderboard and shared timers an "age-restricted social media platform"? Or does it fall within an exclusion, such as services whose primary purpose is education? Cadence was designed with no messaging, no public profiles, no feed and no user posts, partly to keep this question open, but that is not a conclusion.
 4. **Online Safety Act 2021 and industry codes.** Which codes or standards apply (for example, for "relevant electronic services")? What complaint handling, reporting and response times are expected?
 5. **Age assurance and parental consent.** Today sign-up only asks students to confirm they meet the age requirement and have permission where needed. Is that sufficient, or is verifiable parental consent needed for some ages?

@@ -1,20 +1,24 @@
-// Beat 7: two exam-style questions with the AI off, after rating confidence. The engine
-// awards method and answer marks; the Examiner explains each lost mark once it is over.
-import { useMemo, useState } from 'react';
-import { Check, ShieldOff, X as XIcon } from 'lucide-react';
-import type { TrackContent } from '../content/types';
+// Beat 7: exam-style questions with the AI off, after rating confidence. One question at a
+// time until Cadence is sure either way, two to six in all. The engine awards method and
+// answer marks; the Examiner explains each lost mark once it is over.
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ShieldOff } from 'lucide-react';
+import type { Question, TrackContent } from '../content/types';
 import { markAnswer } from '../engine/check';
-import { SLIPS } from '../content/slips';
-import { QuestionCard, answerText, type QuestionResult } from '../components/QuestionCard';
-import { Rich } from '../components/MathView';
+import { sayDay, whatIsMissing } from '../learning/explain';
+import { judge, nextReview } from '../learning/learner';
+import { EXAM_CHECK } from '../learning/params';
+import { type Asked, nextInExam, worthTesting } from '../learning/select';
+import { QuestionCard, type FirstAnswer, type QuestionResult } from '../components/QuestionCard';
+import { MarkedList } from '../components/MarkedList';
 import { AiNote } from '../components/Feedback';
 import { useAi } from '../ai/client';
+import type { TutorAsk } from '../tutor/ask';
 import { useCourseState } from '../state/CourseProvider';
-import { examPassed } from '../state/progress';
+import { useRecordAnswer } from '../state/record';
 import { playSfx } from '../../audio/sfx';
 
 const CONFIDENCE = ['Not at all', 'A bit', 'Fairly', 'Very'];
-const newSeed = () => Math.floor(Math.random() * 1_000_000_000);
 
 function calibration(conf: number, got: number, of: number): string {
   const pct = got / of;
@@ -25,52 +29,79 @@ function calibration(conf: number, got: number, of: number): string {
   return 'Close to what you expected.';
 }
 
-export function ExamBeat({ track, prove, onPassed, onRetryTrack, onBackToPractice }: { track: TrackContent; prove: boolean; onPassed: () => void; onRetryTrack: () => void; onBackToPractice: () => void }) {
+interface Answered { q: Question; seed: number; r: QuestionResult }
+
+export function ExamBeat({ track, prove, onPassed, onRetryTrack, onBackToPractice, onLeave }: { track: TrackContent; prove: boolean; onPassed: () => void; onRetryTrack: () => void; onBackToPractice: () => void; onLeave: () => void }) {
   const ai = useAi();
-  const { dispatch, now } = useCourseState();
-  const [seed, setSeed] = useState(newSeed);
-  const questions = useMemo(() => track.exam.map((make, i) => make(seed + i * 7919)), [track, seed]);
+  const { learner, dispatch, now } = useCourseState();
+  const record = useRecordAnswer();
   const [confidence, setConfidence] = useState<number | null>(null);
   const [started, setStarted] = useState(false);
-  const [results, setResults] = useState<QuestionResult[]>([]);
-  const [examiner, setExaminer] = useState<{ text: string | null; pending: boolean }>({ text: null, pending: false });
+  const [anyway, setAnyway] = useState(false);
+  const [answers, setAnswers] = useState<Answered[]>([]);
+  const [asked, setAsked] = useState<Asked[]>([]);
+  const [end, setEnd] = useState<{ pass: boolean } | null>(null);
+  const [examiner, setExaminer] = useState<{ live: { text: string; ask: TutorAsk } | null; pending: boolean }>({ live: null, pending: false });
 
-  const marks = results.map((r, i) => markAnswer(questions[i], r.verdict));
+  // The next question depends only on the answers so far, so it is fixed while it is on screen.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const step = useMemo(() => nextInExam(learner, track.id, asked, now()), [asked.length, learner.count, track.id]);
+  const pick = step.done ? null : step.pick;
+  const q = useMemo(() => (pick ? pick.item.make(pick.seed) : null), [pick]);
+
+  const marks = answers.map(({ q: x, r }) => markAnswer(x, r.verdict, r.working));
   const got = marks.reduce((n, m) => n + m.got, 0);
-  const of = questions.reduce((n, q) => n + q.marks, 0);
-  const done = results.length === questions.length;
-  const passed = done && examPassed(got, of, prove);
+  const of = marks.reduce((n, m) => n + m.of, 0);
 
-  const onDone = async (r: QuestionResult) => {
-    const next = [...results, r];
-    setResults(next);
-    if (next.length < questions.length) return;
-    const m = next.map((x, i) => markAnswer(questions[i], x.verdict));
-    const g = m.reduce((n, x) => n + x.got, 0);
-    const t = now();
-    next.forEach((x, i) => dispatch({ type: 'attempt', attempt: { at: t, track: track.id, template: questions[i].template, mode: prove ? 'prove' : 'exam', correct: x.correct, firstTry: x.correct, hints: 0, slip: x.slips[0] } }));
-    dispatch({ type: 'exam', track: track.id, got: g, of, confidence: confidence ?? 0, now: t, prove });
-    playSfx(examPassed(g, of, prove) ? 'allDone' : 'tap');
-    if (ai.status.live && g < of) {
-      setExaminer({ text: null, pending: true });
-      const reply = await ai.call({
-        role: 'examiner',
-        question: questions.map((q, i) => `Q${i + 1} (${q.marks} marks): ${q.prompt}`).join('\n'),
-        solution: questions.map((q, i) => `Q${i + 1} answer: ${answerText(q)}`),
-        student: next.map((x, i) => `Q${i + 1}: ${x.studentText}`).join('\n'),
-        verdict: m.map((x, i) => `Q${i + 1}: ${x.got}/${x.of}${next[i].slips[0] ? ` (slip: ${SLIPS[next[i].slips[0]].name})` : ''}`).join('; '),
-      });
-      setExaminer({ text: reply?.text ?? null, pending: false });
+  const finish = async (all: Answered[], pass: boolean) => {
+    const m = all.map((a) => markAnswer(a.q, a.r.verdict, a.r.working));
+    const g = m.reduce((n, a) => n + a.got, 0);
+    const t = m.reduce((n, a) => n + a.of, 0);
+    dispatch({ type: 'exam', track: track.id, got: g, of: t, confidence: confidence ?? 0, now: now(), prove, pass });
+    setEnd({ pass });
+    playSfx(pass ? 'allDone' : 'tap');
+    if (ai.status.live && g < t) {
+      setExaminer({ live: null, pending: true });
+      const ask: TutorAsk = { part: 'examiner', answers: all.map((a) => ({ item: a.q.template, seed: a.seed, answer: a.r.input, working: a.r.working })) };
+      const reply = await ai.call(ask);
+      setExaminer({ live: reply && { text: reply.text, ask }, pending: false });
     }
   };
 
-  const retry = () => { setSeed(newSeed()); setResults([]); setStarted(false); setConfidence(null); setExaminer({ text: null, pending: false }); };
+  const onFirst = (f: FirstAnswer) => {
+    if (!q || !pick) return;
+    const right = record(q, f, { seed: pick.seed, track: track.id, mode: prove ? 'prove' : 'exam', confidence: confidence ?? undefined });
+    setAsked((a) => [...a, { item: pick.item.id, right }]);
+  };
+  const onDone = (r: QuestionResult) => { if (q && pick) setAnswers((a) => [...a, { q, seed: pick.seed, r }]); };
+  // Each answer goes into the record first. Once that settles it, mark the paper.
+  const marked = useRef(false);
+  useEffect(() => {
+    if (!step.done || marked.current || answers.length === 0 || answers.length !== asked.length) return;
+    marked.current = true;
+    void finish(answers, step.pass);
+  });
+
+  if (!prove && !started && !anyway && !worthTesting(learner, track.id)) {
+    const due = nextReview(learner, track.id);
+    return (
+      <section className="beat-panel exam">
+        <h2 className="beat-title">Exam check: not today</h2>
+        <p className="beat-sub">You have worked through this track, but your answers so far say it needs another day. A gap before trying again helps more than an exam check now.</p>
+        <p className="part-lead">It comes back {due ? sayDay(due, now()) : 'soon'} for a few questions, and you can go on with the next track in the meantime.</p>
+        <div className="beat-actions">
+          <button type="button" className="btn btn-outline" onClick={() => setAnyway(true)}>Sit it anyway</button>
+          <button type="button" className="btn btn-primary" onClick={() => { dispatch({ type: 'leave', track: track.id, now: now() }); onLeave(); }}>Leave it for now</button>
+        </div>
+      </section>
+    );
+  }
 
   if (!started) {
     return (
       <section className="beat-panel exam">
         <h2 className="beat-title">{prove ? 'Prove it' : 'Exam check'}</h2>
-        <p className="beat-sub">{prove ? 'Two exam-style questions. Full marks presses the track straight away. Anything less opens the track, with no penalty.' : 'Two exam-style questions, three marks. Two or more presses the track onto the record.'}</p>
+        <p className="beat-sub">{EXAM_CHECK.min === 2 ? 'Two' : EXAM_CHECK.min} to six exam-style questions. It stops as soon as Cadence is sure. {prove ? 'If you can do them, the track is pressed straight away. If not, it opens from the start, with no penalty.' : 'If you are ready, the track is pressed onto the record. If not yet, it comes back in a day or two.'}</p>
         <p className="ai-off"><ShieldOff aria-hidden="true" /> AI and hints are off until you finish, like the real thing.</p>
         <fieldset className="confidence">
           <legend>How sure are you that you would get full marks?</legend>
@@ -90,60 +121,37 @@ export function ExamBeat({ track, prove, onPassed, onRetryTrack, onBackToPractic
     );
   }
 
-  if (!done) {
-    const i = results.length;
-    const q = questions[i];
+  if (!end) {
     return (
       <section className="beat-panel exam">
         <h2 className="beat-title">{prove ? 'Prove it' : 'Exam check'}</h2>
         <p className="ai-off"><ShieldOff aria-hidden="true" /> AI off</p>
-        <QuestionCard key={q.id} q={q} mode="test" label={`Question ${i + 1} of ${questions.length}`} onDone={(r) => void onDone(r)} />
+        {q && <QuestionCard key={`${asked.length}-${q.id}`} q={q} mode="test" label={`Question ${asked.length + 1}`} onFirst={onFirst} onDone={onDone} />}
       </section>
     );
   }
 
+  const missing = whatIsMissing(judge(learner, track.id));
+  const back = nextReview(learner, track.id);
   return (
     <section className="beat-panel exam">
       <h2 className="beat-title">Marked: {got} out of {of}</h2>
       <p className="calibration">You rated your confidence "{CONFIDENCE[(confidence ?? 1) - 1]}". {calibration(confidence ?? 0, got, of)}</p>
-      <ol className="marked-list">
-        {questions.map((q, i) => {
-          const m = marks[i];
-          const r = results[i];
-          const slip = r.slips[0];
-          return (
-            <li key={q.id} className={`marked ${m.got === m.of ? 'is-full' : m.got > 0 ? 'is-part' : 'is-zero'}`}>
-              <p className="marked-head">{m.got === m.of ? <Check aria-hidden="true" /> : <XIcon aria-hidden="true" />} Question {i + 1}: {m.got} of {m.of} {m.of === 1 ? 'mark' : 'marks'}</p>
-              <Rich as="p" className="marked-q" text={q.prompt} />
-              <p><span className="hint-tag">You wrote</span> <Rich text={q.answer.kind === 'choice' || q.answer.kind === 'steps' ? r.studentText : `$${r.studentText}$`} /></p>
-              <p><span className="hint-tag">Answer</span> <Rich text={q.answer.kind === 'choice' || q.answer.kind === 'steps' ? answerText(q) : `$${answerText(q)}$`} /></p>
-              {m.got < m.of && (
-                <div className="examiner-note">
-                  <p className="part-who">Examiner</p>
-                  {slip ? <p><strong>{SLIPS[slip].name}.</strong> {SLIPS[slip].examiner}{m.got > 0 ? ' The method mark stands, because everything else was right.' : ''}</p> : <p>The answer does not match, so {m.of === 1 ? 'the mark is' : 'both marks are'} lost. The worked solution shows where it goes.</p>}
-                  <details className="examiner-solution">
-                    <summary>Worked solution</summary>
-                    <table className="step-table"><tbody>{q.solution.map((s, j) => <tr key={j}><td><Rich text={s.step} /></td><td><Rich text={s.why} /></td></tr>)}</tbody></table>
-                  </details>
-                </div>
-              )}
-            </li>
-          );
-        })}
-      </ol>
+      {!end.pass && <p className="part-lead">Not secure yet. What would settle it: {missing.join('; ') || 'a little more practice'}.</p>}
+      <MarkedList answers={answers} />
       {examiner.pending && <p className="fine">The Examiner is writing up your marks…</p>}
-      {examiner.text && <AiNote text={examiner.text} who="Examiner" context={questions.map((q) => q.prompt).join('\n')} />}
+      {examiner.live && <AiNote text={examiner.live.text} who="Examiner" ask={examiner.live.ask} />}
       <div className="beat-actions">
-        {passed && <button type="button" className="btn btn-primary" onClick={onPassed}>Press the track</button>}
-        {!passed && prove && <button type="button" className="btn btn-primary" onClick={onRetryTrack}>Play the track</button>}
-        {!passed && !prove && (
+        {end.pass && <button type="button" className="btn btn-primary" onClick={onPassed}>Press the track</button>}
+        {!end.pass && prove && <button type="button" className="btn btn-primary" onClick={onRetryTrack}>Play the track</button>}
+        {!end.pass && !prove && (
           <>
-            <button type="button" className="btn btn-outline" onClick={onBackToPractice}>Back to practice</button>
-            <button type="button" className="btn btn-primary" onClick={retry}>Two new exam questions</button>
+            <button type="button" className="btn btn-outline" onClick={onBackToPractice}>Practise more now</button>
+            <button type="button" className="btn btn-primary" onClick={onLeave}>Leave it for now</button>
           </>
         )}
       </div>
-      {!passed && <p className="fine">{prove ? 'No penalty: the track just opens from the start.' : 'Not pressed yet. Nothing is lost, and a fresh pair of questions is ready whenever you are.'}</p>}
+      {!end.pass && <p className="fine">{prove ? 'No penalty: the track just opens from the start.' : `You have worked through this track, so you can go on. It comes back ${back ? sayDay(back, now()) : 'soon'} for a few questions. A gap before trying again helps more than another go right now.`}</p>}
     </section>
   );
 }

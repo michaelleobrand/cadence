@@ -6,23 +6,25 @@ import { COURSE_TITLE, PARTS, RECORDS, TEXTBOOKS, TOTAL_TRACKS } from '../conten
 import { ALL_TRACKS, RECORD_CONTENT } from '../content/records';
 import { isRecordId, recordOfTrack, recordPath, trackPath } from '../content/ids';
 import { useCourseState } from '../state/CourseProvider';
-import { dueTracks, trackState } from '../state/progress';
+import { dueReplay, isPressed, trackState } from '../state/standing';
 import { RecordDisc } from '../components/RecordDisc';
+import { StudyPlan } from '../components/StudyPlan';
+import { SaveNotice } from '../components/SaveNotice';
 import { AiPill } from './TrackPlayer';
 
 export function CourseMap() {
-  const { state, now } = useCourseState();
+  const { state, learner, now } = useCourseState();
   const t = now();
-  const pressed = ALL_TRACKS.filter((tr) => !!state.tracks[tr.id].pressedAt).length;
-  const due = dueTracks(state, t).length;
+  const pressed = ALL_TRACKS.filter((tr) => isPressed(trackState(state, learner, tr.id, t))).length;
+  const due = dueReplay(state, learner, t).length;
   // The record in play: the one with the most recent work, or the first playable one.
-  const playingAll = ALL_TRACKS.filter((tr) => trackState(state.tracks[tr.id], t) === 'playing').sort((a, b) => (state.tracks[b.id].startedAt ?? 0) - (state.tracks[a.id].startedAt ?? 0));
-  const lastAttempt = state.attempts[state.attempts.length - 1];
-  const current = RECORD_CONTENT[playingAll[0]?.record ?? (lastAttempt ? recordOfTrack(lastAttempt.track) : 'transformations')];
+  const playingAll = ALL_TRACKS.filter((tr) => trackState(state, learner, tr.id, t) === 'playing').sort((a, b) => state.lessons[b.id].at - state.lessons[a.id].at);
+  const last = state.events.at(-1);
+  const current = RECORD_CONTENT[playingAll[0]?.record ?? (last ? recordOfTrack(last.track) : 'transformations')];
   const playing = playingAll.find((tr) => tr.record === current.id);
-  const nextUp = playing ?? current.tracks.find((tr) => !state.tracks[tr.id].pressedAt);
+  const nextUp = playing ?? current.tracks.find((tr) => !state.lessons[tr.id].done);
   const recordDone = !nextUp;
-  const discTracks = current.tracks.map((tr) => ({ title: tr.title, state: trackState(state.tracks[tr.id], t), progress: Math.max(0, state.tracks[tr.id].beat - 1) / 7 }));
+  const discTracks = current.tracks.map((tr) => ({ title: tr.title, state: trackState(state, learner, tr.id, t), progress: Math.max(0, state.lessons[tr.id].beat - 1) / 7 }));
 
   return (
     <div className="page course-page course-map">
@@ -46,6 +48,9 @@ export function CourseMap() {
           </div>
         </div>
       </div>
+
+      <SaveNotice />
+      <StudyPlan />
 
       {([1, 2, 3] as const).map((part) => (
         <section key={part} className="shelf" aria-labelledby={`part-${part}`}>

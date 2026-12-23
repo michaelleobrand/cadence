@@ -3,12 +3,15 @@
 // (brackets, endpoint order, round brackets at infinity), so the readers keep enough
 // detail to say exactly what is wrong.
 import { ParseError, evaluate, normalise, parse } from './expr';
+import { UNFINISHED_NOTE, unfinished } from './form';
 
 export interface Interval { lo: number; hi: number; loClosed: boolean; hiClosed: boolean }
 export type SetValue =
   | ({ kind: 'interval' } & Interval)
   | { kind: 'reals' }
-  | { kind: 'realsExcept'; points: number[] };
+  | { kind: 'realsExcept'; points: number[] }
+  /** Two or more intervals joined with ∪, in the order typed. */
+  | { kind: 'union'; parts: Interval[] };
 
 export type Read<T> = { ok: true; value: T } | { ok: false; message: string };
 
@@ -26,15 +29,13 @@ function splitTopLevel(s: string): string[] {
   return parts.map((p) => p.trim());
 }
 
-function value(text: string): number {
-  const n = parse(text);
-  return evaluate(n, {});
-}
-
 function readNumber(text: string): Read<number> {
   try {
-    const v = value(text);
+    const n = parse(text);
+    const v = evaluate(n, {});
     if (Number.isNaN(v)) return { ok: false, message: `I can't work out "${text}" as a number.` };
+    const undone = Number.isFinite(v) ? unfinished(n) : null;
+    if (undone) return { ok: false, message: UNFINISHED_NOTE[undone] };
     return { ok: true, value: v };
   } catch (e) {
     return { ok: false, message: e instanceof ParseError ? e.message : 'That number is not readable.' };
@@ -76,6 +77,18 @@ export function readSet(input: string): Read<SetValue> {
     }
     return { ok: true, value: { kind: 'realsExcept', points: pts } };
   }
+  const pieces = s.split(/\s*(?:∪|(?<=[)\]}\s])[uU](?=[\s([]))\s*/);
+  if (pieces.length > 1) {
+    const parts: Interval[] = [];
+    for (const piece of pieces) {
+      const r = readSet(piece);
+      if (!r.ok) return r;
+      if (r.value.kind !== 'interval') return { ok: false, message: 'Join intervals with ∪, like (−∞, 2) ∪ (2, ∞).' };
+      const { lo, hi, loClosed, hiClosed } = r.value;
+      parts.push({ lo, hi, loClosed, hiClosed });
+    }
+    return { ok: true, value: { kind: 'union', parts } };
+  }
   if (/[≤≥<>]/.test(s)) return { ok: false, message: 'Write it in interval notation, such as [3, ∞) or (−∞, 2).' };
   const open = s[0];
   const close = s.at(-1);
@@ -95,8 +108,30 @@ const near = (a: number, b: number) => (a === b) || Math.abs(a - b) < 1e-9;
 
 export type SetCompare = 'same' | 'brackets' | 'order' | 'infinityBracket' | 'different';
 
+/** ℝ without some points, written as the intervals between them. */
+function gaps(points: number[]): Interval[] {
+  const at = [-Infinity, ...[...points].sort((a, b) => a - b), Infinity];
+  return at.slice(1).map((hi, i) => ({ lo: at[i], hi, loClosed: false, hiClosed: false }));
+}
+
+/** Compare intervals one by one, keeping the first notation slip found. */
+function compareParts(student: Interval[], target: Interval[]): SetCompare {
+  if (student.length !== target.length) return 'different';
+  const byStart = (a: Interval, b: Interval) => Math.min(a.lo, a.hi) - Math.min(b.lo, b.hi);
+  const s = [...student].sort(byStart);
+  const t = [...target].sort(byStart);
+  const results = s.map((part, i) => compareSets({ kind: 'interval', ...part }, { kind: 'interval', ...t[i] }));
+  return results.find((r) => r === 'different') ?? results.find((r) => r !== 'same') ?? 'same';
+}
+
 /** Compare a student's set with the target, naming notation slips separately from wrong values. */
 export function compareSets(student: SetValue, target: SetValue): SetCompare {
+  if (student.kind === 'union' || target.kind === 'union') {
+    const parts = (v: SetValue): Interval[] | null => (v.kind === 'union' ? v.parts : v.kind === 'realsExcept' ? gaps(v.points) : null);
+    const a = parts(student);
+    const b = parts(target);
+    return a && b ? compareParts(a, b) : 'different';
+  }
   if (student.kind !== target.kind) {
     // (−∞, ∞) typed as an interval is the same as R.
     if (student.kind === 'interval' && target.kind === 'reals' && student.lo === -Infinity && student.hi === Infinity) {
@@ -124,7 +159,8 @@ export function compareSets(student: SetValue, target: SetValue): SetCompare {
 export function setText(v: SetValue): string {
   if (v.kind === 'reals') return 'R';
   if (v.kind === 'realsExcept') return `R \\ {${v.points.map(fmt).join(', ')}}`;
-  return `${v.loClosed ? '[' : '('}${fmt(v.lo)}, ${fmt(v.hi)}${v.hiClosed ? ']' : ')'}`;
+  const one = (i: Interval) => `${i.loClosed ? '[' : '('}${fmt(i.lo)}, ${fmt(i.hi)}${i.hiClosed ? ']' : ')'}`;
+  return v.kind === 'union' ? v.parts.map(one).join(' ∪ ') : one(v);
 }
 
 function fmt(v: number): string {

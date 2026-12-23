@@ -15,8 +15,8 @@ export const TRACK_ORDER: TrackId[] = RECORD_IDS.flatMap((r) => RECORD_TRACKS[r]
 const OWNER = Object.fromEntries(RECORD_IDS.flatMap((r) => RECORD_TRACKS[r].map((t) => [t, r]))) as Record<TrackId, RecordId>;
 
 export const recordOfTrack = (t: TrackId): RecordId => OWNER[t];
-export const isRecordId = (s: string | undefined): s is RecordId => !!s && s in RECORD_TRACKS;
-export const isTrackId = (s: string | undefined): s is TrackId => !!s && s in OWNER;
+export const isRecordId = (s: string | undefined): s is RecordId => !!s && Object.hasOwn(RECORD_TRACKS, s);
+export const isTrackId = (s: string | undefined): s is TrackId => !!s && Object.hasOwn(OWNER, s);
 
 export const COURSE_PATH = '/courses/methods';
 export const recordPath = (r: RecordId) => `${COURSE_PATH}/${r}`;
