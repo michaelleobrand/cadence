@@ -128,8 +128,14 @@ export const MASTERY = {
   goldDays: 7,
 } as const;
 
-/** The exam check keeps asking until it is sure either way, within these limits. */
-export const EXAM_CHECK = { min: 2, max: 6 } as const;
+/**
+ * The exam check keeps asking until it is sure either way, within these limits. `from` is
+ * how sure Cadence must be that a lesson is ready before suggesting the check at all. It
+ * costs at least two questions with no feedback, and a pass saves a return visit of two to
+ * four with feedback, so below about one in three it is not worth sitting. In simulation,
+ * sending everyone into it cost weaker students the most. Judgement.
+ */
+export const EXAM_CHECK = { min: 2, max: 6, from: 0.33 } as const;
 
 // ---------------------------------------------------------------- misconceptions
 
@@ -146,7 +152,12 @@ export const MISCONCEPTION = {
 // ---------------------------------------------------------------- choosing questions
 
 export const SELECT = {
-  /** Aim for questions the student gets right about three times in four: hard enough to stretch, easy enough to keep going. Pelánek and colleagues; Wilson et al. 2019 put it near 85% for simple tasks. */
+  /**
+   * Aim for questions the student gets right about three times in four. A compromise, not a
+   * proven best: in an experiment aiming for 5, 20, 35 or 50% wrong, harder practice taught
+   * more but easier practice kept more students going (Papoušek, Stanislav and Pelánek);
+   * a simple learning model puts it at 85% right (Wilson et al., 2019).
+   */
   target: 0.75,
   spread: 0.15,
   /** How strongly to avoid repeating a question type: the penalty fades over the next few questions. */

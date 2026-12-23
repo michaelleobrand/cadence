@@ -9,7 +9,7 @@ import { type Belief, type Field, type Part, beliefIn, chanceAble, chanceRight, 
 import { type Memory, dueAt, missed, recall, remembered } from './memory';
 import { type Suspicion, gotRight, levelOf, sawSlip, skillBehind } from './misconceptions';
 import type { SkillCode } from './skills';
-import type { SlipId } from '../content/types';
+import type { SlipId, TrackId } from '../content/types';
 
 /** The latest unaided answer to one question type. */
 export interface ItemRecord { at: number; right: boolean; seeds: number[] }
@@ -50,6 +50,8 @@ export interface Learner {
   careless: { at: number; skill: SkillCode; item: string }[];
   /** Question types most recently seen, newest last. */
   recent: string[];
+  /** Practice questions done in each lesson since its last exam check, over however many visits, and when the last one was. */
+  practised: ReadonlyMap<TrackId, { n: number; at: number }>;
   count: number;
   /** Log entries that name a question type this version does not have. */
   unknown: number;
@@ -67,7 +69,7 @@ const fresh = (): SkillState => ({ at: 0, memory: null, asked: 0, right: 0, blam
 
 export const emptyLearner = (): Learner => ({
   field: startField(trackedSkills(), prior, SHARED_ABILITY),
-  skills: new Map(), suspicions: new Map(), items: new Map(), formats: new Map(), careless: [], recent: [], count: 0, unknown: 0,
+  skills: new Map(), suspicions: new Map(), items: new Map(), formats: new Map(), careless: [], recent: [], practised: new Map(), count: 0, unknown: 0,
 });
 
 export const stateOf = (l: Learner, skill: SkillCode): SkillState => l.skills.get(skill) ?? fresh();
@@ -116,7 +118,9 @@ export function step(l: Learner, e: AnswerEvent): Learner {
   const recent = [...l.recent, item.id].slice(-8);
   const items = new Map(l.items);
   items.set(item.id, { at: now, right: right && unaided, seeds: [...(record?.seeds ?? []), e.seed].slice(-30) });
-  if (weight === 0) return { ...l, recent, items, count: l.count + 1 };
+  const practised = e.mode === 'practice' ? new Map(l.practised).set(e.track, { n: (l.practised.get(e.track)?.n ?? 0) + 1, at: now })
+    : (e.mode === 'exam' || e.mode === 'prove') && l.practised.has(e.track) ? new Map([...l.practised].filter(([t]) => t !== e.track)) : l.practised;
+  if (weight === 0) return { ...l, recent, items, practised, count: l.count + 1 };
 
   // ---- which skills this answer is about. A written slip names the skill that failed, so
   // the blame goes there; a wrong choice may be a guess, so it is shared out as usual.
@@ -175,7 +179,7 @@ export function step(l: Learner, e: AnswerEvent): Learner {
   const careless = !right && wasSecure && !slipIsHabit && surprise >= SURPRISE
     ? [...l.careless, { at: now, skill: item.target, item: item.id }].slice(-20) : l.careless;
 
-  const out: Learner = { field, skills: next, suspicions, items, formats, careless, recent, count: l.count + 1, unknown: l.unknown };
+  const out: Learner = { field, skills: next, suspicions, items, formats, careless, recent, practised, count: l.count + 1, unknown: l.unknown };
   // ---- secure and gold are moments, so they are fixed as the log is read
   for (const k of skills) {
     const s = next.get(k)!;
@@ -249,8 +253,11 @@ export function standing(l: Learner, skill: SkillCode): Standing {
   return s.goldAt !== null ? 'gold' : s.secureAt !== null ? 'secure' : 'learning';
 }
 
-/** When a skill should next be reviewed, once there is something to remember. */
+/**
+ * When a skill should next come back. With nothing right yet there is no memory to time it
+ * from, so it is simply the next day. null when it has never been asked about.
+ */
 export const nextReview = (l: Learner, skill: SkillCode): number | null => {
-  const m = l.skills.get(skill)?.memory;
-  return m ? dueAt(m) : null;
+  const s = l.skills.get(skill);
+  return s?.memory ? dueAt(s.memory) : s?.asked ? s.at + MEMORY.retryDays * DAY : null;
 };

@@ -9,15 +9,17 @@ import { DAY } from '../params';
 import type { AnswerEvent, EventMode } from '../events';
 import { type Item, allItems, itemById } from '../items';
 import { type Learner, emptyLearner, standing, step } from '../learner';
-import { type Asked, type Pick, chooseMixed, choosePractice, chooseReview, nextInExam, practiceEnough } from '../select';
+import { type Asked, type Pick, chooseMixed, choosePractice, chooseReview, nextInExam, practiceEnough, worthTesting } from '../select';
 import { type LessonProgress, planDays } from '../plan';
 import type { SkillCode } from '../skills';
-import { type Random, Student, random } from './student';
+import { type Random, type World, Student, random } from './student';
 
 export interface Scenario { days: number; minutes: number; /** Days between the last study day and the exam. */ gap: number }
 export interface Result {
   /** True chance of a right answer on the lessons' exam questions, on exam day. */
   exam: number;
+  /** The same for the student's weakest lesson. An average can hide a lesson that was left behind. */
+  weakest: number;
   /** Lessons called finished, and how many of those the student could not really do that day. */
   pressed: number;
   wrongly: number;
@@ -35,7 +37,7 @@ const EARLIER = ['function-notation', 'power-functions', 'domain-range', 'compos
 const HABITS: SlipId[] = ['omit-inner', 'inside-sign', 'trig-sign', 'order', 'quotient-order', 'tangent-point', 'dilation-reciprocal', 'factorise-inside'];
 
 /** One student of a varied class. The same seed gives the same student to both engines. */
-export function newStudent(seed: number): Student {
+export function newStudent(seed: number, world: Partial<World> = {}): Student {
   const r = random(seed * 977 + 13);
   const base = 0.7 + 0.8 * r.normal();
   const ability: Record<string, number> = {};
@@ -44,11 +46,11 @@ export function newStudent(seed: number): Student {
   // One student in three has a real gap from earlier years; half have a couple of firm bad habits.
   if (r.next() < 1 / 3) ability[r.pick(EARLIER)] = -1.8;
   const slips = r.next() < 0.5 ? [r.pick(HABITS), r.pick(HABITS)] : [];
-  return new Student(random(seed), { ability, slips, rate: 0.12 + 0.12 * r.next() });
+  return new Student(random(seed), { ability, slips, rate: 0.12 + 0.12 * r.next(), world });
 }
 
 /** Being taught: a step up that is smaller when an earlier skill is missing. */
-function teach(s: Student, track: TrackId, now: number) {
+export function teach(s: Student, track: TrackId, now: number) {
   const supports = [...new Set(allItems().filter((i) => i.target === track).flatMap((i) => i.supports))];
   const ready = supports.length ? supports.reduce((x, k) => x + 1 / (1 + Math.exp(-1.3 * (s.able(k) + 0.8))), 0) / supports.length : 1;
   s.ability.set(track, s.able(track) + 1.2 * (0.3 + 0.7 * ready));
@@ -59,10 +61,11 @@ export const ableAt = (s: Student, track: TrackId, now: number) => {
   const items = allItems().filter((i) => i.target === track && !i.choice && i.level === 3);
   return items.reduce((x, i) => x + (s.chance(i, now) - i.guess) / (1 - i.guess - s.careless), 0) / items.length;
 };
-const examDay = (s: Student, at: number) => {
-  const items = TRACK_ORDER.flatMap((t) => TRACK_CONTENT[t].exam.map((e) => itemById(e(1).template)!));
-  return items.reduce((x, i) => x + s.chance(i, at), 0) / items.length;
-};
+function examDay(s: Student, at: number): { exam: number; weakest: number } {
+  const mean = (xs: number[]) => xs.reduce((x, y) => x + y, 0) / xs.length;
+  const lessons = TRACK_ORDER.map((t) => TRACK_CONTENT[t].exam.map((e) => s.chance(itemById(e(1).template)!, at)));
+  return { exam: mean(lessons.flat()), weakest: Math.min(...lessons.map(mean)) };
+}
 
 interface Clock { t: number; left: number; questions: number; spent: Record<string, number> }
 const spend = (c: Clock, on: string, minutes: number) => { c.t += minutes * 60_000; c.left -= minutes; c.spent[on] = (c.spent[on] ?? 0) + minutes; };
@@ -95,6 +98,7 @@ export function runNew(s: Student, sc: Scenario, watch?: (l: Learner, e: AnswerE
     if (p.beat === 0) { teach(s, track, clock.t); spend(clock, 'lesson', LESSON_MINUTES); p.beat = 4; }
     if (p.beat !== 7) for (let n = 0; clock.left > 0 && !practiceEnough(l, track, n, again); n++) ask(choosePractice(l, track, clock.t), track, 'practice');
     if (clock.left <= 0 || again) return;
+    if (p.beat < 7 && !worthTesting(l, track)) { p.beat = 8; return; }
     p.beat = 7;
     const asked: Asked[] = [];
     for (;;) {
@@ -117,7 +121,37 @@ export function runNew(s: Student, sc: Scenario, watch?: (l: Learner, e: AnswerE
       else for (let end = clock.left - b.minutes; clock.left > Math.max(0, end);) ask(chooseMixed(l, TRACK_ORDER.filter((t) => standing(l, t) !== 'not-seen'), clock.t), 'chain-rule', 'refresher');
     }
   }
-  return { exam: examDay(s, examAt), pressed: [...lessons.values()].filter((p) => p.pressed).length, wrongly, questions: clock.questions, finishedOn, spent: clock.spent };
+  return { ...examDay(s, examAt), pressed: [...lessons.values()].filter((p) => p.pressed).length, wrongly, questions: clock.questions, finishedOn, spent: clock.spent };
+}
+
+/**
+ * A sensible plan with no engine in it, as a fair opponent: teach each lesson, set five
+ * questions on it, ask one question from every lesson so far, move on, and then keep mixing
+ * lessons in turn. Nothing adapts to the student.
+ */
+export function runPlain(s: Student, sc: Scenario, r: Random): Result {
+  const clock: Clock = { t: START, left: 0, questions: 0, spent: {} };
+  const taught: TrackId[] = [];
+  let queue: TrackId[] = [];
+  let turn = 0;
+  const finishedOn: number[] = [];
+  const pool = (t: TrackId) => [...TRACK_CONTENT[t].practice.map((p) => p.make), ...TRACK_CONTENT[t].exam].map((make) => itemById(make(1).template)!);
+  for (let d = 0; d < sc.days; d++) {
+    clock.t = START + d * DAY; clock.left = sc.minutes;
+    while (clock.left > 2) {
+      const next = TRACK_ORDER[taught.length];
+      if (!queue.length && next) {
+        teach(s, next, clock.t); spend(clock, 'lesson', LESSON_MINUTES);
+        taught.push(next); finishedOn.push(d);
+        queue = [...Array<TrackId>(5).fill(next), ...taught];
+        continue;
+      }
+      const item = r.pick(pool(queue.shift() ?? taught[turn++ % taught.length]));
+      spend(clock, 'practice', item.minutes); clock.questions += 1;
+      s.learn(item, s.answer(item, Math.floor(r.next() * 1e6), clock.t), clock.t);
+    }
+  }
+  return { ...examDay(s, START + (sc.days + sc.gap) * DAY), pressed: 0, wrongly: 0, questions: clock.questions, finishedOn, spent: clock.spent };
 }
 
 export function runLegacy(s: Student, sc: Scenario, r: Random): Result {
@@ -179,5 +213,5 @@ export function runLegacy(s: Student, sc: Scenario, r: Random): Result {
     // The old app had nothing to offer here. Assume the student keeps practising anyway, which is generous.
     while (clock.left > 0 && TRACK_ORDER.every((t) => tracks.get(t)!.pressed)) practise(r.pick(TRACK_ORDER));
   }
-  return { exam: examDay(s, START + (sc.days + sc.gap) * DAY), pressed: [...tracks.values()].filter((t) => t.pressed).length, wrongly, questions: clock.questions, finishedOn, spent: clock.spent };
+  return { ...examDay(s, START + (sc.days + sc.gap) * DAY), pressed: [...tracks.values()].filter((t) => t.pressed).length, wrongly, questions: clock.questions, finishedOn, spent: clock.spent };
 }

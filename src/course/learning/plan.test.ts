@@ -81,6 +81,15 @@ describe('today', () => {
     expect(d.blocks.filter((b) => b.kind === 'recheck')).toHaveLength(1);
     expect(d.blocks.some((b) => b.kind === 'lesson')).toBe(true);
   });
+  it('remembers that a lesson was already checked again today', () => {
+    // The plan is worked out afresh after every activity, so the limit has to come from the record.
+    const done: TrackId[] = ['translations', 'dilations', 'derivative-toolkit'];
+    const learner = knows(done.map((skill) => ({ skill, days: 5, s: 1 })));
+    for (const s of learner.skills.values()) (s as { secureAt: number | null }).secureAt = null;
+    const after = (at: number) => planDays(input({ learner: { ...learner, practised: new Map([['chain-rule', { n: 4, at }], ['translations', { n: 3, at }]]) }, minutes: every(40), spent: 8 }, done), 2).map((d) => d.blocks.filter((b) => b.kind === 'recheck').length);
+    expect(after(NOW - 600_000)).toEqual([0, 1]);
+    expect(after(NOW - DAY)[0]).toBe(1);
+  });
   it('plans nothing on a day with no time, and never goes over the time given', () => {
     for (const m of [0, 5, 10, 25, 60]) for (const d of planDays(input({ minutes: every(m) }), 60)) {
       expect(d.blocks.reduce((s, b) => s + b.minutes, 0)).toBeLessThanOrEqual(m + 1e-9);

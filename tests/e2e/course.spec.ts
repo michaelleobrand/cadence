@@ -155,3 +155,25 @@ test('a damaged save is reported, kept aside, and does not stop the course', asy
   await expect(page.locator('.study-plan')).toBeVisible();
   expect(problems).toEqual([]);
 });
+
+test('a student who is not ready is told "not today", and the lesson waits a day', async ({ page }) => {
+  const problems = watch(page);
+  await page.goto('/');
+  await page.evaluate((now) => {
+    const items = ['c1-linear', 'c2-trans', 'c3-root'];
+    const events = Array.from({ length: 8 }, (_, i) => ({ id: `miss-${i}`, at: now - 600_000 + i * 60_000, track: 'chain-rule', item: items[i % 3], seed: i + 1, mode: 'practice', score: 0, hints: 0 }));
+    localStorage.setItem('cadence.course.methods.v2', JSON.stringify({ v: 2, epoch: 0, events, lessons: { 'chain-rule': { beat: 7, done: false, at: now } } }));
+  }, Date.now());
+  await page.goto('/courses/methods/differentiation/track/chain-rule');
+  await expect(page.getByRole('heading', { name: 'Exam check: not today' })).toBeVisible();
+  await expect(page.getByText(/comes back tomorrow/)).toBeVisible();
+  // It is advice, not a locked door.
+  await page.getByRole('button', { name: 'Sit it anyway' }).click();
+  await expect(page.getByRole('heading', { name: 'Exam check', exact: true })).toBeVisible();
+  await page.reload();
+  await page.getByRole('button', { name: 'Leave it for now' }).click();
+  const row = page.locator('.track-row').filter({ hasText: 'Chain rule' });
+  await expect(row.getByText('Coming back')).toBeVisible();
+  await expect(row.getByText(/Best left until tomorrow/)).toBeVisible();
+  expect(problems).toEqual([]);
+});

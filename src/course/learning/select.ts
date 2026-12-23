@@ -139,10 +139,15 @@ export function chooseMixed(l: Learner, tracks: readonly TrackId[], now: number)
  * the exam check is more likely than not to go well. Coming back to a lesson already
  * worked through, it is when the lesson is secure: unaided practice counts as evidence,
  * so there is no second exam check, whose feedback would only come at the end.
+ *
+ * `done` is this visit's count. The limits are for the whole lesson, so a student who
+ * practises in short visits is not sent round again each day.
  */
 export function practiceEnough(l: Learner, track: TrackId, done: number, again = false): boolean {
-  if (done >= (again ? PRACTICE.maxAgain : PRACTICE.max)) return true;
-  return again ? done >= PRACTICE.minAgain && judge(l, track).secure : done >= PRACTICE.min && judge(l, track).sure >= PRACTICE.ready;
+  if (done < PRACTICE.minAgain) return false;
+  if (again) return done >= PRACTICE.maxAgain || judge(l, track).secure;
+  const all = Math.max(done, l.practised.get(track)?.n ?? 0);
+  return all >= PRACTICE.max || (all >= PRACTICE.min && judge(l, track).sure >= PRACTICE.ready);
 }
 
 /** Mixes skills so the same one never comes twice in a row when it can be avoided: choosing the method is part of the practice. */
@@ -161,6 +166,12 @@ export function interleave<T>(groups: readonly T[][]): T[] {
 }
 
 // ---------------------------------------------------------------- exam check
+
+/**
+ * Is the exam check worth sitting today, or is the lesson better left for another day?
+ * With no answers yet, the check is how to find out. The student can always choose to sit it.
+ */
+export const worthTesting = (l: Learner, track: TrackId): boolean => stateOf(l, track).asked === 0 || judge(l, track).sure >= EXAM_CHECK.from;
 
 export type ExamStep = { done: false; pick: Pick } | { done: true; pass: boolean; sure: number; missing: ReturnType<typeof judge>['missing'] };
 

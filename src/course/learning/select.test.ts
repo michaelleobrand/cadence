@@ -4,7 +4,7 @@ import type { AnswerEvent } from './events';
 import { type Learner, emptyLearner, judge, learnerFrom, standing, step } from './learner';
 import { diagnose, recognitionGap, suspect, weakPrerequisite } from './diagnose';
 import { allItems, itemById, itemsAbout } from './items';
-import { type Asked, type Pick, chooseMixed, choosePractice, chooseReview, expectedGain, interleave, mix, nextInDiagnostic, nextInExam, practiceEnough, replaySkills, scoreForPractice } from './select';
+import { type Asked, type Pick, chooseMixed, choosePractice, chooseReview, expectedGain, interleave, mix, nextInDiagnostic, nextInExam, practiceEnough, replaySkills, scoreForPractice, worthTesting } from './select';
 import type { SlipId, TrackId } from '../content/types';
 import { TRACK_ORDER } from '../content/ids';
 
@@ -208,12 +208,27 @@ describe('diagnosis', () => {
 
 describe('when to stop practising', () => {
   it('needs a few questions, fewer when coming back, and never goes past the limit', () => {
-    const ready = from([...strong, ...strong]);
+    const ready = learnerFrom([...strong, ...strong].map(([i, s]) => event(i, s, undefined, { mode: 'soundcheck' })));
     expect(practiceEnough(ready, 'chain-rule', PRACTICE.min - 1)).toBe(false);
     expect(practiceEnough(ready, 'chain-rule', PRACTICE.min)).toBe(true);
     expect(practiceEnough(ready, 'chain-rule', PRACTICE.minAgain, true)).toBe(true);
     expect(practiceEnough(emptyLearner(), 'chain-rule', PRACTICE.max - 1)).toBe(false);
     expect(practiceEnough(emptyLearner(), 'chain-rule', PRACTICE.max)).toBe(true);
+  });
+  it('counts the lesson, not the visit, so short visits do not start it again', () => {
+    const misses = (k: number) => Array.from({ length: k }, (_, i) => event(['c1-linear', 'c2-trans', 'c3-root'][i % 3], 0));
+    // Five questions yesterday, and three today. Reviews of other skills in between change nothing.
+    const reviews = [event('t1-rule', 1, undefined, { track: 'chain-rule', mode: 'replay' })];
+    expect(practiceEnough(learnerFrom([...misses(5), ...reviews, ...misses(2)]), 'chain-rule', 2)).toBe(false);
+    expect(practiceEnough(learnerFrom([...misses(5), ...reviews, ...misses(3)]), 'chain-rule', 3)).toBe(true);
+    // Every visit still asks a couple, and an exam check starts a new count.
+    expect(practiceEnough(learnerFrom(misses(9)), 'chain-rule', 1)).toBe(false);
+    expect(practiceEnough(learnerFrom([...misses(8), event('c2-exam1', 0, undefined, { mode: 'exam' }), ...misses(3)]), 'chain-rule', 3)).toBe(false);
+  });
+  it('suggests the exam check only when a pass is a real chance', () => {
+    expect(worthTesting(emptyLearner(), 'chain-rule')).toBe(true);
+    expect(worthTesting(from(strong), 'chain-rule')).toBe(true);
+    expect(worthTesting(from(repeat([['c1-linear', 0], ['c2-trans', 0]], 4)), 'chain-rule')).toBe(false);
   });
 });
 

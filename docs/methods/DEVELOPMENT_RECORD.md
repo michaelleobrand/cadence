@@ -5,7 +5,8 @@ verified, what is weak and what comes next. Update it at the end of every piece 
 the next session can resume from here. Newest entries first in the log at the end.
 
 Related documents: [STAGE_A_ASSESSMENT.md](STAGE_A_ASSESSMENT.md) (audit, plan and pilot
-choice), [CURRICULUM.md](CURRICULUM.md) (skill graph), [../METHODS_COURSE.md](../METHODS_COURSE.md)
+choice), [LEARNING_ENGINE.md](LEARNING_ENGINE.md) (how the engine decides),
+[ENGINE_COMPARISON.md](ENGINE_COMPARISON.md) (simulated students), [CURRICULUM.md](CURRICULUM.md) (skill graph), [../METHODS_COURSE.md](../METHODS_COURSE.md)
 (how the course works for students), [VERIFICATION_REPORT.md](VERIFICATION_REPORT.md)
 (latest SymPy run).
 
@@ -14,11 +15,12 @@ choice), [CURRICULUM.md](CURRICULUM.md) (skill graph), [../METHODS_COURSE.md](..
 | Record | Status | Tracks | Templates | Verified by SymPy |
 | --- | --- | --- | --- | --- |
 | 1 Functions toolkit | Planned | 0 of 6 | 0 | n/a |
-| 2 Transformations | Playable (demo) | 4 of 4 | 38 | No: engine tests only (60 seeds per template) |
+| 2 Transformations | Playable (demo) | 4 of 4 | 38 | Yes |
 | 3 Polynomials | Planned | 0 | 0 | n/a |
 | 4 Exponentials and logarithms | Planned | 0 | 0 | n/a |
 | 5 Circular functions | Planned | 0 | 0 | n/a |
-| 6 Differentiation | **Pilot, awaiting review** | 4 of 4 | 34 | Yes: 850 questions in CI-style run, 20,400 in a one-off run |
+| 6 Differentiation | **Pilot, awaiting review** | 4 of 4 | 34 | Yes: on every push, and 20,400 in a one-off run |
+| Earlier skills | Used to check and refresh what the lessons rest on | n/a | 12 | Yes |
 | 7 Using derivatives | Planned (next) | 0 | 0 | n/a |
 | 8 to 13 (probability, integration, statistics) | Planned | 0 | 0 | n/a |
 
@@ -33,6 +35,8 @@ npx vitest run                       # all unit and content tests
 npm run typecheck && npm run build   # types and production build
 npx playwright test tests/e2e/course.spec.ts --project=desktop --trace off   # course browser tests
 pip install sympy && npm run verify:maths   # independent SymPy check, writes VERIFICATION_REPORT.md
+npm run compare:engines -- 24        # engine against simpler plans on simulated students
+npm run build:tutor                  # after any change to course content, the engine or the tutor
 ```
 
 Code map for the course (`src/course`):
@@ -46,8 +50,11 @@ Code map for the course (`src/course`):
 | `content/bank.ts` | Exports generated questions with metadata and verification claims. |
 | `engine/calculus.ts` | Symbolic differentiator and the bug library that generates calculus slips. |
 | `engine/expr.ts`, `engine/check.ts` | Parser, equivalence, line-by-line checking. |
-| `state/progress.ts` | Progress reducer (per-record sets, replays, gold). |
-| `state/diagnosis.ts` | Open slips, targeted practice, prerequisite refreshers, recognition check. |
+| `content/refreshers.ts` | Questions on the earlier skills that the lessons rest on. |
+| `learning/` | The learning engine. See [LEARNING_ENGINE.md](LEARNING_ENGINE.md). |
+| `learning/sim/` | Simulated students and the engine comparison. Not part of the app. |
+| `state/` | Saving, merging and reading progress. |
+| `tutor/` | What the AI is told, and the checks on what it says. Runs on the server. |
 | `beats/GradientExploreBeat.tsx` | Calculus explore: trace a tangent and watch the gradient function appear. |
 | `../../scripts/verify_questions.py` | Independent SymPy verifier for the question bank. |
 
@@ -71,15 +78,16 @@ hints, a worked solution with reasons, every slip it can name, and a verificatio
 
 ## Verification status
 
-| Check | Scope | Result (latest) |
+| Check | Scope | Result (23 December 2026) |
 | --- | --- | --- |
-| Generation-time self-check | Every question: the stated answer must equal the engine's derivative, or the template throws | Enforced |
-| Content tests (`differentiation.test.ts`) | 34 templates x 80 seeds: maths text parses, metadata valid, right answer accepted (also in f'(x) = and point-gradient forms), every slip named, slips distinct, enough variety, exact answers in lowest terms | 99 content tests pass |
-| SymPy (`npm run verify:maths`) | 850 questions (25 seeds x 34 templates): derivatives, values, lines, intercepts, gradient points re-derived symbolically; every slip confirmed wrong; well-posedness (a unique answer) checked | All claims verified |
-| SymPy, wide run | 600 seeds x 34 templates, 20,400 questions (one-off, 6.5 minutes) | All claims verified (20 December) |
-| Mutation test of the verifier | 6 deliberately corrupted questions, one per claim kind | All 6 flagged |
-| Diagnosis tests | Open slips, targeting, recognition check | 14 tests pass |
-| Browser tests | Course map, Prove it, practice feedback, Differentiation record, keyboard-only gradient trace, What to work on | 5 of 5 pass |
+| Generation-time self-check | Every calculus question: the stated answer must equal the engine's derivative, or the template throws | Enforced |
+| Unit and content tests (`npx vitest run`) | The checker, the content of every template over many seeds, the learning engine, saving and merging, the tutor's checks | 511 pass |
+| SymPy (`npm run verify:maths`) | 2,100 questions: 25 seeds of all 84 templates, both records and the earlier skills | All claims verified |
+| SymPy, wide run | 600 seeds x 34 Differentiation templates, 20,400 questions (one-off) | All claims verified (20 December) |
+| Mutation test of the verifier | Deliberately corrupted questions, one per claim kind | All flagged |
+| Engine comparison (`npm run compare:engines`) | 100 simulated students in each of 10 settings | [ENGINE_COMPARISON.md](ENGINE_COMPARISON.md) |
+| Database (`supabase/tests`) | Access rules and limits, including the tutor's | 138 pass in CI |
+| Browser tests | The course as a guest, and the tutor signed in with the call to Claude replaced | Pass in CI |
 
 Not verified by machine: the prose (key ideas, worked-example reasons, Rival, Classmate
 and Coach texts). These were checked by reading, once by the author and once in an audit
@@ -96,19 +104,19 @@ Honest list, most important first.
 3. **First practice question is not half done in Differentiation.** Transformations has
    faded first questions; Differentiation's first question is a full question (the beat
    now says so honestly). Adding faded variants is on the list.
-4. **Transformations is not covered by SymPy.** Its claims are graph and mapping based;
-   it needs new claim kinds.
+4. **The learning engine has not met a real student.** Its numbers are published results or
+   judgement, and the comparison uses invented students. See the list in
+   [LEARNING_ENGINE.md](LEARNING_ENGINE.md).
 5. **Students cannot write sec.** `sec^2(3x)` is refused with a message; VCE Methods writes
    `1/cos^2(3x)` (now accepted, as is `cos²(3x)`), so this matches the course's notation.
-6. **Progress is device-only.** Diagnosis cannot follow a student across devices, and no
-   teacher view exists. Changing this touches the production database and needs approval.
-7. **Recognition check is a heuristic** (multiple-choice first-try rate at least 75% and at
-   least 35 points above written answers, three of each minimum). It has not been tested on
-   real students.
-8. **Diagnosis counts a right answer from an unknown template** (from an old save) as
-   evidence that a slip is fixed, so a slip can never get stuck open. This is deliberate.
-9. **Bundle:** the shared course content chunk is about 214 kB; split per record before
-   adding more.
+6. **Progress is device-only.** It cannot follow a student across devices, and no teacher
+   view exists. The answer log is ready to be synced, but storing students' answers on a
+   server needs approval.
+7. **Live AI has never been switched on.** The tutor's checks are tested against invented
+   replies, not real ones. Read a sample of real replies before students use it.
+8. **The word list for distress is short** and in English. It needs a review by someone who
+   works with young people.
+9. **Bundle:** course content is one shared chunk; split it per record before adding more.
 
 ## Design decisions
 
@@ -118,10 +126,12 @@ Honest list, most important first.
   verification can prove each slip answer differs from the right one.
 - **Two independent checks of the maths.** The app's own engine (sampling) and SymPy
   (symbolic) are separate implementations; a bug would have to exist in both.
-- **A slip closes after two right answers that could have caught it,** not any two right
-  answers. Otherwise easy questions would "fix" a quotient-rule slip.
-- **Targeted practice stays within one level** of the adaptive level, so chasing a slip
-  never jumps a student to questions far above them.
+- **Only a question that could have caught a slip counts towards clearing it.** Otherwise
+  easy questions would "fix" a quotient-rule slip.
+- **Answers are stored, beliefs are not.** What Cadence thinks of a student is worked out
+  from the answer log every time, so it can always be explained and improved.
+- **A lesson that is not secure does not block the next one** unless it is too weak to
+  build on. It comes back after a gap.
 - **Kinds of slip are shown to students** in plain words (an idea to rethink, a step to
   tighten, a notation mark, an earlier skill to refresh) because the right response differs.
 - **Exam notation:** log_e(x) is rendered with a subscript e; students may type ln, loge or
@@ -132,13 +142,30 @@ Honest list, most important first.
 ## Next steps (after your review)
 
 1. Fix anything the review finds.
-2. Faded first questions for each Differentiation track.
-3. Using derivatives (record 7), reusing the differentiator; add SymPy claim kinds for
+2. Decide whether students' answers may be stored on the server. Until then the engine cannot
+   follow a student across devices or be calibrated on real answers.
+3. Faded first questions for each Differentiation track.
+4. Using derivatives (record 7), reusing the differentiator; add SymPy claim kinds for
    stationary points and nature.
-4. (Done on this branch: CI now runs the SymPy check on every push.)
 5. Then the plan in STAGE_A_ASSESSMENT.md section 4.
 
 ## Log
+
+### 22 and 23 December 2026: learning engine rebuilt
+
+- Audit of the engine found it too easily fooled: pressing a track took a student who is
+  right 40% of the time about two tries, a skill stayed "secure" after 20 wrong answers in a
+  row, and two answers copied from hints cleared a slip.
+- Replaced progress, diagnosis, question choice, reviews and mastery with one engine that
+  works from an answer log ([LEARNING_ENGINE.md](LEARNING_ENGINE.md)). Added a study plan,
+  12 question types on earlier skills, and checks that every skill can be reached and made
+  secure.
+- Kept the checker, the question templates, the seven beats and the look of the course.
+- Saves are now separate for each account, survive two open tabs, and set damaged data aside.
+- The AI tutor's server rebuilds each question itself, checks every reply, and limits use in
+  the database. Live AI is still off.
+- Simulated students exposed faults that unit tests had not. They are listed in
+  LEARNING_ENGINE.md, with the fixes.
 
 ### 20 December 2026: audit pass and documentation
 

@@ -51,7 +51,7 @@ export function PractiseBeat({ track, onNext }: { track: TrackContent; onNext: (
       <section className="beat-panel">
         <h2 className="beat-title">Practice done</h2>
         <p className="practice-summary"><strong>{end.right} of {end.total}</strong> right first time, without help{change > 0 ? ', and the questions got harder as you went.' : change < 0 ? '. The questions eased off a little to fit.' : '.'}</p>
-        {end.total >= PRACTICE.max && end.right < end.total / 2 && <p className="fine">That was hard going. The exam check will not cost you anything, and this lesson comes back in a day or two either way.</p>}
+        {end.total >= PRACTICE.max && end.right < end.total / 2 && <p className="fine">That was hard going. That is normal the first time, and this lesson comes back in a day or two.</p>}
         <div className="beat-actions">
           <button type="button" className="btn btn-outline" onClick={() => { setEnd(null); setRound((r) => r + 1); }}>Keep practising</button>
           <button type="button" className="btn btn-primary" onClick={onNext}>Next: catch the slip</button>

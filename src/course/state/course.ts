@@ -76,6 +76,8 @@ export type CourseAction =
   | { type: 'beat'; track: TrackId; beat: number; now: number }
   | { type: 'note'; track: TrackId; note: string; now: number }
   | { type: 'exam'; track: TrackId; got: number; of: number; confidence: number; now: number; prove: boolean; pass: boolean }
+  /** Worked through, but not ready for the exam check today. It comes back after a gap. */
+  | { type: 'leave'; track: TrackId; now: number }
   | { type: 'soundcheck'; record: RecordId; result: SetResult }
   | { type: 'checkpoint'; record: RecordId; result: SetResult; pass: number }
   | { type: 'plan'; plan: PlanSettings; now: number }
@@ -107,6 +109,8 @@ export function courseReducer(s: CourseState, a: CourseAction): CourseState {
       const l = s.lessons[a.track];
       return patch(s, a.track, { exam, done: true, beat: 0, at: after(a.now, l.at), startedAt: l.startedAt ?? a.now, provedIt: (l.done ? l.provedIt : a.prove) || undefined });
     }
+    case 'leave':
+      return patch(s, a.track, { done: true, beat: 0, at: after(a.now, s.lessons[a.track].at), startedAt: s.lessons[a.track].startedAt ?? a.now });
     case 'soundcheck':
       return { ...s, sets: { ...s.sets, [a.record]: { ...s.sets[a.record], soundcheck: a.result } } };
     case 'checkpoint': {

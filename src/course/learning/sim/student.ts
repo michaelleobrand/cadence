@@ -22,6 +22,24 @@ export function random(seed: number): Random {
 
 const sigmoid = (t: number) => 1 / (1 + Math.exp(-t));
 
+/**
+ * What is assumed about how people learn. Nobody knows these numbers for Cadence's
+ * students, so a claim about the engine is only worth making if it holds when they change.
+ */
+export interface World {
+  /** Multiplies what each question teaches. */
+  learning: number;
+  /** Multiplies how fast people forget. */
+  forgetting: number;
+  /** How much more a well-pitched question teaches than one that is too easy or too hard. 0 means pitch does not matter. */
+  pitch: number;
+  /** How quickly repeated questions on one skill in a day stop helping. 0 means the tenth teaches as much as the first. */
+  cramming: number;
+  /** How far a question's true difficulty strays from its tag, in log-odds. */
+  tags: number;
+}
+export const USUAL: World = { learning: 1, forgetting: 1, pitch: 1, cramming: 0, tags: 0.4 };
+
 export interface Setup {
   /** True ability by skill, in log-odds on a level 3 question. Anything not listed uses `base`. */
   ability?: Partial<Record<SkillCode, number>>;
@@ -29,19 +47,20 @@ export interface Setup {
   slips?: SlipId[];
   /** Average gain in log-odds from one well-pitched question with feedback. */
   rate?: number;
+  world?: Partial<World>;
 }
 
 /** The true difficulty of a question type, which the engine is never told. Shared by all students. */
 const quirks = new Map<string, { b: number; a: number }>();
-function truth(item: Item) {
+function truth(item: Item, tags: number) {
   let q = quirks.get(item.id);
   if (!q) {
     let h = 7; for (const c of item.id) h = (h * 31 + c.charCodeAt(0)) >>> 0;
     const r = random(h);
-    q = { b: item.b + 0.4 * r.normal(), a: 0.7 + 0.8 * r.next() };
+    q = { b: r.normal(), a: 0.7 + 0.8 * r.next() };
     quirks.set(item.id, q);
   }
-  return q;
+  return { b: item.b + tags * q.b, a: q.a };
 }
 
 export interface Reply { score: number; slip?: SlipId; also?: SlipId[]; chance: number }
@@ -54,9 +73,13 @@ export class Student {
   readonly careless: number;
   private readonly base: number;
   private readonly rate: number;
+  private readonly world: World;
+  /** Questions on each skill today, for the cost of cramming. */
+  private readonly today = new Map<SkillCode, { day: number; n: number }>();
   constructor(readonly r: Random, readonly setup: Setup = {}) {
     this.base = setup.base ?? 0;
-    this.rate = setup.rate ?? 0.18;
+    this.world = { ...USUAL, ...setup.world };
+    this.rate = (setup.rate ?? 0.18) * this.world.learning;
     this.careless = 0.03 + 0.07 * r.next();
     this.slips = new Set(setup.slips ?? []);
     for (const [k, v] of Object.entries(setup.ability ?? {})) this.ability.set(k, v!);
@@ -69,12 +92,12 @@ export class Student {
 
   recall(skill: SkillCode, now: number): number {
     const m = this.memory.get(skill);
-    return m ? Math.exp(-Math.max(0, now - m.at) / DAY / m.tau) : 1;
+    return m ? Math.exp((-Math.max(0, now - m.at) / DAY / m.tau) * this.world.forgetting) : 1;
   }
 
   /** True chance of a right answer, before any misconception. */
   chance(item: Item, now: number): number {
-    const t = truth(item);
+    const t = truth(item, this.world.tags);
     const works = [item.target, ...item.supports].reduce((p, k, i) => p * this.recall(k, now) * (i === 0 ? sigmoid(t.a * 1.3 * (this.able(k) - t.b)) : sigmoid(1.3 * (this.able(k) + 0.9))), 1);
     return item.guess + (1 - item.guess - this.careless) * works;
   }
@@ -107,9 +130,13 @@ export class Student {
   /** What working on a question with feedback changes. Most is learned near the edge of ability. */
   learn(item: Item, reply: Reply, now: number, feedback = true): void {
     const p = Math.min(0.98, Math.max(0.02, reply.chance));
-    const edge = 4 * p * (1 - p);
+    const edge = (4 * p * (1 - p)) ** this.world.pitch;
+    const day = Math.floor(now / DAY);
+    const seen = this.today.get(item.target);
+    const n = seen?.day === day ? seen.n : 0;
+    this.today.set(item.target, { day, n: n + 1 });
     const support = item.supports.reduce((x, k) => x * sigmoid(1.3 * (this.able(k) + 1.2)), 1);
-    const gain = this.rate * edge * (feedback ? 1 : 0.4) * (0.3 + 0.7 * support);
+    const gain = (this.rate / (1 + this.world.cramming * n)) * edge * (feedback ? 1 : 0.4) * (0.3 + 0.7 * support);
     this.ability.set(item.target, Math.min(3.5, this.able(item.target) + gain));
     for (const k of item.supports) this.ability.set(k, Math.min(3.5, this.able(k) + gain * 0.2));
     if (feedback && reply.slip && this.slips.has(reply.slip) && this.r.next() < 0.3) this.slips.delete(reply.slip);

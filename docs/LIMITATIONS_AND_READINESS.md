@@ -80,7 +80,7 @@ Two checks failed on the first run and were fixed **in the tests, not the backen
 - [ ] Realtime "Allow public access" off
 
 **Safety and legal**
-- [ ] Legal advice on the questions in `SECURITY_AND_PRIVACY.md` §9 (Privacy Act, Children's Online Privacy Code, social media minimum age, Online Safety codes)
+- [ ] Legal advice on the questions in `SECURITY_AND_PRIVACY.md` §10 (Privacy Act, Children's Online Privacy Code, social media minimum age, Online Safety codes)
 - [ ] Privacy policy, terms and collection notice written for students and parents
 - [ ] Moderator console, report triage process, response targets, escalation path
 - [ ] Age assurance / parental consent approach decided

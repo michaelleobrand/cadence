@@ -31,6 +31,15 @@ describe('the state of a track', () => {
     expect(look(s, T0)).toBe('returning');
     expect(isPressed(look(s, T0))).toBe(false);
   });
+  it('comes back after a gap when it is left before the exam check, and good answers then press it', () => {
+    const left = play({ type: 'beat', track: 'chain-rule', beat: 7, now: T0 }, ...answers(['c1-linear', 'c2-trans'], T0, { mode: 'practice', score: 0 }), { type: 'leave', track: 'chain-rule', now: T0 + 300_000 });
+    expect(look(left, T0 + 300_000)).toBe('returning');
+    expect(left.lessons['chain-rule'].exam).toBeUndefined();
+    // Nothing was right, so there is no memory to time it from. It still waits a day.
+    expect(dueTracks(left, learnerFrom(left.events), T0 + 3_600_000)).toEqual([]);
+    expect(dueTracks(left, learnerFrom(left.events), T0 + DAY + 3_600_000)).toEqual(['chain-rule']);
+    expect(look([...answers([...CHAIN, ...CHAIN], T0 + DAY, { mode: 'practice' })].reduce(courseReducer, left), T0 + DAY + 3_600_000)).toBe('pressed');
+  });
   it('is not pressed by good answers alone, before the track has been worked through', () => {
     expect(look(play({ type: 'beat', track: 'chain-rule', beat: 4, now: T0 }, ...answers(CHAIN, T0)), T0)).toBe('playing');
   });

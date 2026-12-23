@@ -8,7 +8,7 @@ import { markAnswer } from '../engine/check';
 import { sayDay, whatIsMissing } from '../learning/explain';
 import { judge, nextReview } from '../learning/learner';
 import { EXAM_CHECK } from '../learning/params';
-import { type Asked, nextInExam } from '../learning/select';
+import { type Asked, nextInExam, worthTesting } from '../learning/select';
 import { QuestionCard, type FirstAnswer, type QuestionResult } from '../components/QuestionCard';
 import { MarkedList } from '../components/MarkedList';
 import { AiNote } from '../components/Feedback';
@@ -37,6 +37,7 @@ export function ExamBeat({ track, prove, onPassed, onRetryTrack, onBackToPractic
   const record = useRecordAnswer();
   const [confidence, setConfidence] = useState<number | null>(null);
   const [started, setStarted] = useState(false);
+  const [anyway, setAnyway] = useState(false);
   const [answers, setAnswers] = useState<Answered[]>([]);
   const [asked, setAsked] = useState<Asked[]>([]);
   const [end, setEnd] = useState<{ pass: boolean } | null>(null);
@@ -80,6 +81,21 @@ export function ExamBeat({ track, prove, onPassed, onRetryTrack, onBackToPractic
     marked.current = true;
     void finish(answers, step.pass);
   });
+
+  if (!prove && !started && !anyway && !worthTesting(learner, track.id)) {
+    const due = nextReview(learner, track.id);
+    return (
+      <section className="beat-panel exam">
+        <h2 className="beat-title">Exam check: not today</h2>
+        <p className="beat-sub">You have worked through this track, but your answers so far say it needs another day. A gap before trying again helps more than an exam check now.</p>
+        <p className="part-lead">It comes back {due ? sayDay(due, now()) : 'soon'} for a few questions, and you can go on with the next track in the meantime.</p>
+        <div className="beat-actions">
+          <button type="button" className="btn btn-outline" onClick={() => setAnyway(true)}>Sit it anyway</button>
+          <button type="button" className="btn btn-primary" onClick={() => { dispatch({ type: 'leave', track: track.id, now: now() }); onLeave(); }}>Leave it for now</button>
+        </div>
+      </section>
+    );
+  }
 
   if (!started) {
     return (

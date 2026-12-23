@@ -17,7 +17,7 @@ import { TRACK_CONTENT } from '../content/records';
 import { recordOfTrack } from '../content/ids';
 import type { RecordId, TrackId } from '../content/types';
 import { DAY, MEMORY, PLAN } from './params';
-import { type Learner, standing } from './learner';
+import { type Learner, nextReview, standing } from './learner';
 import { WEAK, weakPrerequisite, worksInSupport } from './diagnose';
 import { type Memory, dueAt, recall, remembered } from './memory';
 import { itemsAbout } from './items';
@@ -67,6 +67,8 @@ interface World {
   refresh: Map<TrackId, SkillCode>;
   order: TrackId[];
   examTurn: number;
+  /** A lesson has already been checked again today. The plan is worked out afresh after everything the student does. */
+  rechecked: boolean;
 }
 
 function worldOf(i: PlanInput): World {
@@ -77,15 +79,16 @@ function worldOf(i: PlanInput): World {
     if (p.beat < 8 && !p.pressed) left.set(p.track, { minutes: TRACK_CONTENT[p.track].minutes * (1 - Math.max(0, p.beat - 1) / 7), started: p.beat > 0, recheckAt: null, usable: false });
     // Worked through, but the evidence does not (or no longer) says it is secure.
     else if (!secure) {
-      const s = i.learner.skills.get(p.track);
       // With no evidence at all (a lesson finished before evidence was kept), check it now.
-      const recheckAt = !s ? i.now : s.memory ? dueAt(s.memory) : addDays(s.at, MEMORY.retryDays);
+      const recheckAt = nextReview(i.learner, p.track) ?? i.now;
       left.set(p.track, { minutes: PLAN.recheckMinutes, started: true, recheckAt, usable: worksInSupport(i.learner, p.track, i.now) >= WEAK });
     }
     if (left.has(p.track)) { const w = weakPrerequisite(i.learner, p.track, i.now); if (w) refresh.set(p.track, w.skill); }
   }
+  // Practice after the exam check is a return visit.
+  const rechecked = i.lessons.some((p) => (p.beat === 8 || p.pressed) && (i.learner.practised.get(p.track)?.at ?? 0) >= startOfDay(i.now));
   const memory = new Map([...i.learner.skills].flatMap(([k, s]): [SkillCode, Memory][] => (s.memory && itemsAbout(k).length ? [[k, s.memory]] : [])));
-  return { memory, left, refresh, order: inTeachingOrder(i.lessons.map((p) => p.track)), examTurn: 0 };
+  return { memory, left, refresh, order: inTeachingOrder(i.lessons.map((p) => p.track)), examTurn: 0, rechecked };
 }
 
 /**
@@ -148,7 +151,8 @@ function planDay(w: World, at: number, minutes: number, spent: number, examAt: n
   }
 
   // ---- lessons
-  let rechecked = false;
+  let { rechecked } = w;
+  w.rechecked = false;
   for (let track = nextLesson(w, at, rechecked && !revising); track && left > 0; track = nextLesson(w, at, rechecked && !revising)) {
     const job = w.left.get(track)!;
     const weak = w.refresh.get(track);
