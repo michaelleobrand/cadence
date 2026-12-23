@@ -57,11 +57,33 @@ describe('typing with two fair readings is queried, not marked wrong', () => {
     ['sqrt(2)x', '√2x'],
     ['sin(x/2)', 'sin x/2'],
     ['1/(2sqrt(x))', '1/2√x'],
+    ['3cos((3x + 1)^2)', '3cos(3x + 1)^2'],
+    ['sqrt(x)', 'x^1/2'],
+    ['x^(-1/2)/2', '1/2x^-1/2'],
   ])('%s typed as %s asks for brackets', (target, typed) => {
     const v = checkRuleLine(rule(target), typed);
     expect(v.status).toBe('unreadable');
     expect(v.note).toContain('two ways');
   });
+
+  it('says which way it read a power after a function', () => {
+    const { note } = checkRuleLine(rule('cos((3x + 1)^2)'), 'cos(3x + 1)^2');
+    expect(note).toContain('(cos(3x + 1))^2');
+    expect(note).toContain('cos((3x + 1)^2)');
+    // cos(x)^2 is not a natural way to write cos(x²), so that stays wrong.
+    expect(status('cos(x^2)', 'cos(x)^2')).toBe('wrong');
+  });
+
+  it('asks for a rewrite when only the domain differs, and names the reason', () => {
+    for (const typed of ['x ln(x^2) + x', '2x ln|x| + x']) {
+      const v = checkRuleLine(rule('2x ln(x) + x'), typed);
+      expect(v.status).toBe('unreadable');
+      expect(v.note).toContain('not defined for the same x values');
+    }
+    expect(status('2ln(x)', 'ln(x^2) + 1')).toBe('wrong');
+  });
+
+  it('accepts a capital X', () => expect(status('2x - 1', 'Y = 2X - 1')).toBe('final'));
 
   it('accepts the strict reading without asking', () => {
     expect(status('x/2', '1/2x')).toBe('final');
@@ -78,6 +100,12 @@ describe('typing with two fair readings is queried, not marked wrong', () => {
     const half = { ...q, answer: { kind: 'number', target: 1 / (2 * Math.PI), slips: [], exact: '1/(2pi)' } } as Question;
     const v = checkAnswer(half, '1/2pi');
     expect(!v.ok && v.kind).toBe('unreadable');
+  });
+
+  it('reads 2½ as two and a half', () => {
+    expect(evaluate(parse('2½'))).toBe(2.5);
+    expect(evaluate(parse('½'))).toBe(0.5);
+    expect(status('5x/2', '2½x')).toBe('final');
   });
 
   it('lists the strict reading first', () => {
@@ -114,6 +142,16 @@ describe('a value has to be finished', () => {
     expect(v.ok).toBe(false);
     expect(!v.ok && v.note).toContain('exact');
     expect(checkAnswer({ ...q, answer: { kind: 'number', target: 0.5, slips: [], exact: '1/2' } } as Question, '0.5').ok).toBe(true);
+  });
+
+  it.each([
+    [1.5 * Math.PI, '1.5π'], [Math.sqrt(3) / 2, '0.5√3'], [Math.sqrt(3) / 2, '√0.75'], [Math.log(2) / 2, '0.5ln(2)'],
+    [Math.exp(-1.5), 'e^(-1.5)'], [2 * Math.E, '2.0e'], [Math.SQRT2 / 4, '¼√2'],
+  ])('accepts a decimal inside an exact value: %d typed as %s', (target, typed) => {
+    const q = { ...DIFF.preExact(1), answer: { kind: 'number', target, slips: [], exact: '' } } as Question;
+    expect(checkAnswer(q, typed)).toEqual({ ok: true });
+    const rounded = checkAnswer(q, target.toFixed(3));
+    expect(!rounded.ok && rounded.note).toContain('exact');
   });
 
   it('accepts every number question’s own exact answer, over many versions', () => {

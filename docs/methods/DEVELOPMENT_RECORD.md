@@ -160,7 +160,10 @@ Honest list, most important first.
   works from an answer log ([LEARNING_ENGINE.md](LEARNING_ENGINE.md)). Added a study plan,
   12 question types on earlier skills, and checks that every skill can be reached and made
   secure.
-- Kept the checker, the question templates, the seven beats and the look of the course.
+- Kept the core of the checker, the question templates, the seven beats and the look of the
+  course. The checker no longer marks an answer wrong because of how it was typed: it asks
+  for brackets when a line can be read two ways, and accepts exact values with a decimal in
+  them, such as 1.5π.
 - Saves are now separate for each account, survive two open tabs, and set damaged data aside.
 - The AI tutor's server rebuilds each question itself, checks every reply, and limits use in
   the database. Live AI is still off.

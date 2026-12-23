@@ -25,6 +25,8 @@ export class ParseError extends Error {
 /** Functions students may type. `f` and `g` stand for any function. */
 export const KNOWN_FUNCTIONS = ['sqrt', 'cbrt', 'abs', 'sin', 'cos', 'tan', 'sec', 'cosec', 'cot', 'ln', 'log', 'exp'] as const;
 const CIRCULAR = ['sin', 'cos', 'tan', 'sec', 'cosec', 'cot'];
+/** Functions written as a name, where a power after the bracket is easy to misread. */
+const NAMED = [...CIRCULAR, 'ln', 'log'];
 const GENERIC_FUNCTIONS = ['f', 'g'];
 const WORDS = [...KNOWN_FUNCTIONS, 'infinity', 'inf', 'pi'].sort((a, b) => b.length - a.length);
 
@@ -33,6 +35,7 @@ type Tok =
   | { k: 'id'; v: string; p: number }
   | { k: 'op'; v: string; p: number };
 
+const VULGAR: Record<string, string> = { '½': '1/2', '¼': '1/4', '¾': '3/4', '⅓': '1/3', '⅔': '2/3' };
 const SUPERSCRIPTS = '⁰¹²³⁴⁵⁶⁷⁸⁹';
 
 /** Turn typed or pasted maths into plain ASCII-ish text the tokenizer understands. */
@@ -40,12 +43,13 @@ export function normalise(input: string): string {
   return input
     .replace(/[−–—]/g, '-')
     .replace(/[×·⋅∙]/g, '*')
-    .replace(/÷/g, '/')
+    .replace(/[÷⁄∕]/g, '/')
     .replace(/[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+/g, (run) => {
       const n = [...run].map((c) => (c === '⁻' ? '-' : SUPERSCRIPTS.indexOf(c))).join('');
       return n.startsWith('-') ? `^(${n})` : `^${n} `;
     })
-    .replace(/½/g, '(1/2)')
+    // 2½ is two and a half, not 2 × ½.
+    .replace(/(\d+)?\s*([½¼¾⅓⅔])/g, (_, whole: string | undefined, c: string) => `(${whole ? `${whole}+` : ''}${VULGAR[c]})`)
     .replace(/csc/gi, 'cosec')
     .replace(/√/g, 'sqrt')
     .replace(/∛/g, 'cbrt')
@@ -120,6 +124,10 @@ interface Reading {
   argTakesBracket?: boolean;
   /** √2x as √2 x, not √(2x). */
   tightRoot?: boolean;
+  /** x^1/2 as x^(1/2), not (x^1)/2. */
+  indexTakesSlash?: boolean;
+  /** cos(3x + 1)^2 as cos((3x + 1)^2), not (cos(3x + 1))^2. On paper it can mean either. */
+  argTakesPower?: boolean;
 }
 
 class Parser {
@@ -177,6 +185,10 @@ class Parser {
         if (p < min) break;
         this.i++;
         let right = this.parseExpr(t.v === '^' ? p : p + 1);
+        if (t.v === '^' && this.reading.indexTakesSlash && this.isOp('/') && this.toks[this.i + 1]?.k === 'num' && !symbols(right).size) {
+          this.i++;
+          right = { t: 'bin', op: '/', a: right, b: this.parsePrefix() };
+        }
         const loose = (t.v === '^' && this.reading.looseIndex) || (t.v === '/' && this.reading.looseSlash);
         while (loose && this.startsPrimary(this.peek())) right = { t: 'bin', op: '*', a: right, b: this.parseExpr(PREC['*'] + 1), implicit: true };
         left = { t: 'bin', op: t.v as BinOp, a: left, b: right };
@@ -242,6 +254,10 @@ class Parser {
       const args = this.parseList();
       this.expect(')');
       if (!generic && args.length !== 1) throw new ParseError(`${name} takes one input`, t.p);
+      if (this.reading.argTakesPower && this.isOp('^') && NAMED.includes(name) && precOf(args[0]) < 9) {
+        this.i++;
+        args[0] = { t: 'bin', op: '^', a: wrap(args[0]), b: this.parseExpr(PREC['^']) };
+      }
       return { t: 'call', fn: name, args };
     }
     if ((KNOWN_FUNCTIONS as readonly string[]).includes(name)) {
@@ -330,7 +346,7 @@ export function parseDisplay(input: string): Node {
   return new Parser(toks, true).parseTop();
 }
 
-const READING_FLAGS: (keyof Reading)[] = ['looseIndex', 'looseSlash', 'argTakesSlash', 'argTakesBracket', 'tightRoot'];
+const READING_FLAGS: (keyof Reading)[] = ['looseIndex', 'looseSlash', 'argTakesSlash', 'argTakesBracket', 'tightRoot', 'indexTakesSlash', 'argTakesPower'];
 
 /**
  * Every way a typed expression could reasonably have been meant, the strict reading
@@ -534,7 +550,13 @@ export interface EquivOptions {
  * in where they are defined counts as a difference: in Methods the domain is part of
  * the function.
  */
-export function equivalent(a: Node, b: Node, opts: EquivOptions = {}): boolean {
+export const equivalent = (a: Node, b: Node, opts: EquivOptions = {}): boolean => compareRules(a, b, opts) === 'same';
+
+/**
+ * The same comparison, telling apart rules with different values from rules that only
+ * differ in where they are defined, such as 2ln(x) and ln(x²).
+ */
+export function compareRules(a: Node, b: Node, opts: EquivOptions = {}): 'same' | 'domain' | 'different' {
   const vars = opts.vars ?? ['x'];
   // A narrow range first (where school graphs live), then a wide one for rules whose
   // domain starts far from the origin, such as √(x − 6).
@@ -543,6 +565,7 @@ export function equivalent(a: Node, b: Node, opts: EquivOptions = {}): boolean {
   const generic = mentions(a, 'f') || mentions(b, 'f') || mentions(a, 'g') || mentions(b, 'g');
   const funcsList = generic ? TEST_FUNCS : [{}];
   let both = 0;
+  let sameDomain = true;
   for (const [lo, hi] of ranges) {
     for (const funcs of funcsList) {
       for (let i = 0; i < 48; i++) {
@@ -555,16 +578,17 @@ export function equivalent(a: Node, b: Node, opts: EquivOptions = {}): boolean {
         if (fa !== fb) {
           // Near a vertical asymptote both blow up; only a genuine domain difference counts.
           if (Math.abs(fa ? va : vb) > 1e6) continue;
-          return false;
+          sameDomain = false;
+          continue;
         }
         if (!fa) continue;
-        if (!close(va, vb)) return false;
+        if (!close(va, vb)) return 'different';
         both++;
       }
     }
-    if (both >= 8) return true;
+    if (both >= 8) return sameDomain ? 'same' : 'domain';
   }
-  return false;
+  return 'different';
 }
 
 /** Equivalence for two strings, treating unreadable input as "not equivalent". */
@@ -609,7 +633,9 @@ export function toText(n: Node): string {
     case 'rel': return `${toText(n.a)} ${n.op} ${toText(n.b)}`;
     case 'bin': {
       const p = PREC[n.op];
-      if (n.op === '^') return `${sub(n.a, p + 1)}^${atomic(n.b) ? toText(n.b) : `(${toText(n.b)})`}`;
+      // (cos(x))^2, never cos(x)^2, which on paper can also mean cos(x²).
+      const base = n.a.t === 'call' && NAMED.includes(n.a.fn) ? `(${toText(n.a)})` : sub(n.a, p + 1);
+      if (n.op === '^') return `${base}^${atomic(n.b) ? toText(n.b) : `(${toText(n.b)})`}`;
       if (n.op === '*' && n.implicit) {
         const left = n.a.t === 'bin' && n.a.op === '/' ? `(${toText(n.a)})` : sub(n.a, p);
         const right = sub(n.b, p + 1);

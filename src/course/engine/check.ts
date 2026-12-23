@@ -1,8 +1,8 @@
 // Checking what a student enters. The engine decides what is right; feedback text and
 // the AI only ever build on these verdicts.
-import { type Node, ParseError, equivalent, evaluate, mentions, parse, readings, ruleBody, solveLinearInY, symbols, toText } from './expr';
+import { type Node, ParseError, compareRules, equivalent, evaluate, mentions, parse, readings, ruleBody, solveLinearInY, symbols, toText } from './expr';
 import { compareSets, readPoint, readSet } from './answers';
-import { UNFINISHED_NOTE, hasDecimal, terminates, unfinished } from './form';
+import { UNFINISHED_NOTE, hasDecimal, hasLongDecimal, terminates, unfinished } from './form';
 import { type Affine, type Step, compose, sameImage, sameMap, validStep } from './transform';
 import type { Answer, Question, SlipId } from '../content/types';
 
@@ -28,7 +28,8 @@ type RuleAnswer = Extract<Answer, { kind: 'rule' }>;
 const PREFIXED = /^\s*(y'?|[fg]\s*['′]?\s*\(\s*x\s*\)|dy\s*\/\s*dx)\s*=/i;
 
 /** Every way the typed line could be meant, the strict reading first. */
-function readRule(text: string): { nodes: Node[] } | { error: string } {
+function readRule(typed: string): { nodes: Node[] } | { error: string } {
+  const text = typed.replace(/X/g, 'x');
   try {
     // An equation such as y − 3 = 2(x − 1): solve it for y.
     if ((text.match(/=/g) ?? []).length === 1 && !PREFIXED.test(text)) {
@@ -57,8 +58,13 @@ export function checkRuleLine(a: RuleAnswer, text: string): LineVerdict {
   // Never mark a line wrong because of how the typing was read: if another fair reading
   // is right, ask for brackets instead.
   const meant = r.nodes.slice(1).find((n) => { const s = checkRuleNode(a, n).status; return s === 'final' || s === 'stage'; });
-  return meant ? { status: 'unreadable', note: askForBrackets(r.nodes[0], meant) } : v;
+  if (meant) return { status: 'unreadable', note: askForBrackets(r.nodes[0], meant) };
+  // The right values with a different natural domain, such as ln(x²) for 2ln(x), is a
+  // matter of how it is written. Ask, rather than mark it wrong without a reason.
+  return v.status === 'wrong' && compareRules(r.nodes[0], a.target) === 'domain' ? { status: 'unreadable', note: DOMAIN_NOTE } : v;
 }
+
+const DOMAIN_NOTE = 'This has the right values, but it is not defined for the same x values as the answer. Write it so that it is.';
 
 /** Check an already-parsed line of working. */
 export function checkRuleNode(a: RuleAnswer, node: Node): LineVerdict {
@@ -131,14 +137,13 @@ function checkNumber(a: Extract<Answer, { kind: 'number' }>, text: string): Verd
   if (Number.isNaN(val)) return { ok: false, kind: 'unreadable', note: symbols(nodes[0]).size ? 'The answer should be a number, with no letters except π and e.' : "That doesn't work out to a number." };
   const undone = unfinished(nodes[0]);
   if (undone) return { ok: false, kind: 'unreadable', note: UNFINISHED_NOTE[undone] };
-  const decimal = hasDecimal(text) && !terminates(a.target);
-  if (near(val, a.target) && !decimal) return { ok: true };
+  if (near(val, a.target) && (terminates(a.target) || !hasLongDecimal(text))) return { ok: true };
   const meant = nodes.slice(1).find((n) => near(evaluate(n), a.target) && !unfinished(n));
   if (meant) return { ok: false, kind: 'unreadable', note: askForBrackets(nodes[0], meant) };
   const s = a.slips.find((x) => near(x.value, val));
   if (s) return named(s);
   // A rounded decimal of the right value: say so, because Exam 1 wants exact answers.
-  if (decimal && Math.abs(val - a.target) < 0.006 * Math.max(1, Math.abs(a.target))) {
+  if (hasDecimal(text) && !terminates(a.target) && Math.abs(val - a.target) < 0.006 * Math.max(1, Math.abs(a.target))) {
     return { ok: false, kind: 'wrong', note: 'That is a rounded decimal. Give the exact value, such as sqrt(3)/2 or ln(2).' };
   }
   return { ok: false, kind: 'wrong' };

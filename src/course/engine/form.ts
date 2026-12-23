@@ -83,5 +83,11 @@ function isWholePowerOfE(u: Node): boolean {
 /** Does the text use a decimal? Used to tell a rounded value from an exact one. */
 export const hasDecimal = (text: string) => /\d\.\d|(^|\D)\.\d/.test(text);
 
+/**
+ * Does the text use a decimal with more than four places? A shorter one that agrees with
+ * an exact value to nine places cannot be a rounding of it: 1.5π and √0.75 are exact.
+ */
+export const hasLongDecimal = (text: string) => /\.\d{5,}/.test(text);
+
 /** Can this value be written exactly with a few decimal places (0.5, −1.25)? */
 export const terminates = (v: number) => Math.abs(v * 1e4 - Math.round(v * 1e4)) < 1e-9;

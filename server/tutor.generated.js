@@ -702,6 +702,12 @@ var CIRCULAR = [
 	"cosec",
 	"cot"
 ];
+/** Functions written as a name, where a power after the bracket is easy to misread. */
+var NAMED = [
+	...CIRCULAR,
+	"ln",
+	"log"
+];
 var GENERIC_FUNCTIONS = ["f", "g"];
 var WORDS = [
 	...KNOWN_FUNCTIONS,
@@ -709,13 +715,20 @@ var WORDS = [
 	"inf",
 	"pi"
 ].sort((a, b) => b.length - a.length);
+var VULGAR = {
+	"½": "1/2",
+	"¼": "1/4",
+	"¾": "3/4",
+	"⅓": "1/3",
+	"⅔": "2/3"
+};
 var SUPERSCRIPTS = "⁰¹²³⁴⁵⁶⁷⁸⁹";
 /** Turn typed or pasted maths into plain ASCII-ish text the tokenizer understands. */
 function normalise(input) {
-	return input.replace(/[−–—]/g, "-").replace(/[×·⋅∙]/g, "*").replace(/÷/g, "/").replace(/[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+/g, (run) => {
+	return input.replace(/[−–—]/g, "-").replace(/[×·⋅∙]/g, "*").replace(/[÷⁄∕]/g, "/").replace(/[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+/g, (run) => {
 		const n = [...run].map((c) => c === "⁻" ? "-" : SUPERSCRIPTS.indexOf(c)).join("");
 		return n.startsWith("-") ? `^(${n})` : `^${n} `;
-	}).replace(/½/g, "(1/2)").replace(/csc/gi, "cosec").replace(/√/g, "sqrt").replace(/∛/g, "cbrt").replace(/π/g, "pi").replace(/∞/g, "inf").replace(/->/g, "→").replace(/<=/g, "≤").replace(/>=/g, "≥").replace(/!=/g, "≠").replace(/\*\*/g, "^").replace(/′/g, "'").replace(/ℝ/g, "R").replace(/log_?e(?=[\s(]|$)/g, "ln");
+	}).replace(/(\d+)?\s*([½¼¾⅓⅔])/g, (_, whole, c) => `(${whole ? `${whole}+` : ""}${VULGAR[c]})`).replace(/csc/gi, "cosec").replace(/√/g, "sqrt").replace(/∛/g, "cbrt").replace(/π/g, "pi").replace(/∞/g, "inf").replace(/->/g, "→").replace(/<=/g, "≤").replace(/>=/g, "≥").replace(/!=/g, "≠").replace(/\*\*/g, "^").replace(/′/g, "'").replace(/ℝ/g, "R").replace(/log_?e(?=[\s(]|$)/g, "ln");
 }
 function tokenize(src) {
 	const s = normalise(src);
@@ -870,6 +883,15 @@ var Parser = class {
 				if (p < min) break;
 				this.i++;
 				let right = this.parseExpr(t.v === "^" ? p : p + 1);
+				if (t.v === "^" && this.reading.indexTakesSlash && this.isOp("/") && this.toks[this.i + 1]?.k === "num" && !symbols(right).size) {
+					this.i++;
+					right = {
+						t: "bin",
+						op: "/",
+						a: right,
+						b: this.parsePrefix()
+					};
+				}
 				const loose = t.v === "^" && this.reading.looseIndex || t.v === "/" && this.reading.looseSlash;
 				while (loose && this.startsPrimary(this.peek())) right = {
 					t: "bin",
@@ -994,6 +1016,15 @@ var Parser = class {
 			const args = this.parseList();
 			this.expect(")");
 			if (!generic && args.length !== 1) throw new ParseError(`${name} takes one input`, t.p);
+			if (this.reading.argTakesPower && this.isOp("^") && NAMED.includes(name) && precOf(args[0]) < 9) {
+				this.i++;
+				args[0] = {
+					t: "bin",
+					op: "^",
+					a: wrap(args[0]),
+					b: this.parseExpr(PREC["^"])
+				};
+			}
 			return {
 				t: "call",
 				fn: name,
@@ -1117,7 +1148,9 @@ var READING_FLAGS = [
 	"looseSlash",
 	"argTakesSlash",
 	"argTakesBracket",
-	"tightRoot"
+	"tightRoot",
+	"indexTakesSlash",
+	"argTakesPower"
 ];
 /**
 * Every way a typed expression could reasonably have been meant, the strict reading
@@ -1387,12 +1420,18 @@ var close = (a, b) => Math.abs(a - b) <= 1e-7 * Math.max(1, Math.abs(a), Math.ab
 * in where they are defined counts as a difference: in Methods the domain is part of
 * the function.
 */
-function equivalent(a, b, opts = {}) {
+var equivalent = (a, b, opts = {}) => compareRules(a, b, opts) === "same";
+/**
+* The same comparison, telling apart rules with different values from rules that only
+* differ in where they are defined, such as 2ln(x) and ln(x²).
+*/
+function compareRules(a, b, opts = {}) {
 	const vars = opts.vars ?? ["x"];
 	const ranges = opts.range ? [opts.range] : [[-7.3, 7.9], [-41.3, 43.9]];
 	const rand = seeded(20251214);
 	const funcsList = mentions(a, "f") || mentions(b, "f") || mentions(a, "g") || mentions(b, "g") ? TEST_FUNCS : [{}];
 	let both = 0;
+	let sameDomain = true;
 	for (const [lo, hi] of ranges) {
 		for (const funcs of funcsList) for (let i = 0; i < 48; i++) {
 			const env = {};
@@ -1402,15 +1441,16 @@ function equivalent(a, b, opts = {}) {
 			const fa = Number.isFinite(va);
 			if (fa !== Number.isFinite(vb)) {
 				if (Math.abs(fa ? va : vb) > 1e6) continue;
-				return false;
+				sameDomain = false;
+				continue;
 			}
 			if (!fa) continue;
-			if (!close(va, vb)) return false;
+			if (!close(va, vb)) return "different";
 			both++;
 		}
-		if (both >= 8) return true;
+		if (both >= 8) return sameDomain ? "same" : "domain";
 	}
-	return false;
+	return "different";
 }
 function precOf(n) {
 	if (n.t === "bin") return PREC[n.op];
@@ -1442,7 +1482,8 @@ function toText(n) {
 		case "rel": return `${toText(n.a)} ${n.op} ${toText(n.b)}`;
 		case "bin": {
 			const p = PREC[n.op];
-			if (n.op === "^") return `${sub(n.a, p + 1)}^${atomic(n.b) ? toText(n.b) : `(${toText(n.b)})`}`;
+			const base = n.a.t === "call" && NAMED.includes(n.a.fn) ? `(${toText(n.a)})` : sub(n.a, p + 1);
+			if (n.op === "^") return `${base}^${atomic(n.b) ? toText(n.b) : `(${toText(n.b)})`}`;
 			if (n.op === "*" && n.implicit) {
 				const left = n.a.t === "bin" && n.a.op === "/" ? `(${toText(n.a)})` : sub(n.a, p);
 				const right = sub(n.b, p + 1);
@@ -9248,6 +9289,11 @@ function isWholePowerOfE(u) {
 }
 /** Does the text use a decimal? Used to tell a rounded value from an exact one. */
 var hasDecimal = (text) => /\d\.\d|(^|\D)\.\d/.test(text);
+/**
+* Does the text use a decimal with more than four places? A shorter one that agrees with
+* an exact value to nine places cannot be a rounding of it: 1.5π and √0.75 are exact.
+*/
+var hasLongDecimal = (text) => /\.\d{5,}/.test(text);
 /** Can this value be written exactly with a few decimal places (0.5, −1.25)? */
 var terminates = (v) => Math.abs(v * 1e4 - Math.round(v * 1e4)) < 1e-9;
 // src/course/engine/answers.ts
@@ -9473,7 +9519,8 @@ function compareSets(student, target) {
 // src/course/engine/check.ts
 var PREFIXED = /^\s*(y'?|[fg]\s*['′]?\s*\(\s*x\s*\)|dy\s*\/\s*dx)\s*=/i;
 /** Every way the typed line could be meant, the strict reading first. */
-function readRule(text) {
+function readRule(typed) {
+	const text = typed.replace(/X/g, "x");
 	try {
 		if ((text.match(/=/g) ?? []).length === 1 && !PREFIXED.test(text)) {
 			const solved = solveLinearInY(text);
@@ -9502,11 +9549,16 @@ function checkRuleLine(a, text) {
 		const s = checkRuleNode(a, n).status;
 		return s === "final" || s === "stage";
 	});
-	return meant ? {
+	if (meant) return {
 		status: "unreadable",
 		note: askForBrackets(r.nodes[0], meant)
+	};
+	return v.status === "wrong" && compareRules(r.nodes[0], a.target) === "domain" ? {
+		status: "unreadable",
+		note: DOMAIN_NOTE
 	} : v;
 }
+var DOMAIN_NOTE = "This has the right values, but it is not defined for the same x values as the answer. Write it so that it is.";
 /** Check an already-parsed line of working. */
 function checkRuleNode(a, node) {
 	if (equivalent(node, a.target)) return { status: "final" };
@@ -9603,8 +9655,7 @@ function checkNumber(a, text) {
 		kind: "unreadable",
 		note: UNFINISHED_NOTE[undone]
 	};
-	const decimal = hasDecimal(text) && !terminates(a.target);
-	if (near$1(val, a.target) && !decimal) return { ok: true };
+	if (near$1(val, a.target) && (terminates(a.target) || !hasLongDecimal(text))) return { ok: true };
 	const meant = nodes.slice(1).find((n) => near$1(evaluate(n), a.target) && !unfinished(n));
 	if (meant) return {
 		ok: false,
@@ -9613,7 +9664,7 @@ function checkNumber(a, text) {
 	};
 	const s = a.slips.find((x) => near$1(x.value, val));
 	if (s) return named(s);
-	if (decimal && Math.abs(val - a.target) < .006 * Math.max(1, Math.abs(a.target))) return {
+	if (hasDecimal(text) && !terminates(a.target) && Math.abs(val - a.target) < .006 * Math.max(1, Math.abs(a.target))) return {
 		ok: false,
 		kind: "wrong",
 		note: "That is a rounded decimal. Give the exact value, such as sqrt(3)/2 or ln(2)."
