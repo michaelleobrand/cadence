@@ -107,8 +107,8 @@ Honest list, most important first.
 4. **The learning engine has not met a real student.** Its numbers are published results or
    judgement, and the comparison uses invented students. See the list in
    [LEARNING_ENGINE.md](LEARNING_ENGINE.md).
-5. **Students cannot write sec.** `sec^2(3x)` is refused with a message; VCE Methods writes
-   `1/cos^2(3x)` (now accepted, as is `cos²(3x)`), so this matches the course's notation.
+5. **The Calendar page is not joined to the study plan.** The plan is inside the Methods
+   course. The calendar still holds only the student's own and sample events.
 6. **Progress is device-only.** It cannot follow a student across devices, and no teacher
    view exists. The answer log is ready to be synced, but storing students' answers on a
    server needs approval.
