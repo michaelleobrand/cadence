@@ -206,7 +206,10 @@ by tests.
 5. **The evidence for spacing is mixed for maths procedures.** Most studies favour it, but
    [one with 235 university students][5] found no benefit. Cadence's own data should settle
    how much weight it deserves here.
-6. **Written answers only.** It marks a final answer and typed lines of working. It cannot
+6. **A very long history is slow to open.** Beliefs are worked out from the whole log each
+   time a course opens: 0.4 seconds for 3,000 answers and 1.6 for 10,000 on a fast computer,
+   and several times that on a slow phone. Saving a snapshot alongside the log would fix it.
+7. **Written answers only.** It marks a final answer and typed lines of working. It cannot
    see working on paper.
 
 ## Changing it
