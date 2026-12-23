@@ -6540,6 +6540,8 @@ var lineNode = (g, a, y0) => add(numNode(y0), mul(numNode(g), paren(sub(X$1, num
 /** "x - 2", "x + 3", "x" for the line through x = a. */
 var xMinusText = (aText, a) => Math.abs(a) < 1e-12 ? "x" : aText.startsWith("-") ? `x + ${aText.slice(1)}` : `x - ${aText}`;
 /** (base)^k, leaving out a power of 1. */
+/** A number written after a multiplication sign. A negative one needs brackets: 5 × (-3), never 5 × -3. */
+var timesText = (v) => v < 0 ? `(${ratText(v)})` : ratText(v);
 var powText = (base, k) => k === 1 ? `(${base})` : `(${base})^${k}`;
 var meta$1 = (skill, o) => questionMeta({
 	skill,
@@ -6861,7 +6863,7 @@ var d1Power = (seed) => {
 				why: "Index form, so the power rule applies."
 			}] : [],
 			{
-				step: `$f'(x) = ${a} × ${n}x^(${n - 1})$`,
+				step: `$f'(x) = ${a} × ${n < 0 ? `(${n}x^(${n - 1}))` : `${n}x^(${n - 1})`}$`,
 				why: "Power rule: multiply by the index, then subtract one from it.",
 				deeper: "The power rule comes from first principles: $(x + h)^n$ expands to $x^n + n x^(n - 1)h$ plus terms in $h^2$ and higher. Divide the change by h and let h shrink: only $n x^(n - 1)$ survives."
 			},
@@ -7210,7 +7212,7 @@ var c1Linear = (seed) => {
 				why: "Differentiate the outer and the inner functions separately."
 			},
 			{
-				step: `$dy/dx = ${n}(${inner})^(${n - 1}) × ${a} = ${ans}$`,
+				step: `$dy/dx = ${n}(${inner})^(${n - 1}) × ${timesText(a)} = ${ans}$`,
 				why: "Chain rule: multiply, then put $u$ back.",
 				deeper: `The inside changes ${Math.abs(a)} times as fast as x${a < 0 ? ", in the opposite direction" : ""}, so every change in the outer function is multiplied by ${a}.`
 			}
@@ -8165,7 +8167,7 @@ var t6NormalIntercept = (seed) => {
 			},
 			{
 				step: `Normal: $y = ${sum([[-1 / (2 * a), "x"], [yInt, ""]])}$`,
-				why: `Through $(${a}, ${a * a})$: $${a * a} + ${ratText(1 / (2 * a))} × ${a} = ${ratText(yInt)}$.`.replace("+ -", "- ")
+				why: `Through $(${a}, ${a * a})$: $${a * a} + ${ratText(1 / (2 * a))} × ${timesText(a)} = ${ratText(yInt)}$.`.replace("+ -", "- ")
 			},
 			{
 				step: `At $x = 0$, $y = ${ratText(yInt)}$`,
@@ -8281,7 +8283,7 @@ var t0WhichGradient = (seed) => {
 		]),
 		hints: ["Perpendicular gradients multiply to −1.", `So the answer times $${ratText(m)}$ must be $-1$.`],
 		solution: [{
-			step: `$${ratText(m)} × ${ratText(-1 / m)} = -1$`,
+			step: `$${ratText(m)} × ${timesText(-1 / m)} = -1$`,
 			why: "Negative reciprocal."
 		}]
 	});

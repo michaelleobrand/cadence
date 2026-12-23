@@ -85,6 +85,9 @@ const lineNode = (g: number, a: number, y0: number): Node => add(numNode(y0), mu
 /** "x - 2", "x + 3", "x" for the line through x = a. */
 const xMinusText = (aText: string, a: number) => (Math.abs(a) < 1e-12 ? 'x' : aText.startsWith('-') ? `x + ${aText.slice(1)}` : `x - ${aText}`);
 /** (base)^k, leaving out a power of 1. */
+/** A number written after a multiplication sign. A negative one needs brackets: 5 × (-3), never 5 × -3. */
+const timesText = (v: number) => (v < 0 ? `(${ratText(v)})` : ratText(v));
+
 const powText = (base: string, k: number) => (k === 1 ? `(${base})` : `(${base})^${k}`);
 
 // ================================================================ metadata
@@ -266,7 +269,7 @@ const d1Power: Template = (seed) => {
     hints: [n < 0 ? 'Write it as a power of x first: dividing by $x^m$ is multiplying by $x^(-m)$.' : 'Bring the power down in front, then lower the power by one.', `$d/dx(x^n) = n x^(n - 1)$, with $n = ${n}$. The coefficient ${a} just multiplies.`],
     solution: [
       ...(n < 0 ? [{ step: `$f(x) = ${term(a, xp(n))}$`, why: 'Index form, so the power rule applies.' }] : []),
-      { step: `$f'(x) = ${a} × ${n}x^(${n - 1})$`, why: 'Power rule: multiply by the index, then subtract one from it.', deeper: 'The power rule comes from first principles: $(x + h)^n$ expands to $x^n + n x^(n - 1)h$ plus terms in $h^2$ and higher. Divide the change by h and let h shrink: only $n x^(n - 1)$ survives.' },
+      { step: `$f'(x) = ${a} × ${n < 0 ? `(${n}x^(${n - 1}))` : `${n}x^(${n - 1})`}$`, why: 'Power rule: multiply by the index, then subtract one from it.', deeper: 'The power rule comes from first principles: $(x + h)^n$ expands to $x^n + n x^(n - 1)h$ plus terms in $h^2$ and higher. Divide the change by h and let h shrink: only $n x^(n - 1)$ survives.' },
       { step: `$f'(x) = ${ans}$`, why: n < 0 ? 'Back to fraction form, as answers are usually written.' : 'Tidy up the coefficient.' },
     ],
     meta: meta(D1, { sub: 'Power rule', d: 1, pre: ['polynomial-derivatives'], min: 1 }),
@@ -418,7 +421,7 @@ const c1Linear: Template = (seed) => {
     solution: [
       { step: `Let $u = ${inner}$, so $y = u^(${n})$.`, why: 'Name the inner function.' },
       { step: `$dy/du = ${n}u^(${n - 1})$ and $du/dx = ${a}$`, why: 'Differentiate the outer and the inner functions separately.' },
-      { step: `$dy/dx = ${n}(${inner})^(${n - 1}) × ${a} = ${ans}$`, why: 'Chain rule: multiply, then put $u$ back.', deeper: `The inside changes ${Math.abs(a)} times as fast as x${a < 0 ? ', in the opposite direction' : ''}, so every change in the outer function is multiplied by ${a}.` },
+      { step: `$dy/dx = ${n}(${inner})^(${n - 1}) × ${timesText(a)} = ${ans}$`, why: 'Chain rule: multiply, then put $u$ back.', deeper: `The inside changes ${Math.abs(a)} times as fast as x${a < 0 ? ', in the opposite direction' : ''}, so every change in the outer function is multiplied by ${a}.` },
     ],
     meta: meta(D2, { sub: 'Linear inner functions', obj: 1, d: 2, pre: ['derivative-toolkit', 'composite'], min: 2 }),
     bugs: ['omit-inner', 'power-up', 'power-coefficient'],
@@ -878,7 +881,7 @@ const t6NormalIntercept: Template = (seed) => {
     solution: [
       { step: `Point $(${a}, ${a * a})$, tangent gradient $${2 * a}$`, why: '$dy/dx = 2x$.' },
       { step: `Normal gradient: $${ratText(-1 / (2 * a))}$`, why: 'Negative reciprocal.' },
-      { step: `Normal: $y = ${sum([[-1 / (2 * a), 'x'], [yInt, '']])}$`, why: `Through $(${a}, ${a * a})$: $${a * a} + ${ratText(1 / (2 * a))} × ${a} = ${ratText(yInt)}$.`.replace('+ -', '- ') },
+      { step: `Normal: $y = ${sum([[-1 / (2 * a), 'x'], [yInt, '']])}$`, why: `Through $(${a}, ${a * a})$: $${a * a} + ${ratText(1 / (2 * a))} × ${timesText(a)} = ${ratText(yInt)}$.`.replace('+ -', '- ') },
       { step: `At $x = 0$, $y = ${ratText(yInt)}$`, why: 'The y-intercept.', deeper: 'Whatever the point, the answer is $a^2 + 1/2$: the normal always meets the y-axis half a unit above the point\'s height.' },
     ],
     marks: 1,
@@ -928,7 +931,7 @@ const t0WhichGradient: Template = (seed) => {
       { text: `$${ratText(m)}$`, right: false },
     ]),
     hints: ['Perpendicular gradients multiply to −1.', `So the answer times $${ratText(m)}$ must be $-1$.`],
-    solution: [{ step: `$${ratText(m)} × ${ratText(-1 / m)} = -1$`, why: 'Negative reciprocal.' }],
+    solution: [{ step: `$${ratText(m)} × ${timesText(-1 / m)} = -1$`, why: 'Negative reciprocal.' }],
   });
 };
 const t0Perp: Template = (seed) => {
