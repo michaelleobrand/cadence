@@ -454,6 +454,8 @@
 .plan-minutes { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.6rem; }
 .plan-minutes legend { padding: 0; margin-bottom: 0.35rem; }
 .plan-minutes input { width: 4.4rem; }
+.care-note { padding: 0.8rem 1rem; border-radius: var(--radius-sm); border: 1px solid var(--ochre); background: rgba(131, 96, 45, 0.1); margin: 0.8rem 0; }
+.care-note p { margin: 0; }
 .save-notice { padding: 0.7rem 1rem; border-radius: var(--radius-sm); border: 1px solid rgba(167, 80, 48, 0.4); background: rgba(167, 80, 48, 0.08); margin: 0 0 1rem; }
 .working-line.is-kept { opacity: 0.85; }
 

@@ -5,15 +5,15 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ShieldOff } from 'lucide-react';
 import type { Question, TrackContent } from '../content/types';
 import { markAnswer } from '../engine/check';
-import { SLIPS } from '../content/slips';
 import { sayDay, whatIsMissing } from '../learning/explain';
 import { judge, nextReview } from '../learning/learner';
 import { EXAM_CHECK } from '../learning/params';
 import { type Asked, nextInExam } from '../learning/select';
-import { QuestionCard, answerText, type FirstAnswer, type QuestionResult } from '../components/QuestionCard';
+import { QuestionCard, type FirstAnswer, type QuestionResult } from '../components/QuestionCard';
 import { MarkedList } from '../components/MarkedList';
 import { AiNote } from '../components/Feedback';
 import { useAi } from '../ai/client';
+import type { TutorAsk } from '../tutor/ask';
 import { useCourseState } from '../state/CourseProvider';
 import { useRecordAnswer } from '../state/record';
 import { playSfx } from '../../audio/sfx';
@@ -29,7 +29,7 @@ function calibration(conf: number, got: number, of: number): string {
   return 'Close to what you expected.';
 }
 
-interface Answered { q: Question; r: QuestionResult }
+interface Answered { q: Question; seed: number; r: QuestionResult }
 
 export function ExamBeat({ track, prove, onPassed, onRetryTrack, onBackToPractice, onLeave }: { track: TrackContent; prove: boolean; onPassed: () => void; onRetryTrack: () => void; onBackToPractice: () => void; onLeave: () => void }) {
   const ai = useAi();
@@ -40,7 +40,7 @@ export function ExamBeat({ track, prove, onPassed, onRetryTrack, onBackToPractic
   const [answers, setAnswers] = useState<Answered[]>([]);
   const [asked, setAsked] = useState<Asked[]>([]);
   const [end, setEnd] = useState<{ pass: boolean } | null>(null);
-  const [examiner, setExaminer] = useState<{ text: string | null; pending: boolean }>({ text: null, pending: false });
+  const [examiner, setExaminer] = useState<{ live: { text: string; ask: TutorAsk } | null; pending: boolean }>({ live: null, pending: false });
 
   // The next question depends only on the answers so far, so it is fixed while it is on screen.
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -60,15 +60,10 @@ export function ExamBeat({ track, prove, onPassed, onRetryTrack, onBackToPractic
     setEnd({ pass });
     playSfx(pass ? 'allDone' : 'tap');
     if (ai.status.live && g < t) {
-      setExaminer({ text: null, pending: true });
-      const reply = await ai.call({
-        role: 'examiner',
-        question: all.map((a, i) => `Q${i + 1} (${a.q.marks} marks): ${a.q.prompt}`).join('\n'),
-        solution: all.map((a, i) => `Q${i + 1} answer: ${answerText(a.q)}`),
-        student: all.map((a, i) => `Q${i + 1}: ${a.r.studentText}`).join('\n'),
-        verdict: m.map((x, i) => `Q${i + 1}: ${x.got}/${x.of}${all[i].r.slips[0] ? ` (slip: ${SLIPS[all[i].r.slips[0]].name})` : ''}`).join('; '),
-      });
-      setExaminer({ text: reply?.text ?? null, pending: false });
+      setExaminer({ live: null, pending: true });
+      const ask: TutorAsk = { part: 'examiner', answers: all.map((a) => ({ item: a.q.template, seed: a.seed, answer: a.r.input, working: a.r.working })) };
+      const reply = await ai.call(ask);
+      setExaminer({ live: reply && { text: reply.text, ask }, pending: false });
     }
   };
 
@@ -77,7 +72,7 @@ export function ExamBeat({ track, prove, onPassed, onRetryTrack, onBackToPractic
     const right = record(q, f, { seed: pick.seed, track: track.id, mode: prove ? 'prove' : 'exam', confidence: confidence ?? undefined });
     setAsked((a) => [...a, { item: pick.item.id, right }]);
   };
-  const onDone = (r: QuestionResult) => { if (q) setAnswers((a) => [...a, { q, r }]); };
+  const onDone = (r: QuestionResult) => { if (q && pick) setAnswers((a) => [...a, { q, seed: pick.seed, r }]); };
   // Each answer goes into the record first. Once that settles it, mark the paper.
   const marked = useRef(false);
   useEffect(() => {
@@ -129,7 +124,7 @@ export function ExamBeat({ track, prove, onPassed, onRetryTrack, onBackToPractic
       {!end.pass && <p className="part-lead">Not secure yet. What would settle it: {missing.join('; ') || 'a little more practice'}.</p>}
       <MarkedList answers={answers} />
       {examiner.pending && <p className="fine">The Examiner is writing up your marks…</p>}
-      {examiner.text && <AiNote text={examiner.text} who="Examiner" context={answers.map((a) => a.q.prompt).join('\n')} />}
+      {examiner.live && <AiNote text={examiner.live.text} who="Examiner" ask={examiner.live.ask} />}
       <div className="beat-actions">
         {end.pass && <button type="button" className="btn btn-primary" onClick={onPassed}>Press the track</button>}
         {!end.pass && prove && <button type="button" className="btn btn-primary" onClick={onRetryTrack}>Play the track</button>}

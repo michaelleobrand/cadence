@@ -8,7 +8,8 @@ import { isTrackId } from '../content/ids';
 import { skillTitle } from '../learning/skills';
 import { markAnswer } from '../engine/check';
 import { Rich } from './MathView';
-import { answerText, type QuestionResult } from './QuestionCard';
+import { answerText } from '../content/text';
+import type { QuestionResult } from './QuestionCard';
 
 const words = (q: Question) => q.answer.kind === 'choice' || q.answer.kind === 'steps';
 export const topicOf = (q: Question) => { const s = q.meta?.skill ?? q.track; return isTrackId(s) ? TRACK_CONTENT[s].title : skillTitle(s); };

@@ -7,9 +7,13 @@ import { KIND_WORDS, SLIPS, slipKind } from '../content/slips';
 import { SKILL_BY_ID } from '../content/curriculum';
 import { isTrackId, trackPath } from '../content/ids';
 import type { SlipId } from '../content/types';
+import type { TutorAsk } from '../tutor/ask';
+
+/** For a student who may be in trouble. Cadence's own words, so it carries no AI label. */
+export const CareNote = ({ text }: { text: string }) => <div className="care-note" role="status"><p>{text}</p></div>;
 
 /** A message written by the AI: always labelled, always reportable. */
-export function AiNote({ text, who, context }: { text: string; who: string; context: string }) {
+export function AiNote({ text, who, ask }: { text: string; who: string; ask: TutorAsk }) {
   const { report } = useAi();
   const [reported, setReported] = useState<'idle' | 'sent' | 'failed'>('idle');
   return (
@@ -17,7 +21,7 @@ export function AiNote({ text, who, context }: { text: string; who: string; cont
       <div className="ai-note-head">
         <span className="ai-mark"><Sparkles aria-hidden="true" /> AI · {who}</span>
         {reported === 'idle' ? (
-          <button type="button" className="link-quiet ai-report" onClick={async () => setReported((await report(text, context)) ? 'sent' : 'failed')}>
+          <button type="button" className="link-quiet ai-report" onClick={async () => setReported((await report(text, ask)) ? 'sent' : 'failed')}>
             <Flag aria-hidden="true" /> Report
           </button>
         ) : (
@@ -31,13 +35,13 @@ export function AiNote({ text, who, context }: { text: string; who: string; cont
 }
 
 /** A spoken part (Coach, Rival, Classmate, Examiner) with preset text and an optional live reply. */
-export function PartNote({ who, children, tone = 'neutral', live, pending, context }: { who: string; children: ReactNode; tone?: 'neutral' | 'good' | 'slip'; live?: string | null; pending?: boolean; context: string }) {
+export function PartNote({ who, children, tone = 'neutral', live, pending }: { who: string; children: ReactNode; tone?: 'neutral' | 'good' | 'slip'; live?: { text: string; ask: TutorAsk } | null; pending?: boolean }) {
   return (
     <div className={`part-note is-${tone}`}>
       <p className="part-who">{who}</p>
       <div className="part-body">{children}</div>
       {pending && <p className="fine part-pending" aria-live="polite">{who} is reading your working…</p>}
-      {live && <AiNote text={live} who={who} context={context} />}
+      {live && <AiNote text={live.text} who={who} ask={live.ask} />}
     </div>
   );
 }

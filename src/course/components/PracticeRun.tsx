@@ -77,7 +77,7 @@ export function PracticeRun({ skill, lesson, again, firstPick, onDone, onLeave, 
         key={`${turn}-${q.id}`}
         q={q}
         mode="learn"
-        coach
+        coach={{ seed: pick.seed }}
         label={`Practice ${turn + 1}`}
         onFirst={onFirst}
         onDone={next}

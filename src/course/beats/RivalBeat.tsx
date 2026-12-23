@@ -9,6 +9,7 @@ import { SLIPS } from '../content/slips';
 import { Rich } from '../components/MathView';
 import { PartNote } from '../components/Feedback';
 import { useAi } from '../ai/client';
+import type { TutorAsk } from '../tutor/ask';
 import { playSfx } from '../../audio/sfx';
 
 export function RivalBeat({ track, onNext }: { track: TrackContent; onNext: () => void }) {
@@ -25,6 +26,7 @@ export function RivalBeat({ track, onNext }: { track: TrackContent; onNext: () =
   const [nameTries, setNameTries] = useState<string[]>([]);
   const [named, setNamed] = useState(false);
   const [live, setLive] = useState<{ text: string | null; pending: boolean }>({ text: null, pending: false });
+  const ask: TutorAsk = { part: 'rival', track: track.id };
 
   const pair = r.slipLine > 0 ? [r.slipLine - 1, r.slipLine] : [r.slipLine, r.slipLine + 1];
 
@@ -49,7 +51,7 @@ export function RivalBeat({ track, onNext }: { track: TrackContent; onNext: () =
     setNamed(true);
     if (ai.status.live) {
       setLive({ text: null, pending: true });
-      const reply = await ai.call({ role: 'rival', question: r.question, solution: [...r.lines.slice(0, r.slipLine), r.fixLine], slip: { name: SLIPS[r.slip].name, preset: r.concession }, extra: { wrongLine: r.lines[r.slipLine], examiner: SLIPS[r.slip].examiner } });
+      const reply = await ai.call(ask);
       setLive({ text: reply?.text ?? null, pending: false });
     }
   };
@@ -94,7 +96,7 @@ export function RivalBeat({ track, onNext }: { track: TrackContent; onNext: () =
       )}
 
       {named && (
-        <PartNote who="Rival" tone="slip" live={live.text} pending={live.pending} context={`${r.question}\nRival line: ${r.lines[r.slipLine]}`}>
+        <PartNote who="Rival" tone="slip" live={live.text ? { text: live.text, ask } : null} pending={live.pending}>
           <p className="part-lead">{SLIPS[r.slip].name}.</p>
           <Rich as="p" text={r.concession} />
           <p className="rival-fix"><span className="hint-tag">The fix</span> <Rich text={r.fixLine} /></p>

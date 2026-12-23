@@ -431,6 +431,13 @@ select pg_temp.check('delete: removed account''s profile and data are gone',
 select pg_temp.check('rate limit: username lookups capped at 60 per hour',
   (select pg_temp.err(r) from (select pg_temp.rpc('charlie', 'send_friend_request(''nobody_here'')') r from generate_series(1, 70)) x
     where pg_temp.err(r) is not null limit 1) = 'rate_limited');
+select pg_temp.check('tutor: needs a signed-in student', pg_temp.err(pg_temp.rpc('anon', 'tutor_take()')) is not null);
+select pg_temp.check('tutor: refuses an unknown kind', pg_temp.err(pg_temp.rpc('charlie', 'tutor_take(''anything'')')) = 'unknown_kind');
+select pg_temp.check('tutor: allows 12 replies in a minute, then stops',
+  (select count(*) filter (where (r->>'ok')::boolean) = 12 and count(*) filter (where pg_temp.err(r) = 'rate_limited') = 3
+     from (select pg_temp.rpc('charlie', 'tutor_take()') r from generate_series(1, 15)) x));
+select pg_temp.check('tutor: one student''s limit does not affect another', (pg_temp.rpc('bravo', 'tutor_take()')->>'ok')::boolean);
+select pg_temp.check('tutor: a report still goes through when replies are used up', (pg_temp.rpc('charlie', 'tutor_take(''report'')')->>'ok')::boolean);
 
 select (select count(*) filter (where ok) || ' passed, ' || count(*) filter (where not ok) || ' failed' from t_res) as summary,
        n, ok, test, detail
